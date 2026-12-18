@@ -1,0 +1,17 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "puls-collector",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "r2_buckets": [
+    { "binding": "RAW", "bucket_name": "puls-raw" },
+    { "binding": "PUBLIC", "bucket_name": "puls-public" }
+  ],
+  "vars": {
+    // Stays "false" until HAC / Hrvatske ceste confirm in writing that the latest XML may be served publicly.
+    "PUBLISH_LIVE": "false",
+    "BASE_URL": "https://b2b.promet-info.hr/dc/"
+  }
+  // Secrets (wrangler secret put): PROMET_USERNAME, PROMET_PASSWORD
+}

@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { collectAll, collectSource, DISABLE_FLAG_KEY, looksLikeXml, rawKey, type BucketLike, type CollectEnv } from "./collect";
+
+const enc = (s: string) => new TextEncoder().encode(s).buffer as ArrayBuffer;
+
+function bucket(existing: string[] = []) {
+  const store = new Map<string, ArrayBuffer>(existing.map((k) => [k, new ArrayBuffer(1)]));
+  const b: BucketLike & { store: typeof store } = {
+    store,
+    async put(key, value) { store.set(key, value); },
+    async head(key) { return store.has(key) ? {} : null; },
+  };
+  return b;
+}
+
+function env(over: Partial<CollectEnv> = {}) {
+  return { RAW: bucket(), PUBLIC: bucket(), BASE_URL: "https://example.test/dc/", ...over } as CollectEnv & {
+    RAW: ReturnType<typeof bucket>;
+    PUBLIC: ReturnType<typeof bucket>;
+  };
+}
+
+const at = new Date("2026-12-18T05:05:00Z");
+const xml = '<?xml version="1.0"?><d2LogicalModel/>';
+const respond = (body: string, status = 200): typeof fetch => async () => new Response(body, { status });
+
+describe("helpers", () => {
+  it("builds UTC raw keys", () => {
+    expect(rawKey("traffic", at)).toBe("xml/traffic/2026-12-18/0505.xml");
+  });
+
+  it("sniffs XML", () => {
+    expect(looksLikeXml(enc(xml))).toBe(true);
+    expect(looksLikeXml(enc("\uFEFF  \n<root/>"))).toBe(true);
+    expect(looksLikeXml(enc('{"error":1}'))).toBe(false);
+    expect(looksLikeXml(enc("<!DOCTYPE html><html>login</html>"))).toBe(false);
+  });
+});
+
+describe("collectSource", () => {
+  const src = { id: "traffic", dataset: "b2b.hac.trafficData" };
+
+  it("stores valid XML in RAW only while live publishing is off", async () => {
+    const e = env();
+    const r = await collectSource(src, e, at, respond(xml));
+    expect(r).toMatchObject({ ok: true, key: "xml/traffic/2026-12-18/0505.xml" });
+    expect(e.RAW.store.has("xml/traffic/2026-12-18/0505.xml")).toBe(true);
+    expect(e.PUBLIC.store.size).toBe(0);
+  });
+
+  it("also writes live/ when PUBLISH_LIVE is true", async () => {
+    const e = env({ PUBLISH_LIVE: "true" });
+    await collectSource(src, e, at, respond(xml));
+    expect(e.PUBLIC.store.has("live/traffic.xml")).toBe(true);
+  });
+
+  it("sends basic auth and requests the dataset URL", async () => {
+    let seen: Request | undefined;
+    const f: typeof fetch = async (input, init) => { seen = new Request(input, init); return new Response(xml); };
+    await collectSource(src, env({ PROMET_USERNAME: "u", PROMET_PASSWORD: "p" }), at, f);
+    expect(seen?.url).toBe("https://example.test/dc/b2b.hac.trafficData");
+    expect(seen?.headers.get("authorization")).toBe(`Basic ${btoa("u:p")}`);
+  });
+
+  it.each([
+    ["HTTP error", respond(xml, 503), "HTTP 503"],
+    ["empty body", respond(""), "empty body"],
+    ["non-XML body", respond("<html>nope</html>"), "not XML"],
+  ])("rejects %s", async (_, f, reason) => {
+    const e = env();
+    expect(await collectSource(src, e, at, f)).toMatchObject({ ok: false, reason });
+    expect(e.RAW.store.size).toBe(0);
+  });
+
+  it("skips sources without a dataset", async () => {
+    expect(await collectSource({ id: "meteo", dataset: null }, env(), at)).toMatchObject({ ok: false, skipped: true });
+  });
+});
+
+describe("collectAll", () => {
+  it("keeps going when one source throws", async () => {
+    const f: typeof fetch = async (input) => {
+      if (String(input).includes("situation")) throw new Error("boom");
+      return new Response(xml);
+    };
+    const results = await collectAll(env(), at, f, [
+      { id: "traffic", dataset: "b2b.hac.trafficData" },
+      { id: "situations", dataset: "b2b.hac.situationData" },
+    ]);
+    expect(results.map((r) => r.ok)).toEqual([true, false]);
+  });
+
+  it("does nothing when the kill switch is set", async () => {
+    const e = env({ RAW: bucket([DISABLE_FLAG_KEY]) });
+    let called = false;
+    const results = await collectAll(e, at, async () => { called = true; return new Response(xml); });
+    expect(called).toBe(false);
+    expect(results.every((r) => !r.ok && r.skipped)).toBe(true);
+  });
+});

@@ -1,0 +1,110 @@
+/**
+ * Pure collection logic, kept free of Worker globals so it can be tested in Node.
+ * The Worker only copies bytes: it never parses XML (10 ms CPU on the free plan).
+ */
+
+export type SourceConfig = {
+  id: string;
+  /** Dataset name appended to BASE_URL. null = not known yet (phase 0). */
+  dataset: string | null;
+};
+
+export const SOURCES: readonly SourceConfig[] = [
+  { id: "traffic", dataset: "b2b.hac.trafficData" },
+  { id: "situations", dataset: "b2b.hac.situationData" },
+  { id: "travelTimes", dataset: "b2b.hac.travelTimeData" },
+  // TODO(phase 0): dataset names for HAC meteo and parking from the promet-info catalog.
+  { id: "meteo", dataset: null },
+  { id: "parking", dataset: null },
+];
+
+/** Minimal surface of an R2 bucket we use; R2Bucket satisfies it. */
+export interface BucketLike {
+  put(key: string, value: ArrayBuffer, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  head(key: string): Promise<unknown | null>;
+}
+
+export type CollectEnv = {
+  RAW: BucketLike;
+  PUBLIC: BucketLike;
+  BASE_URL: string;
+  PROMET_USERNAME?: string;
+  PROMET_PASSWORD?: string;
+  PUBLISH_LIVE?: string;
+};
+
+export type SourceResult =
+  | { source: string; ok: true; key: string; bytes: number }
+  | { source: string; ok: false; skipped?: true; reason: string };
+
+/** Kill switch: the pipeline writes this object when R2 storage nears the free limit. */
+export const DISABLE_FLAG_KEY = "control/collection-disabled";
+
+export function rawKey(source: string, at: Date): string {
+  const iso = at.toISOString();
+  return `xml/${source}/${iso.slice(0, 10)}/${iso.slice(11, 13)}${iso.slice(14, 16)}.xml`;
+}
+
+/** Cheap XML sniff: first non-whitespace byte (after an optional UTF-8 BOM) must be "<". */
+export function looksLikeXml(body: ArrayBuffer): boolean {
+  const bytes = new Uint8Array(body, 0, Math.min(body.byteLength, 512));
+  let i = 0;
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) i = 3;
+  while (i < bytes.length && (bytes[i] === 0x20 || bytes[i] === 0x09 || bytes[i] === 0x0a || bytes[i] === 0x0d)) i++;
+  if (bytes[i] !== 0x3c) return false;
+  // Reject HTML error/login pages served with 200.
+  const head = new TextDecoder().decode(bytes.subarray(i, i + 64)).toLowerCase();
+  return !head.startsWith("<!doctype html") && !head.startsWith("<html");
+}
+
+function authHeader(env: CollectEnv): Record<string, string> {
+  // TODO(phase 0): confirm the B2B auth scheme; HTTP Basic is assumed.
+  if (!env.PROMET_USERNAME || !env.PROMET_PASSWORD) return {};
+  return { Authorization: `Basic ${btoa(`${env.PROMET_USERNAME}:${env.PROMET_PASSWORD}`)}` };
+}
+
+export async function collectSource(
+  source: SourceConfig,
+  env: CollectEnv,
+  at: Date,
+  fetchFn: typeof fetch = fetch,
+): Promise<SourceResult> {
+  if (!source.dataset) return { source: source.id, ok: false, skipped: true, reason: "dataset not configured" };
+
+  let res: Response;
+  try {
+    res = await fetchFn(new URL(source.dataset, env.BASE_URL).toString(), {
+      headers: { Accept: "application/xml, text/xml", ...authHeader(env) },
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch (err) {
+    return { source: source.id, ok: false, reason: `fetch failed: ${(err as Error).message}` };
+  }
+  if (!res.ok) return { source: source.id, ok: false, reason: `HTTP ${res.status}` };
+
+  const body = await res.arrayBuffer();
+  if (body.byteLength === 0) return { source: source.id, ok: false, reason: "empty body" };
+  if (!looksLikeXml(body)) return { source: source.id, ok: false, reason: "not XML" };
+
+  const key = rawKey(source.id, at);
+  const meta = { httpMetadata: { contentType: "application/xml" } };
+  await env.RAW.put(key, body, meta);
+  if (env.PUBLISH_LIVE === "true") await env.PUBLIC.put(`live/${source.id}.xml`, body, meta);
+  return { source: source.id, ok: true, key, bytes: body.byteLength };
+}
+
+export async function collectAll(
+  env: CollectEnv,
+  at: Date,
+  fetchFn: typeof fetch = fetch,
+  sources: readonly SourceConfig[] = SOURCES,
+): Promise<SourceResult[]> {
+  if (await env.RAW.head(DISABLE_FLAG_KEY)) {
+    return sources.map((s) => ({ source: s.id, ok: false, skipped: true, reason: "collection disabled" }) as const);
+  }
+  // Sources are independent: one failing must not stop the others.
+  const settled = await Promise.allSettled(sources.map((s) => collectSource(s, env, at, fetchFn)));
+  return settled.map((r, i) =>
+    r.status === "fulfilled" ? r.value : { source: sources[i]!.id, ok: false, reason: `error: ${String(r.reason)}` },
+  );
+}

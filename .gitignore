@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.wrangler/
+.next/
+out/
+.dev.vars
+.env*
+*.log
+# Raw XML must be reviewed and trimmed before it goes into fixtures/
+*.xml
+!fixtures/**/*.xml
