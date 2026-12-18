@@ -58,7 +58,7 @@ export function looksLikeXml(body: ArrayBuffer): boolean {
 }
 
 function authHeader(env: CollectEnv): Record<string, string> {
-  // TODO(phase 0): confirm the B2B auth scheme; HTTP Basic is assumed.
+  // b2b.promet-info.hr answers 401 with WWW-Authenticate: Basic (checked 2026-12-18).
   if (!env.PROMET_USERNAME || !env.PROMET_PASSWORD) return {};
   return { Authorization: `Basic ${btoa(`${env.PROMET_USERNAME}:${env.PROMET_PASSWORD}`)}` };
 }

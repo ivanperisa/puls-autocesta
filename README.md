@@ -34,5 +34,6 @@ npx wrangler deploy
 
 - `PUBLISH_LIVE` ostaje `"false"` dok HAC i Hrvatske ceste pisano ne potvrde objavu.
 - Collector preskače dohvat dok u `puls-raw` postoji objekt `control/collection-disabled`.
-- Nazivi skupova za meteo i parkirališta, te način prijave (pretpostavljen HTTP Basic), potvrđuju se u fazi 0; vidi `TODO(phase 0)` u `workers/collector/src/collect.ts`.
+- Prijava je HTTP Basic (potvrđeno: `401` s `WWW-Authenticate: Basic`).
+- Nazivi skupova za meteo i parkirališta, potvrđuju se u fazi 0; vidi `TODO(phase 0)` u `workers/collector/src/collect.ts`.
 - XML primjere prije commita ručno pregledati i umanjiti; `.gitignore` propušta `*.xml` samo u `fixtures/`.
