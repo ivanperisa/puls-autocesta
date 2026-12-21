@@ -9,3 +9,4 @@ out/
 # Raw XML must be reviewed and trimmed before it goes into fixtures/
 *.xml
 !fixtures/**/*.xml
+.cache/

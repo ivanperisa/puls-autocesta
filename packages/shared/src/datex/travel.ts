@@ -47,6 +47,9 @@ export type PredefinedLocation = {
   from: { name: string | null; position: LatLon | null } | null;
   to: { name: string | null; position: LatLon | null } | null;
   lengthM: number | null;
+  /** HAC chainage (metres from the road's start) at the section's start and end, as sent. */
+  fromM: number | null;
+  toM: number | null;
   position: LatLon | null;
 };
 
@@ -73,6 +76,8 @@ export function parsePredefinedLocations(xml: string): PredefinedLocation[] {
       from: lin ? end("startPointOfLinearElement") : null,
       to: lin ? end("endPointOfLinearElement") : null,
       lengthM: fromM !== null && toM !== null ? Math.abs(toM - fromM) : null,
+      fromM,
+      toM,
       position: latLon(at(loc, "locationForDisplay")),
     });
   }
