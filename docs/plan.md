@@ -113,11 +113,13 @@ Prva tri skupa su DATEX II XML na adresi `https://b2b.promet-info.hr/dc/<naziv>`
 
 ### Otvorena pitanja
 
-- [ ] Šalju li brojila broj vozila, brzinu i vrstu vozila, i za koje razdoblje?
+Odgovori: [faza-0-nalazi.md](faza-0-nalazi.md).
+
+- [x] Šalju li brojila broj vozila, brzinu i vrstu vozila, i za koje razdoblje?
 - [ ] Koliko ima mjerača i jesu li odvojeni po smjeru i traku?
-- [ ] Za koje relacije postoji vrijeme putovanja?
-- [ ] Kolika je pojedina XML datoteka?
-- [ ] Postoji li ograničenje broja zahtjeva?
+- [x] Za koje relacije postoji vrijeme putovanja?
+- [x] Kolika je pojedina XML datoteka?
+- [x] Postoji li ograničenje broja zahtjeva?
 - [ ] Smije li se zadnji XML javno posluživati i smiju li se objaviti agregati?
 
 Opći [uvjeti korištenja](https://www.promet-info.hr/hr/copyright) dopuštaju nekomercijalnu reprodukciju uz izvor „Nacionalna pristupna točka RH”. Za zadnja dva pitanja treba pisana potvrda: javnost@hrvatske-ceste.hr i info@hac.hr.

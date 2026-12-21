@@ -1,0 +1,368 @@
+<?xml version='1.0' encoding='utf-8'?>
+<d2LogicalModel xmlns="http://datex2.eu/schema/2/2_0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" modelBaseVersion="2">
+  <exchange>
+    <supplierIdentification>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </supplierIdentification>
+  </exchange>
+  <payloadPublication xsi:type="GenericPublication" lang="hr">
+    <publicationTime>2026-12-21T11:39:51.469+01:00</publicationTime>
+    <publicationCreator>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </publicationCreator>
+    <genericPublicationName>ParkingPublication</genericPublicationName>
+    <genericPublicationExtension>
+      <parkingTablePublication>
+        <headerInformation>
+          <confidentiality>noRestriction</confidentiality>
+          <informationStatus>real</informationStatus>
+        </headerInformation>
+        <parkingTable id="1" version="1">
+          <parkingTableVersionTime>2023-05-31T23:05:53.000+02:00</parkingTableVersionTime>
+          <parkingRecord xsi:type="InterUrbanParkingSite" id="PARKING:102:102" version="1">
+            <parkingName>
+              <values>
+                <value lang="hr">PUO Kraljevica, jug</value>
+              </values>
+            </parkingName>
+            <parkingRecordVersionTime>2023-05-22T11:48:27.000+02:00</parkingRecordVersionTime>
+            <parkingNumberOfSpaces>3</parkingNumberOfSpaces>
+            <parkingLocation xsi:type="LocationByReference">
+              <predefinedLocationReference targetClass="PredefinedLocation" id="102" version="4" />
+            </parkingLocation>
+            <tariffsAndPayment>
+              <freeOfCharge>true</freeOfCharge>
+            </tariffsAndPayment>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="0">
+              <parkingEquipmentOrServiceFacility xsi:type="Equipment">
+                <availability>available</availability>
+                <equipmentType>toilet</equipmentType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="1">
+              <parkingEquipmentOrServiceFacility xsi:type="Equipment">
+                <availability>notAvailable</availability>
+                <equipmentType>internetWireless</equipmentType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="2">
+              <parkingEquipmentOrServiceFacility xsi:type="Equipment">
+                <availability>available</availability>
+                <equipmentType>firstAidEquipment</equipmentType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="3">
+              <parkingEquipmentOrServiceFacility xsi:type="Equipment">
+                <availability>notAvailable</availability>
+                <equipmentType>shower</equipmentType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="4">
+              <parkingEquipmentOrServiceFacility xsi:type="Equipment">
+                <availability>available</availability>
+                <equipmentType>refuseBin</equipmentType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="0">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>available</availability>
+                <serviceFacilityType>cafe</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="1">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>available</availability>
+                <serviceFacilityType>petrolStation</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="2">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>notAvailable</availability>
+                <serviceFacilityType>carWash</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="3">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>notAvailable</availability>
+                <serviceFacilityType>vehicleMaintenance</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="4">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>available</availability>
+                <serviceFacilityType>restaurant</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="5">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>notAvailable</availability>
+                <serviceFacilityType>hotel</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <groupOfParkingSpaces groupIndex="0">
+              <parkingSpaceBasics xsi:type="GroupOfParkingSpaces">
+                <onlyAssignedParking>
+                  <vehicleCharacteristics>
+                    <vehicleType>lorry</vehicleType>
+                  </vehicleCharacteristics>
+                </onlyAssignedParking>
+                <parkingNumberOfSpaces>2</parkingNumberOfSpaces>
+                <parkingTypeOfGroup>statisticsOnly</parkingTypeOfGroup>
+              </parkingSpaceBasics>
+            </groupOfParkingSpaces>
+            <groupOfParkingSpaces groupIndex="1">
+              <parkingSpaceBasics xsi:type="GroupOfParkingSpaces">
+                <onlyAssignedParking>
+                  <vehicleCharacteristics>
+                    <vehicleType>bus</vehicleType>
+                  </vehicleCharacteristics>
+                </onlyAssignedParking>
+                <parkingNumberOfSpaces>1</parkingNumberOfSpaces>
+                <parkingTypeOfGroup>statisticsOnly</parkingTypeOfGroup>
+              </parkingSpaceBasics>
+            </groupOfParkingSpaces>
+            <parkingReservation>notAvailable</parkingReservation>
+            <parkingUsageScenario scenarioIndex="0">
+              <parkingUsageScenario>
+                <parkingUsageScenario>truckParking</parkingUsageScenario>
+              </parkingUsageScenario>
+            </parkingUsageScenario>
+            <openingTimes>
+              <lastUpdated>2023-05-22T11:48:27.000+02:00</lastUpdated>
+              <openAllYear>true</openAllYear>
+              <available24hours>false</available24hours>
+              <validity>
+                <validityStatus>definedByValidityTimeSpec</validityStatus>
+                <validityTimeSpecification>
+                  <overallStartTime>2023-03-21T14:06:20.000+01:00</overallStartTime>
+                  <validPeriod>
+                    <recurringTimePeriodOfDay xsi:type="TimePeriodByHour">
+                      <startTimeOfPeriod>06:00:00.000+01:00</startTimeOfPeriod>
+                      <endTimeOfPeriod>20:00:00.000+01:00</endTimeOfPeriod>
+                    </recurringTimePeriodOfDay>
+                    <recurringDayWeekMonthPeriod>
+                      <applicableMonth>january</applicableMonth>
+                      <applicableMonth>february</applicableMonth>
+                      <applicableMonth>march</applicableMonth>
+                      <applicableMonth>april</applicableMonth>
+                      <applicableMonth>may</applicableMonth>
+                      <applicableMonth>june</applicableMonth>
+                      <applicableMonth>july</applicableMonth>
+                      <applicableMonth>august</applicableMonth>
+                      <applicableMonth>september</applicableMonth>
+                      <applicableMonth>october</applicableMonth>
+                      <applicableMonth>november</applicableMonth>
+                      <applicableMonth>december</applicableMonth>
+                    </recurringDayWeekMonthPeriod>
+                  </validPeriod>
+                </validityTimeSpecification>
+              </validity>
+            </openingTimes>
+            <parkingAccess id="ACCESS_P102_1">
+              <accessCategory>vehicleEntrance</accessCategory>
+              <primaryRoad>
+                <nameOfRoad>
+                  <values>
+                    <value lang="hr">D102 most Krk </value>
+                  </values>
+                </nameOfRoad>
+                <roadIdentifier>
+                  <values>
+                    <value lang="hr">102</value>
+                  </values>
+                </roadIdentifier>
+                <typeOfRoad>other</typeOfRoad>
+              </primaryRoad>
+            </parkingAccess>
+            <parkingStandardsAndSecurity>
+              <parkingSecurity>fences</parkingSecurity>
+              <parkingSecurity>lighting</parkingSecurity>
+              <certifiedSecureParking>false</certifiedSecureParking>
+            </parkingStandardsAndSecurity>
+            <interUrbanParkingSiteLocation>motorway</interUrbanParkingSiteLocation>
+          </parkingRecord>
+          <parkingRecord xsi:type="InterUrbanParkingSite" id="PARKING:102:103" version="1">
+            <parkingName>
+              <values>
+                <value lang="hr">PUO Kraljevica, sjever</value>
+              </values>
+            </parkingName>
+            <parkingRecordVersionTime>2021-12-21T11:26:40.000+01:00</parkingRecordVersionTime>
+            <parkingNumberOfSpaces>0</parkingNumberOfSpaces>
+            <parkingLocation xsi:type="LocationByReference">
+              <predefinedLocationReference targetClass="PredefinedLocation" id="103" version="3" />
+            </parkingLocation>
+            <tariffsAndPayment>
+              <freeOfCharge>true</freeOfCharge>
+            </tariffsAndPayment>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="0">
+              <parkingEquipmentOrServiceFacility xsi:type="Equipment">
+                <availability>available</availability>
+                <equipmentType>toilet</equipmentType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="1">
+              <parkingEquipmentOrServiceFacility xsi:type="Equipment">
+                <availability>available</availability>
+                <equipmentType>internetWireless</equipmentType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="2">
+              <parkingEquipmentOrServiceFacility xsi:type="Equipment">
+                <availability>available</availability>
+                <equipmentType>firstAidEquipment</equipmentType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="3">
+              <parkingEquipmentOrServiceFacility xsi:type="Equipment">
+                <availability>notAvailable</availability>
+                <equipmentType>shower</equipmentType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="4">
+              <parkingEquipmentOrServiceFacility xsi:type="Equipment">
+                <availability>available</availability>
+                <equipmentType>refuseBin</equipmentType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="0">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>available</availability>
+                <serviceFacilityType>cafe</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="1">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>available</availability>
+                <serviceFacilityType>petrolStation</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="2">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>notAvailable</availability>
+                <serviceFacilityType>carWash</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="3">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>notAvailable</availability>
+                <serviceFacilityType>vehicleMaintenance</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="4">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>available</availability>
+                <serviceFacilityType>restaurant</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <parkingEquipmentOrServiceFacility equipmentOrServiceFacilityIndex="5">
+              <parkingEquipmentOrServiceFacility xsi:type="ServiceFacility">
+                <availability>notAvailable</availability>
+                <serviceFacilityType>hotel</serviceFacilityType>
+              </parkingEquipmentOrServiceFacility>
+            </parkingEquipmentOrServiceFacility>
+            <groupOfParkingSpaces groupIndex="0">
+              <parkingSpaceBasics xsi:type="GroupOfParkingSpaces">
+                <onlyAssignedParking>
+                  <vehicleCharacteristics>
+                    <vehicleType>lorry</vehicleType>
+                  </vehicleCharacteristics>
+                </onlyAssignedParking>
+                <parkingNumberOfSpaces>0</parkingNumberOfSpaces>
+                <parkingTypeOfGroup>statisticsOnly</parkingTypeOfGroup>
+              </parkingSpaceBasics>
+            </groupOfParkingSpaces>
+            <groupOfParkingSpaces groupIndex="1">
+              <parkingSpaceBasics xsi:type="GroupOfParkingSpaces">
+                <onlyAssignedParking>
+                  <vehicleCharacteristics>
+                    <vehicleType>bus</vehicleType>
+                  </vehicleCharacteristics>
+                </onlyAssignedParking>
+                <parkingNumberOfSpaces>0</parkingNumberOfSpaces>
+                <parkingTypeOfGroup>statisticsOnly</parkingTypeOfGroup>
+              </parkingSpaceBasics>
+            </groupOfParkingSpaces>
+            <parkingReservation>notAvailable</parkingReservation>
+            <parkingUsageScenario scenarioIndex="0">
+              <parkingUsageScenario>
+                <parkingUsageScenario>unknown</parkingUsageScenario>
+              </parkingUsageScenario>
+            </parkingUsageScenario>
+            <openingTimes>
+              <lastUpdated>2021-12-21T11:26:40.000+01:00</lastUpdated>
+              <openAllYear>false</openAllYear>
+              <available24hours>false</available24hours>
+              <validity>
+                <validityStatus>definedByValidityTimeSpec</validityStatus>
+                <validityTimeSpecification>
+                  <overallStartTime>2023-03-21T14:06:20.000+01:00</overallStartTime>
+                  <validPeriod>
+                    <recurringTimePeriodOfDay xsi:type="TimePeriodByHour">
+                      <startTimeOfPeriod>00:00:00.000+01:00</startTimeOfPeriod>
+                      <endTimeOfPeriod>21:00:00.000+01:00</endTimeOfPeriod>
+                    </recurringTimePeriodOfDay>
+                    <recurringDayWeekMonthPeriod>
+                      <applicableMonth>january</applicableMonth>
+                      <applicableMonth>february</applicableMonth>
+                      <applicableMonth>march</applicableMonth>
+                      <applicableMonth>april</applicableMonth>
+                    </recurringDayWeekMonthPeriod>
+                  </validPeriod>
+                  <validPeriod>
+                    <recurringTimePeriodOfDay xsi:type="TimePeriodByHour">
+                      <startTimeOfPeriod>00:00:00.000+01:00</startTimeOfPeriod>
+                      <endTimeOfPeriod>21:00:00.000+01:00</endTimeOfPeriod>
+                    </recurringTimePeriodOfDay>
+                    <recurringDayWeekMonthPeriod>
+                      <applicableMonth>october</applicableMonth>
+                      <applicableMonth>november</applicableMonth>
+                      <applicableMonth>december</applicableMonth>
+                    </recurringDayWeekMonthPeriod>
+                  </validPeriod>
+                  <validPeriod>
+                    <recurringTimePeriodOfDay xsi:type="TimePeriodByHour">
+                      <startTimeOfPeriod>00:00:00.000+01:00</startTimeOfPeriod>
+                      <endTimeOfPeriod>22:00:00.000+01:00</endTimeOfPeriod>
+                    </recurringTimePeriodOfDay>
+                    <recurringDayWeekMonthPeriod>
+                      <applicableMonth>may</applicableMonth>
+                      <applicableMonth>june</applicableMonth>
+                      <applicableMonth>july</applicableMonth>
+                      <applicableMonth>august</applicableMonth>
+                      <applicableMonth>september</applicableMonth>
+                    </recurringDayWeekMonthPeriod>
+                  </validPeriod>
+                </validityTimeSpecification>
+              </validity>
+            </openingTimes>
+            <parkingAccess id="ACCESS_P103_1">
+              <accessCategory>vehicleEntrance</accessCategory>
+              <primaryRoad>
+                <nameOfRoad>
+                  <values>
+                    <value lang="hr">D102 most Krk </value>
+                  </values>
+                </nameOfRoad>
+                <roadIdentifier>
+                  <values>
+                    <value lang="hr">102</value>
+                  </values>
+                </roadIdentifier>
+                <typeOfRoad>other</typeOfRoad>
+              </primaryRoad>
+            </parkingAccess>
+            <parkingStandardsAndSecurity>
+              <parkingSecurity>fences</parkingSecurity>
+              <parkingSecurity>lighting</parkingSecurity>
+              <certifiedSecureParking>false</certifiedSecureParking>
+            </parkingStandardsAndSecurity>
+            <interUrbanParkingSiteLocation>motorway</interUrbanParkingSiteLocation>
+          </parkingRecord>
+        </parkingTable>
+      </parkingTablePublication>
+    </genericPublicationExtension>
+  </payloadPublication>
+</d2LogicalModel>

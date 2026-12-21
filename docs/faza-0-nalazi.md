@@ -1,0 +1,75 @@
+# Faza 0: nalazi
+
+Provjereno 21. 12. 2026. na `https://b2b.promet-info.hr/dc/`, uz odobrene dozvole. Umanjeni primjeri su u `fixtures/hac/`.
+
+## Skupovi podataka
+
+| Skup | Naziv | DATEX II | Veličina (raspakirano / gzip) | Osvježavanje |
+| --- | --- | --- | --- | --- |
+| Brojila | `b2b.hac.trafficData` | `MeasuredDataPublication` | 2,75 MB / 56 kB | svake minute |
+| Događaji | `b2b.hac.situationData` | `SituationPublication` | 452 kB / 30 kB | svake minute |
+| Vrijeme putovanja | `b2b.hac.travelTimeData` | `ElaboratedDataPublication` | 161 kB / 5 kB | svake minute |
+| Lokacije (dionice, odmorišta) | `b2b.hac.predefinedLocationData` | `PredefinedLocationsPublication` | 401 kB / 17 kB | statično |
+| Odmorišta | `b2b.hac.parkingData` | `GenericPublication` / `parkingTablePublication` | 769 kB / 22 kB | statično |
+| Lokacije brojila | ? | `MeasurementSiteTable` id 1 | – | – |
+| Meteo, kamere | ? | – | – | – |
+
+- Prijava je HTTP Basic. Bez dozvole za skup server vraća `403`.
+- Odgovor je gzip, `Cache-Control: max-age=60`, ima `ETag` i `Last-Modified`.
+- Zaglavlje kaže `charset=ISO-8859-1`, a XML deklaracija `utf-8`; hrvatska slova dolaze kao numerički entiteti (`&#263;`). Parser mora poštovati XML deklaraciju.
+- Ograničenje broja zahtjeva nije navedeno u odgovoru.
+
+## Otvorena pitanja iz plana
+
+**Šalju li brojila broj vozila, brzinu i vrstu vozila?** Da, sve:
+
+| Polje | Tip | Razdoblje |
+| --- | --- | --- |
+| `vehicleFlowRate` | vozila/h | 3600 s (klizni sat) |
+| `pcuFlowRate` | PAJ/h | 3600 s |
+| `percentageLongVehicles` | % dugih vozila | 3600 s |
+| `averageVehicleSpeed` | km/h | 60 s |
+| `occupancy`, `concentrationOfVehicles`, `averageTimeHeadway` | | 60 s |
+
+**Koliko ima mjerača i jesu li odvojeni po smjeru i traku?** 1710 ID-jeva: A1 638, A3 366, A6 228, A4 158, A7 146, A11 84, A5 72, A10 16, Bina-Istra 6 (zastarjeli). Smjer i trak nisu u ovom skupu ni u ID-ju (`COUNTER:A3:IVR:41001`); trebaju lokacije brojila (`MeasurementSiteTable`), čiji naziv skupa još ne znamo.
+
+**Za koje relacije postoji vrijeme putovanja?** 196 dionica od čvora do čvora, po smjeru (npr. `TT:A3:IVR:4101` Bregana → Samobor, 2511 m). Uz trenutno vrijeme HAC šalje i `freeFlowTravelTime`, `normallyExpectedTravelTime`, `freeFlowSpeed` i trend. Svaka dionica ima početni i završni čvor s koordinatama u `predefinedLocationData`.
+
+**Kolika je pojedina XML datoteka?** Vidi tablicu. Uz 3 živa izvora svakih 5 min: ≈ 3,4 MB × 288 = **≈ 970 MB dnevno, ≈ 1,9 GB za 48 h** raspakiranog XML-a u R2.
+
+**Postoji li ograničenje broja zahtjeva?** Nije objavljeno; CDN predmemorija od 60 s znači da češći dohvat nema smisla.
+
+**Smije li se XML javno posluživati?** Čeka pisanu potvrdu.
+
+## Kvaliteta podataka brojila
+
+Iz jednog snimka (1714 zapisa):
+
+- **Zastarjela mjerenja:** 1114 mlađih od 5 min, 408 starijih od sata, 190 starijih od dana (najstarije iz 2023.). Obrada odbacuje mjerenja starija od zadnjeg dohvata.
+- **Brzina 0** u 599 zapisa, i uz protok > 0: u zadnjoj minuti nije prošlo vozilo. Tretirati kao „nema mjerenja”.
+- **Brzina 255** (3 zapisa) je oznaka greške; brzine > 200 odbaciti.
+- **Protok 18 210 i 16 217 vozila/h** na A3 41055/41056: nemoguće za jedan trak, odbaciti iznad praga.
+- **Duplikati** istog ID-ja i vremena u istoj datoteci (Bina-Istra).
+- 19 brojila šalje samo protok, bez brzine.
+
+## Događaji
+
+- 180 zapisa: vremenski uvjeti 81, radovi 26, vozilo na cesti 26, prepreka 20, nesreća 17, neuobičajen promet 5, upravljanje trakovima 4, životinja 1.
+- Opis na hrvatskom i engleskom, koordinate za prikaz, cesta, kilometar i smjer.
+- Završeni događaji ostaju u skupu kao `suspended` s `overallEndTime`, pa se kraj događaja ne mora pogađati.
+
+## Utjecaj na funkcionalnosti
+
+| Funkcionalnost | Promjena |
+| --- | --- |
+| Udio teretnih vozila | Radi (`percentageLongVehicles`) |
+| Vozila na sat | Izvor šalje klizni satni protok, pa satna vrijednost = očitanje na kraju sata, a ne prosjek 12 očitanja |
+| Slobodna vožnja i uobičajeno trajanje | HAC ih već računa; vlastiti izračun služi kao provjera |
+| Dionice (faza 3) | Dionice vremena putovanja su gotove dionice od čvora do čvora; treba još samo linija ceste između čvorova |
+| Popunjenost parkirališta | **Otpada**: skup je statičan popis (ime, broj mjesta, sadržaji) |
+| Engleski jezik | Opisi događaja već postoje na engleskom |
+
+## Još treba
+
+- Naziv skupa s lokacijama brojila (bez njega se brojila ne mogu smjestiti na kartu ni po smjeru).
+- Nazivi skupova za meteo i kamere.

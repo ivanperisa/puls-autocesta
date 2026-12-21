@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectAll, collectSource, DISABLE_FLAG_KEY, looksLikeXml, rawKey, type BucketLike, type CollectEnv } from "./collect";
+import { collectAll, collectSource, DISABLE_FLAG_KEY, looksLikeXml, rawKey, shouldRun, SOURCES, DAILY, type BucketLike, type CollectEnv } from "./collect";
 
 const enc = (s: string) => new TextEncoder().encode(s).buffer as ArrayBuffer;
 
@@ -96,5 +96,29 @@ describe("collectAll", () => {
     const results = await collectAll(e, at, async () => { called = true; return new Response(xml); });
     expect(called).toBe(false);
     expect(results.every((r) => !r.ok && r.skipped)).toBe(true);
+  });
+});
+
+describe("shouldRun", () => {
+  const live = { id: "traffic", dataset: "x" };
+  const daily = { id: "parking", dataset: "x", everyMinutes: DAILY };
+
+  it("runs live sources on every 5-minute run", () => {
+    expect(shouldRun(live, new Date("2026-12-21T10:05:00Z"))).toBe(true);
+  });
+
+  it("runs daily tables only at 03:00 UTC", () => {
+    expect(shouldRun(daily, new Date("2026-12-21T03:00:00Z"))).toBe(true);
+    expect(shouldRun(daily, new Date("2026-12-21T03:05:00Z"))).toBe(false);
+    expect(shouldRun(daily, new Date("2026-12-21T00:00:00Z"))).toBe(false);
+  });
+
+  it("fetches only the three live feeds on an ordinary run", async () => {
+    const urls: string[] = [];
+    const f: typeof fetch = async (input) => { urls.push(String(input)); return new Response(xml); };
+    await collectAll(env(), new Date("2026-12-21T10:05:00Z"), f, SOURCES);
+    expect(urls.map((u) => u.split("/").pop()).sort()).toEqual([
+      "b2b.hac.situationData", "b2b.hac.trafficData", "b2b.hac.travelTimeData",
+    ]);
   });
 });

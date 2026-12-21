@@ -1,0 +1,341 @@
+<?xml version='1.0' encoding='utf-8'?>
+<d2LogicalModel xmlns="http://datex2.eu/schema/2/2_0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" modelBaseVersion="2">
+  <exchange>
+    <supplierIdentification>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </supplierIdentification>
+  </exchange>
+  <payloadPublication xsi:type="MeasuredDataPublication" lang="hr">
+    <feedType>TrafficPublication</feedType>
+    <publicationTime>2026-12-21T11:39:52.355+01:00</publicationTime>
+    <publicationCreator>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </publicationCreator>
+    <measurementSiteTableReference targetClass="MeasurementSiteTable" id="1" version="1" />
+    <headerInformation>
+      <confidentiality>noRestriction</confidentiality>
+      <informationStatus>real</informationStatus>
+    </headerInformation>
+    <siteMeasurements>
+      <measurementSiteReference targetClass="MeasurementSiteRecord" id="COUNTER:A3:IVR:41001" version="4" />
+      <measurementTimeDefault>2026-12-21T10:05:00.000+01:00</measurementTimeDefault>
+      <measuredValue index="1">
+        <measuredValue>
+          <basicData xsi:type="TrafficHeadway" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <averageTimeHeadway>
+              <duration>6.9</duration>
+            </averageTimeHeadway>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="2">
+        <measuredValue>
+          <basicData xsi:type="TrafficFlow" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>3600.0</measurementOrCalculationPeriod>
+            <pcuFlow>
+              <pcuFlowRate>194</pcuFlowRate>
+            </pcuFlow>
+            <percentageLongVehicles>
+              <percentage>32.9</percentage>
+            </percentageLongVehicles>
+            <vehicleFlow>
+              <vehicleFlowRate>343</vehicleFlowRate>
+            </vehicleFlow>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="3">
+        <measuredValue>
+          <basicData xsi:type="TrafficSpeed" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <averageVehicleSpeed>
+              <speed>0.0</speed>
+            </averageVehicleSpeed>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="4">
+        <measuredValue>
+          <basicData xsi:type="TrafficConcentration" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <concentration>
+              <concentrationOfVehicles>5</concentrationOfVehicles>
+            </concentration>
+            <occupancy>
+              <percentage>0.0</percentage>
+            </occupancy>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+    </siteMeasurements>
+    <siteMeasurements>
+      <measurementSiteReference targetClass="MeasurementSiteRecord" id="COUNTER:A3:IVR:41045" version="4" />
+      <measurementTimeDefault>2026-12-21T10:06:00.000+01:00</measurementTimeDefault>
+      <measuredValue index="1">
+        <measuredValue>
+          <basicData xsi:type="TrafficHeadway" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <averageTimeHeadway>
+              <duration>3.0</duration>
+            </averageTimeHeadway>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="2">
+        <measuredValue>
+          <basicData xsi:type="TrafficFlow" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>3600.0</measurementOrCalculationPeriod>
+            <pcuFlow>
+              <pcuFlowRate>462</pcuFlowRate>
+            </pcuFlow>
+            <percentageLongVehicles>
+              <percentage>21.8</percentage>
+            </percentageLongVehicles>
+            <vehicleFlow>
+              <vehicleFlowRate>714</vehicleFlowRate>
+            </vehicleFlow>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="3">
+        <measuredValue>
+          <basicData xsi:type="TrafficSpeed" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <averageVehicleSpeed>
+              <speed>64.0</speed>
+            </averageVehicleSpeed>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="4">
+        <measuredValue>
+          <basicData xsi:type="TrafficConcentration" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <concentration>
+              <concentrationOfVehicles>15</concentrationOfVehicles>
+            </concentration>
+            <occupancy>
+              <percentage>14.0</percentage>
+            </occupancy>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+    </siteMeasurements>
+    <siteMeasurements>
+      <measurementSiteReference targetClass="MeasurementSiteRecord" id="COUNTER:A3:IVR:41046" version="4" />
+      <measurementTimeDefault>2026-12-21T10:06:00.000+01:00</measurementTimeDefault>
+      <measuredValue index="1">
+        <measuredValue>
+          <basicData xsi:type="TrafficHeadway" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <averageTimeHeadway>
+              <duration>6.5</duration>
+            </averageTimeHeadway>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="2">
+        <measuredValue>
+          <basicData xsi:type="TrafficFlow" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>3600.0</measurementOrCalculationPeriod>
+            <pcuFlow>
+              <pcuFlowRate>256</pcuFlowRate>
+            </pcuFlow>
+            <percentageLongVehicles>
+              <percentage>36.7</percentage>
+            </percentageLongVehicles>
+            <vehicleFlow>
+              <vehicleFlowRate>539</vehicleFlowRate>
+            </vehicleFlow>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="3">
+        <measuredValue>
+          <basicData xsi:type="TrafficSpeed" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <averageVehicleSpeed>
+              <speed>83.0</speed>
+            </averageVehicleSpeed>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="4">
+        <measuredValue>
+          <basicData xsi:type="TrafficConcentration" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <concentration>
+              <concentrationOfVehicles>6</concentrationOfVehicles>
+            </concentration>
+            <occupancy>
+              <percentage>4.0</percentage>
+            </occupancy>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+    </siteMeasurements>
+    <siteMeasurements>
+      <measurementSiteReference targetClass="MeasurementSiteRecord" id="COUNTER:A3:IVR:41055" version="4" />
+      <measurementTimeDefault>2026-12-21T06:09:00.000+01:00</measurementTimeDefault>
+      <measuredValue index="1">
+        <measuredValue>
+          <basicData xsi:type="TrafficHeadway" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <averageTimeHeadway>
+              <duration>8.0</duration>
+            </averageTimeHeadway>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="2">
+        <measuredValue>
+          <basicData xsi:type="TrafficFlow" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>3600.0</measurementOrCalculationPeriod>
+            <pcuFlow>
+              <pcuFlowRate>0</pcuFlowRate>
+            </pcuFlow>
+            <percentageLongVehicles>
+              <percentage>0.0</percentage>
+            </percentageLongVehicles>
+            <vehicleFlow>
+              <vehicleFlowRate>18210</vehicleFlowRate>
+            </vehicleFlow>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="3">
+        <measuredValue>
+          <basicData xsi:type="TrafficSpeed" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <averageVehicleSpeed>
+              <speed>0.0</speed>
+            </averageVehicleSpeed>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="4">
+        <measuredValue>
+          <basicData xsi:type="TrafficConcentration" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <concentration>
+              <concentrationOfVehicles>0</concentrationOfVehicles>
+            </concentration>
+            <occupancy>
+              <percentage>0.0</percentage>
+            </occupancy>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+    </siteMeasurements>
+    <siteMeasurements>
+      <measurementSiteReference targetClass="MeasurementSiteRecord" id="COUNTER:A3:DAK:51181" version="4" />
+      <measurementTimeDefault>2026-12-21T11:39:00.000+01:00</measurementTimeDefault>
+      <measuredValue index="1">
+        <measuredValue>
+          <basicData xsi:type="TrafficHeadway" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <averageTimeHeadway>
+              <duration>25.4</duration>
+            </averageTimeHeadway>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="2">
+        <measuredValue>
+          <basicData xsi:type="TrafficFlow" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>3600.0</measurementOrCalculationPeriod>
+            <pcuFlow>
+              <pcuFlowRate>0</pcuFlowRate>
+            </pcuFlow>
+            <percentageLongVehicles>
+              <percentage>0.0</percentage>
+            </percentageLongVehicles>
+            <vehicleFlow>
+              <vehicleFlowRate>4</vehicleFlowRate>
+            </vehicleFlow>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="3">
+        <measuredValue>
+          <basicData xsi:type="TrafficSpeed" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <averageVehicleSpeed>
+              <speed>255.0</speed>
+            </averageVehicleSpeed>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="4">
+        <measuredValue>
+          <basicData xsi:type="TrafficConcentration" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+            <concentration>
+              <concentrationOfVehicles>0</concentrationOfVehicles>
+            </concentration>
+            <occupancy>
+              <percentage>0.0</percentage>
+            </occupancy>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+    </siteMeasurements>
+    <siteMeasurements>
+      <measurementSiteReference targetClass="MeasurementSiteRecord" id="COUNTER:A1:MAS:71104" version="1" />
+      <measurementTimeDefault>2023-06-07T08:00:00.000+02:00</measurementTimeDefault>
+      <measuredValue index="2">
+        <measuredValue>
+          <basicData xsi:type="TrafficFlow" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>3600.0</measurementOrCalculationPeriod>
+            <pcuFlow>
+              <pcuFlowRate>0</pcuFlowRate>
+            </pcuFlow>
+            <percentageLongVehicles>
+              <percentage>0.0</percentage>
+            </percentageLongVehicles>
+            <vehicleFlow>
+              <vehicleFlowRate>0</vehicleFlowRate>
+            </vehicleFlow>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+    </siteMeasurements>
+    <siteMeasurements>
+      <measurementSiteReference targetClass="MeasurementSiteRecord" id="COUNTER:BINA-ISTRA:25110108028495" version="1" />
+      <measurementTimeDefault>2024-08-03T00:48:29.803+02:00</measurementTimeDefault>
+      <measuredValue index="2">
+        <measuredValue>
+          <basicData xsi:type="TrafficFlow" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>3600.0</measurementOrCalculationPeriod>
+            <forVehiclesWithCharacteristicsOf>
+              <vehicleType>anyVehicle</vehicleType>
+            </forVehiclesWithCharacteristicsOf>
+            <vehicleFlow>
+              <vehicleFlowRate>1</vehicleFlowRate>
+            </vehicleFlow>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+    </siteMeasurements>
+    <siteMeasurements>
+      <measurementSiteReference targetClass="MeasurementSiteRecord" id="COUNTER:BINA-ISTRA:25110108028495" version="1" />
+      <measurementTimeDefault>2024-08-03T00:48:29.803+02:00</measurementTimeDefault>
+      <measuredValue index="2">
+        <measuredValue>
+          <basicData xsi:type="TrafficFlow" measurementOrCalculatedTimePrecision="second">
+            <measurementOrCalculationPeriod>3600.0</measurementOrCalculationPeriod>
+            <forVehiclesWithCharacteristicsOf>
+              <vehicleType>lorry</vehicleType>
+            </forVehiclesWithCharacteristicsOf>
+            <vehicleFlow>
+              <vehicleFlowRate>1</vehicleFlowRate>
+            </vehicleFlow>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+    </siteMeasurements>
+  </payloadPublication>
+</d2LogicalModel>

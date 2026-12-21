@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<d2LogicalModel xmlns="http://datex2.eu/schema/2/2_0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" modelBaseVersion="2">
+  <exchange>
+    <supplierIdentification>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </supplierIdentification>
+  </exchange>
+  <payloadPublication xsi:type="ElaboratedDataPublication" lang="hr">
+    <feedType>TravelTime_Publication</feedType>
+    <publicationTime>2026-12-21T11:39:51.473+01:00</publicationTime>
+    <publicationCreator>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </publicationCreator>
+    <headerInformation>
+      <confidentiality>noRestriction</confidentiality>
+      <informationStatus>real</informationStatus>
+    </headerInformation>
+    <elaboratedData>
+      <source>
+        <sourceIdentification>TT:A1:BOS:15108</sourceIdentification>
+      </source>
+      <basicData xsi:type="TravelTimeData">
+        <measurementOrCalculationPeriod>60.0</measurementOrCalculationPeriod>
+        <measurementOrCalculationTime>2026-12-21T11:30:00.000+01:00</measurementOrCalculationTime>
+        <pertinentLocation xsi:type="LocationByReference">
+          <predefinedLocationReference targetClass="PredefinedLocation" id="15108" version="1" />
+        </pertinentLocation>
+        <travelTimeTrendType>stable</travelTimeTrendType>
+        <travelTimeType>estimated</travelTimeType>
+        <travelTime>
+          <duration>124.0</duration>
+        </travelTime>
+        <freeFlowTravelTime>
+          <duration>122.0</duration>
+        </freeFlowTravelTime>
+        <normallyExpectedTravelTime>
+          <duration>122.0</duration>
+        </normallyExpectedTravelTime>
+        <freeFlowSpeed>
+          <speed>130.0</speed>
+        </freeFlowSpeed>
+      </basicData>
+    </elaboratedData>
+  </payloadPublication>
+</d2LogicalModel>

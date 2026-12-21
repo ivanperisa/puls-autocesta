@@ -1,0 +1,607 @@
+<?xml version='1.0' encoding='utf-8'?>
+<d2LogicalModel xmlns="http://datex2.eu/schema/2/2_0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" modelBaseVersion="2">
+  <exchange>
+    <supplierIdentification>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </supplierIdentification>
+  </exchange>
+  <payloadPublication xsi:type="SituationPublication" lang="hr">
+    <feedType>SituationPublication</feedType>
+    <publicationTime>2026-12-21T11:40:50.395+01:00</publicationTime>
+    <publicationCreator>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </publicationCreator>
+    <situation id="15024147" version="2">
+      <overallSeverity>high</overallSeverity>
+      <headerInformation>
+        <confidentiality>noRestriction</confidentiality>
+        <informationStatus>real</informationStatus>
+      </headerInformation>
+      <situationRecord xsi:type="GeneralObstruction" id="15024147" version="2">
+        <situationRecordCreationTime>2026-12-20T15:56:00.000+01:00</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-12-20T16:06:00.000+01:00</situationRecordVersionTime>
+        <probabilityOfOccurrence>certain</probabilityOfOccurrence>
+        <validity>
+          <validityStatus>suspended</validityStatus>
+          <validityTimeSpecification>
+            <overallStartTime>2026-12-20T15:56:00.000+01:00</overallStartTime>
+            <overallEndTime>2026-12-20T16:06:00.000+01:00</overallEndTime>
+          </validityTimeSpecification>
+        </validity>
+        <impact />
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="hr">Predmet na autocesti A6 između tunela Vršek i čvora Ravna Gora na kolniku u smjeru Zagreba. Vozi se uz ograničenje brzine od 60 km/h. Molimo korisnike za oprez.</value>
+              <value lang="en">Obstacle on the roadway on motorway A6 between tunnel Vršek and interchange Ravna Gora on carriageway in direction of Zagreb. Speed limit is 60 km/h. Users are asked to be cautious.</value>
+            </values>
+          </comment>
+          <commentType>description</commentType>
+        </generalPublicComment>
+        <groupOfLocations xsi:type="Linear">
+          <locationForDisplay>
+            <latitude>45.384018</latitude>
+            <longitude>14.916159</longitude>
+          </locationForDisplay>
+          <linearWithinLinearElement>
+            <directionRelativeOnLinearSection>opposite</directionRelativeOnLinearSection>
+            <linearElement xsi:type="LinearElementByPoints">
+              <roadName>
+                <values>
+                  <value lang="hr">A6</value>
+                </values>
+              </roadName>
+              <roadNumber>A6</roadNumber>
+              <startPointOfLinearElement>
+                <referentIdentifier>Tunel Vršek</referentIdentifier>
+                <referentType>referenceMarker</referentType>
+                <pointCoordinates>
+                  <latitude>45.384018</latitude>
+                  <longitude>14.916159</longitude>
+                </pointCoordinates>
+              </startPointOfLinearElement>
+              <endPointOfLinearElement>
+                <referentIdentifier>Čvor Ravna Gora</referentIdentifier>
+                <referentType>referenceMarker</referentType>
+                <pointCoordinates>
+                  <latitude>45.383923</latitude>
+                  <longitude>14.91807</longitude>
+                </pointCoordinates>
+              </endPointOfLinearElement>
+            </linearElement>
+            <fromPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>31641.0</distanceAlong>
+            </fromPoint>
+            <toPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>31500.0</distanceAlong>
+            </toPoint>
+          </linearWithinLinearElement>
+        </groupOfLocations>
+        <obstructionType>objectOnTheRoad</obstructionType>
+      </situationRecord>
+    </situation>
+    <situation id="17009688" version="2">
+      <overallSeverity>high</overallSeverity>
+      <headerInformation>
+        <confidentiality>noRestriction</confidentiality>
+        <informationStatus>real</informationStatus>
+      </headerInformation>
+      <situationRecord xsi:type="MaintenanceWorks" id="17009688" version="2">
+        <situationRecordCreationTime>2026-12-20T15:13:00.000+01:00</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-12-20T16:17:00.000+01:00</situationRecordVersionTime>
+        <probabilityOfOccurrence>certain</probabilityOfOccurrence>
+        <validity>
+          <validityStatus>suspended</validityStatus>
+          <validityTimeSpecification>
+            <overallStartTime>2026-12-20T15:12:00.000+01:00</overallStartTime>
+            <overallEndTime>2026-12-20T16:17:00.000+01:00</overallEndTime>
+          </validityTimeSpecification>
+        </validity>
+        <impact>
+          <numberOfOperationalLanes>1</numberOfOperationalLanes>
+        </impact>
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="en">Maintenance works on motorway A7 in tunnel Škurinje I on carriageway in direction of Rupa. One traffic lane is in traffic with a speed limit of 40 km/h. Forseen duration of works is till 20.12.2026. Users are asked to be cautious.</value>
+              <value lang="hr">Radovi na održavanju na autocesti A7 u tunelu Škurinje I na kolniku u smjeru Rupe. Promet se vodi jednom prometnom trakom uz ograničenje brzine od 40 km/h. Predviđeno trajanje radova je do 18:00 h. Molimo korisnike za oprez.</value>
+            </values>
+          </comment>
+          <commentType>description</commentType>
+        </generalPublicComment>
+        <groupOfLocations xsi:type="Point">
+          <locationForDisplay>
+            <latitude>45.34461</latitude>
+            <longitude>14.424801</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>opposite</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <roadName>
+                <values>
+                  <value lang="hr">A7</value>
+                </values>
+              </roadName>
+              <roadNumber>A7</roadNumber>
+              <linearElementIdentifier>A7</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>24149.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>45.34461</latitude>
+              <longitude>14.424801</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </groupOfLocations>
+        <actionOrigin>external</actionOrigin>
+        <roadMaintenanceType>maintenanceWork</roadMaintenanceType>
+      </situationRecord>
+    </situation>
+    <situation id="6019147" version="2">
+      <overallSeverity>high</overallSeverity>
+      <headerInformation>
+        <confidentiality>noRestriction</confidentiality>
+        <informationStatus>real</informationStatus>
+      </headerInformation>
+      <situationRecord xsi:type="VehicleObstruction" id="6019147" version="2">
+        <situationRecordCreationTime>2026-12-20T11:12:00.000+01:00</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-12-20T14:55:00.000+01:00</situationRecordVersionTime>
+        <probabilityOfOccurrence>certain</probabilityOfOccurrence>
+        <validity>
+          <validityStatus>suspended</validityStatus>
+          <validityTimeSpecification>
+            <overallStartTime>2026-12-20T11:12:00.000+01:00</overallStartTime>
+            <overallEndTime>2026-12-20T14:55:00.000+01:00</overallEndTime>
+          </validityTimeSpecification>
+        </validity>
+        <impact>
+          <numberOfOperationalLanes>2</numberOfOperationalLanes>
+        </impact>
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="hr">Vozilo u kvaru (osobno vozilo) na autocesti A1 na 82+000 km između čvora Bosiljevo 2 i čvora Ogulin na kolniku u smjeru Dubrovnika. Promet se vodi po dvije prometne trake uz ograničenje brzine od 100 km/h. Molimo korisnike za oprez.</value>
+              <value lang="en">Vehicle broken down (automobile) on motorway A1 on 82+000 km between Bosiljevo 2 interchange and Ogulin interchange on carriageway in direction of Dubrovnik. Two traffic lanes are in traffic with a speed limit of 100 km/h. Users are asked to be cautious.</value>
+            </values>
+          </comment>
+          <commentType>description</commentType>
+        </generalPublicComment>
+        <groupOfLocations xsi:type="Point">
+          <locationForDisplay>
+            <latitude>45.28144</latitude>
+            <longitude>15.275757</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>aligned</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <roadName>
+                <values>
+                  <value lang="hr">A1</value>
+                </values>
+              </roadName>
+              <roadNumber>A1</roadNumber>
+              <linearElementIdentifier>A1</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>82000.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>45.28144</latitude>
+              <longitude>15.275757</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </groupOfLocations>
+        <vehicleObstructionType>brokenDownVehicle</vehicleObstructionType>
+      </situationRecord>
+    </situation>
+    <situation id="4031872" version="2">
+      <overallSeverity>high</overallSeverity>
+      <headerInformation>
+        <confidentiality>noRestriction</confidentiality>
+        <informationStatus>real</informationStatus>
+      </headerInformation>
+      <situationRecord xsi:type="AbnormalTraffic" id="4031872" version="2">
+        <situationRecordCreationTime>2026-12-21T07:08:00.000+01:00</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-12-21T08:11:00.000+01:00</situationRecordVersionTime>
+        <probabilityOfOccurrence>certain</probabilityOfOccurrence>
+        <validity>
+          <validityStatus>suspended</validityStatus>
+          <validityTimeSpecification>
+            <overallStartTime>2026-12-21T07:08:00.000+01:00</overallStartTime>
+            <overallEndTime>2026-12-21T08:11:00.000+01:00</overallEndTime>
+          </validityTimeSpecification>
+        </validity>
+        <impact />
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="en">Increasing traffic density on motorway A3 between interchange Zagreb istok and interchange Buzin on carriageway in direction of Bregana.</value>
+              <value lang="hr">Povećanje gustoće prometa na autocesti A3 između čvora Zagreb istok i čvora Buzin na kolniku u smjeru Bregane. Promet se odvija usporeno uz povremene zastoje.</value>
+            </values>
+          </comment>
+          <commentType>description</commentType>
+        </generalPublicComment>
+        <groupOfLocations xsi:type="Linear">
+          <locationForDisplay>
+            <latitude>45.796814</latitude>
+            <longitude>16.133568</longitude>
+          </locationForDisplay>
+          <linearWithinLinearElement>
+            <directionRelativeOnLinearSection>opposite</directionRelativeOnLinearSection>
+            <linearElement xsi:type="LinearElementByPoints">
+              <roadName>
+                <values>
+                  <value lang="hr">A3</value>
+                </values>
+              </roadName>
+              <roadNumber>A3</roadNumber>
+              <startPointOfLinearElement>
+                <referentIdentifier>Čvor Zagreb istok</referentIdentifier>
+                <referentType>referenceMarker</referentType>
+                <pointCoordinates>
+                  <latitude>45.796814</latitude>
+                  <longitude>16.133568</longitude>
+                </pointCoordinates>
+              </startPointOfLinearElement>
+              <endPointOfLinearElement>
+                <referentIdentifier>Čvor Buzin</referentIdentifier>
+                <referentType>referenceMarker</referentType>
+                <pointCoordinates>
+                  <latitude>45.753014</latitude>
+                  <longitude>15.993474</longitude>
+                </pointCoordinates>
+              </endPointOfLinearElement>
+            </linearElement>
+            <fromPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>40610.0</distanceAlong>
+            </fromPoint>
+            <toPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>27310.0</distanceAlong>
+            </toPoint>
+          </linearWithinLinearElement>
+        </groupOfLocations>
+        <abnormalTrafficType>heavyTraffic</abnormalTrafficType>
+      </situationRecord>
+    </situation>
+    <situation id="15024141" version="5">
+      <overallSeverity>medium</overallSeverity>
+      <headerInformation>
+        <confidentiality>noRestriction</confidentiality>
+        <informationStatus>real</informationStatus>
+      </headerInformation>
+      <situationRecord xsi:type="WeatherRelatedRoadConditions" id="15024141" version="5">
+        <situationRecordCreationTime>2026-12-20T06:17:00.000+01:00</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-12-21T05:33:00.000+01:00</situationRecordVersionTime>
+        <probabilityOfOccurrence>certain</probabilityOfOccurrence>
+        <validity>
+          <validityStatus>suspended</validityStatus>
+          <validityTimeSpecification>
+            <overallStartTime>2026-12-20T06:17:00.000+01:00</overallStartTime>
+            <overallEndTime>2026-12-21T05:33:00.000+01:00</overallEndTime>
+          </validityTimeSpecification>
+        </validity>
+        <impact />
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="hr">Redovna obavijest za dionicu Lučko - Donja Zdenčina - Jastrebarsko - Karlovac na autocesti A1 . Meteorološki uvjeti: Oblačno s kišom. Prohodnost: Kolnik mokar. Molimo korisnike za oprez.</value>
+              <value lang="en">Regular notification for section Lučko - Donja Zdenčina - Jastrebarsko - Karlovac on motorway A1 . Weather conditions: cloudy with rain. Serviceability: wet pavement. Users are asked to be cautious.</value>
+            </values>
+          </comment>
+          <commentType>description</commentType>
+        </generalPublicComment>
+        <groupOfLocations xsi:type="Linear">
+          <locationForDisplay>
+            <latitude>45.752136</latitude>
+            <longitude>15.887371</longitude>
+          </locationForDisplay>
+          <linearWithinLinearElement>
+            <directionRelativeOnLinearSection>both</directionRelativeOnLinearSection>
+            <linearElement xsi:type="LinearElementByPoints">
+              <roadName>
+                <values>
+                  <value lang="hr">A1</value>
+                </values>
+              </roadName>
+              <roadNumber>A1</roadNumber>
+              <startPointOfLinearElement>
+                <referentIdentifier>Lučko</referentIdentifier>
+                <referentType>referenceMarker</referentType>
+                <pointCoordinates>
+                  <latitude>45.752136</latitude>
+                  <longitude>15.887371</longitude>
+                </pointCoordinates>
+              </startPointOfLinearElement>
+              <endPointOfLinearElement>
+                <referentIdentifier>Karlovac</referentIdentifier>
+                <referentType>referenceMarker</referentType>
+                <pointCoordinates>
+                  <latitude>45.519215</latitude>
+                  <longitude>15.556775</longitude>
+                </pointCoordinates>
+              </endPointOfLinearElement>
+            </linearElement>
+            <fromPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>0.0</distanceAlong>
+            </fromPoint>
+            <toPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>38200.0</distanceAlong>
+            </toPoint>
+          </linearWithinLinearElement>
+        </groupOfLocations>
+        <weatherRelatedRoadConditionType>surfaceWater</weatherRelatedRoadConditionType>
+      </situationRecord>
+    </situation>
+    <situation id="6019164" version="1">
+      <overallSeverity>medium</overallSeverity>
+      <headerInformation>
+        <confidentiality>noRestriction</confidentiality>
+        <informationStatus>real</informationStatus>
+      </headerInformation>
+      <situationRecord xsi:type="WeatherRelatedRoadConditions" id="6019164" version="1">
+        <situationRecordCreationTime>2026-12-21T05:38:00.000+01:00</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-12-21T05:38:00.000+01:00</situationRecordVersionTime>
+        <probabilityOfOccurrence>certain</probabilityOfOccurrence>
+        <validity>
+          <validityStatus>active</validityStatus>
+          <validityTimeSpecification>
+            <overallStartTime>2026-12-21T05:38:00.000+01:00</overallStartTime>
+          </validityTimeSpecification>
+        </validity>
+        <impact />
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="hr">Redovna obavijest za dionicu Gospić - Gornja Ploča - tunel Sveti Rok na autocesti A1 . Meteorološki uvjeti: Oblačno s kišom. Prohodnost: Kolnik mokar. Vozi se uz ograničenje brzine od 80 km/h. Molimo korisnike za oprez.</value>
+              <value lang="en">Regular notification for section Gospić - Gornja Ploča - tunel Sveti Rok on motorway A1 . Weather conditions: cloudy with rain. Serviceability: wet pavement. Speed limit is 80 km/h. Users are asked to be cautious.</value>
+            </values>
+          </comment>
+          <commentType>description</commentType>
+        </generalPublicComment>
+        <groupOfLocations xsi:type="Linear">
+          <locationForDisplay>
+            <latitude>44.573364</latitude>
+            <longitude>15.426892</longitude>
+          </locationForDisplay>
+          <linearWithinLinearElement>
+            <directionRelativeOnLinearSection>both</directionRelativeOnLinearSection>
+            <linearElement xsi:type="LinearElementByPoints">
+              <roadName>
+                <values>
+                  <value lang="hr">A1</value>
+                </values>
+              </roadName>
+              <roadNumber>A1</roadNumber>
+              <startPointOfLinearElement>
+                <referentIdentifier>Gospić</referentIdentifier>
+                <referentType>referenceMarker</referentType>
+                <pointCoordinates>
+                  <latitude>44.573364</latitude>
+                  <longitude>15.426892</longitude>
+                </pointCoordinates>
+              </startPointOfLinearElement>
+              <endPointOfLinearElement>
+                <referentIdentifier>Sveti Rok</referentIdentifier>
+                <referentType>referenceMarker</referentType>
+                <pointCoordinates>
+                  <latitude>44.301933</latitude>
+                  <longitude>15.677567</longitude>
+                </pointCoordinates>
+              </endPointOfLinearElement>
+            </linearElement>
+            <fromPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>181362.0</distanceAlong>
+            </fromPoint>
+            <toPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>221400.0</distanceAlong>
+            </toPoint>
+          </linearWithinLinearElement>
+        </groupOfLocations>
+        <weatherRelatedRoadConditionType>surfaceWater</weatherRelatedRoadConditionType>
+      </situationRecord>
+    </situation>
+    <situation id="17009686" version="6">
+      <overallSeverity>high</overallSeverity>
+      <headerInformation>
+        <confidentiality>noRestriction</confidentiality>
+        <informationStatus>real</informationStatus>
+      </headerInformation>
+      <situationRecord xsi:type="RoadOrCarriagewayOrLaneManagement" id="17009686" version="6">
+        <situationRecordCreationTime>2026-12-20T04:36:00.000+01:00</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-12-21T05:39:00.000+01:00</situationRecordVersionTime>
+        <probabilityOfOccurrence>certain</probabilityOfOccurrence>
+        <validity>
+          <validityStatus>suspended</validityStatus>
+          <validityTimeSpecification>
+            <overallStartTime>2026-12-20T04:36:00.000+01:00</overallStartTime>
+            <overallEndTime>2026-12-21T05:39:00.000+01:00</overallEndTime>
+          </validityTimeSpecification>
+        </validity>
+        <impact>
+          <numberOfOperationalLanes>2</numberOfOperationalLanes>
+        </impact>
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="hr">Zabrana prometa za prvu (I) skupinu vozila (autobusi na kat, motocikli i vozila s priključnim vozilom)zbog vjetra na autocesti A7 između čvora Rijeka istok i čvora Šmrika . Promet se vodi po dvije prometne trake u oba smjera uz ograničenje brzine od 60 km/h. Molimo korisnike za oprez.
+Obilazni pravci:
+smjer GP Rupa (čvor Šmrika (A7) – DC8 – Radnička ul. – Kvaternikova ul. – Brdo ul. – Ul. dr. Z. Kučića – DC 404 – čvor Rijeka istok (A7),
+
+smjer Šmrika: s obilaznom dionicom čvor Rijeka istok - čvor Šmrika, smjer Šmrika (čvor Rijeka istok (A7) – DC 404 – Ul. dr. Z. Kučića – Brdo ul. – Kvaternikova ul. – Radnička ul. – DC 8 – čvor Šmrika (A7) </value>
+              <value lang="en">Prohibition of traffic For the first vehicle category (I) (double-decker buses, motorcycles and vehicles with trailers)because of the wind on motorway A7 between interchange Rijeka istok and interchange Šmrika . Two traffic lanes are in traffic in both direction with a speed limit of 60 km/h. Users are asked to be cautious.</value>
+            </values>
+          </comment>
+          <commentType>description</commentType>
+        </generalPublicComment>
+        <groupOfLocations xsi:type="Linear">
+          <locationForDisplay>
+            <latitude>45.32393</latitude>
+            <longitude>14.490289</longitude>
+          </locationForDisplay>
+          <linearWithinLinearElement>
+            <directionRelativeOnLinearSection>both</directionRelativeOnLinearSection>
+            <linearElement xsi:type="LinearElementByPoints">
+              <roadName>
+                <values>
+                  <value lang="hr">A7</value>
+                </values>
+              </roadName>
+              <roadNumber>A7</roadNumber>
+              <startPointOfLinearElement>
+                <referentIdentifier>Čvor Rijeka istok</referentIdentifier>
+                <referentType>referenceMarker</referentType>
+                <pointCoordinates>
+                  <latitude>45.32393</latitude>
+                  <longitude>14.490289</longitude>
+                </pointCoordinates>
+              </startPointOfLinearElement>
+              <endPointOfLinearElement>
+                <referentIdentifier>Čvor Šmrika</referentIdentifier>
+                <referentType>referenceMarker</referentType>
+                <pointCoordinates>
+                  <latitude>45.260796</latitude>
+                  <longitude>14.5911455</longitude>
+                </pointCoordinates>
+              </endPointOfLinearElement>
+            </linearElement>
+            <fromPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>30851.0</distanceAlong>
+            </fromPoint>
+            <toPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>44650.0</distanceAlong>
+            </toPoint>
+          </linearWithinLinearElement>
+        </groupOfLocations>
+        <complianceOption>mandatory</complianceOption>
+        <roadOrCarriagewayOrLaneManagementType>roadClosed</roadOrCarriagewayOrLaneManagementType>
+      </situationRecord>
+    </situation>
+    <situation id="7009495" version="2">
+      <overallSeverity>high</overallSeverity>
+      <headerInformation>
+        <confidentiality>noRestriction</confidentiality>
+        <informationStatus>real</informationStatus>
+      </headerInformation>
+      <situationRecord xsi:type="Accident" id="7009495" version="2">
+        <situationRecordCreationTime>2026-12-21T05:54:00.000+01:00</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-12-21T07:22:00.000+01:00</situationRecordVersionTime>
+        <probabilityOfOccurrence>certain</probabilityOfOccurrence>
+        <validity>
+          <validityStatus>suspended</validityStatus>
+          <validityTimeSpecification>
+            <overallStartTime>2026-12-21T05:54:00.000+01:00</overallStartTime>
+            <overallEndTime>2026-12-21T07:22:00.000+01:00</overallEndTime>
+          </validityTimeSpecification>
+        </validity>
+        <impact>
+          <numberOfOperationalLanes>1</numberOfOperationalLanes>
+        </impact>
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="en">Car accident on motorway A1 on 274+500 km between Zadar istok interchange and Benkovac interchange on carriageway in direction of Dubrovnik. One traffic lane is in traffic with a speed limit of 60 km/h. Users are asked to be cautious.</value>
+              <value lang="hr">Prometna nesreća na autocesti A1 na 274+500 km između čvora Zadar istok i čvora Benkovac na kolniku u smjeru Dubrovnika. Promet se vodi jednom prometnom trakom uz ograničenje brzine od 60 km/h. Molimo korisnike za oprez.</value>
+            </values>
+          </comment>
+          <commentType>description</commentType>
+        </generalPublicComment>
+        <groupOfLocations xsi:type="Point">
+          <locationForDisplay>
+            <latitude>44.04354</latitude>
+            <longitude>15.5504465</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>aligned</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <roadName>
+                <values>
+                  <value lang="hr">A1</value>
+                </values>
+              </roadName>
+              <roadNumber>A1</roadNumber>
+              <linearElementIdentifier>A1</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>274500.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>44.04354</latitude>
+              <longitude>15.5504465</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </groupOfLocations>
+        <accidentCause>unknown</accidentCause>
+        <accidentType>collision</accidentType>
+        <totalNumberOfVehiclesInvolved>1</totalNumberOfVehiclesInvolved>
+      </situationRecord>
+    </situation>
+    <situation id="6019156" version="2">
+      <overallSeverity>high</overallSeverity>
+      <headerInformation>
+        <confidentiality>noRestriction</confidentiality>
+        <informationStatus>real</informationStatus>
+      </headerInformation>
+      <situationRecord xsi:type="AnimalPresenceObstruction" id="6019156" version="2">
+        <situationRecordCreationTime>2026-12-20T20:17:00.000+01:00</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-12-20T22:03:00.000+01:00</situationRecordVersionTime>
+        <probabilityOfOccurrence>certain</probabilityOfOccurrence>
+        <validity>
+          <validityStatus>suspended</validityStatus>
+          <validityTimeSpecification>
+            <overallStartTime>2026-12-20T20:17:00.000+01:00</overallStartTime>
+            <overallEndTime>2026-12-20T22:03:00.000+01:00</overallEndTime>
+          </validityTimeSpecification>
+        </validity>
+        <impact>
+          <numberOfOperationalLanes>1</numberOfOperationalLanes>
+        </impact>
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="en">Animal (fox) on motorway A1 on 186+000 km between Gospić interchange and Gornja Ploča interchange . One traffic lane is in traffic in both direction with a speed limit of 40 km/h. Users are asked to be cautious.</value>
+              <value lang="hr">Životinja (lisica) na autocesti A1 na 186+000 km između čvora Gospić i čvora Gornja Ploča . Promet se vodi jednom prometnom trakom u oba smjera uz ograničenje brzine od 40 km/h. Molimo korisnike za oprez.</value>
+            </values>
+          </comment>
+          <commentType>description</commentType>
+        </generalPublicComment>
+        <groupOfLocations xsi:type="Point">
+          <locationForDisplay>
+            <latitude>44.534073</latitude>
+            <longitude>15.444005</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>both</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <roadName>
+                <values>
+                  <value lang="hr">A1</value>
+                </values>
+              </roadName>
+              <roadNumber>A1</roadNumber>
+              <linearElementIdentifier>A1</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>186000.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>44.534073</latitude>
+              <longitude>15.444005</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </groupOfLocations>
+        <animalPresenceType>animalsOnTheRoad</animalPresenceType>
+      </situationRecord>
+    </situation>
+  </payloadPublication>
+</d2LogicalModel>

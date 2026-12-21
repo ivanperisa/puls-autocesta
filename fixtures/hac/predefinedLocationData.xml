@@ -1,0 +1,125 @@
+<?xml version='1.0' encoding='utf-8'?>
+<d2LogicalModel xmlns="http://datex2.eu/schema/2/2_0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" modelBaseVersion="2">
+  <exchange>
+    <supplierIdentification>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </supplierIdentification>
+  </exchange>
+  <payloadPublication xsi:type="PredefinedLocationsPublication" lang="hr">
+    <feedType>GenericPublication</feedType>
+    <publicationTime>2026-12-21T11:39:51.390+01:00</publicationTime>
+    <publicationCreator>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </publicationCreator>
+    <headerInformation>
+      <confidentiality>noRestriction</confidentiality>
+      <informationStatus>real</informationStatus>
+    </headerInformation>
+    <predefinedLocationContainer xsi:type="PredefinedLocation" id="102" version="4">
+      <predefinedLocationName>
+        <values>
+          <value>PARKING:102:102</value>
+        </values>
+      </predefinedLocationName>
+      <location xsi:type="Point">
+        <locationForDisplay>
+          <latitude>45.256332</latitude>
+          <longitude>14.58125</longitude>
+        </locationForDisplay>
+        <pointAlongLinearElement>
+          <directionRelativeAtPoint>aligned</directionRelativeAtPoint>
+          <linearElement xsi:type="LinearElementByCode">
+            <roadNumber>102</roadNumber>
+            <linearElementIdentifier>102</linearElementIdentifier>
+          </linearElement>
+          <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+            <distanceAlong>0.85</distanceAlong>
+          </distanceAlongLinearElement>
+        </pointAlongLinearElement>
+        <pointByCoordinates>
+          <pointCoordinates>
+            <latitude>45.256332</latitude>
+            <longitude>14.58125</longitude>
+          </pointCoordinates>
+        </pointByCoordinates>
+      </location>
+    </predefinedLocationContainer>
+    <predefinedLocationContainer xsi:type="PredefinedLocation" id="103" version="3">
+      <predefinedLocationName>
+        <values>
+          <value>PARKING:102:103</value>
+        </values>
+      </predefinedLocationName>
+      <location xsi:type="Point">
+        <locationForDisplay>
+          <latitude>45.256668</latitude>
+          <longitude>14.581</longitude>
+        </locationForDisplay>
+        <pointAlongLinearElement>
+          <directionRelativeAtPoint>aligned</directionRelativeAtPoint>
+          <linearElement xsi:type="LinearElementByCode">
+            <roadNumber>102</roadNumber>
+            <linearElementIdentifier>102</linearElementIdentifier>
+          </linearElement>
+          <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+            <distanceAlong>0.85</distanceAlong>
+          </distanceAlongLinearElement>
+        </pointAlongLinearElement>
+        <pointByCoordinates>
+          <pointCoordinates>
+            <latitude>45.256668</latitude>
+            <longitude>14.581</longitude>
+          </pointCoordinates>
+        </pointByCoordinates>
+      </location>
+    </predefinedLocationContainer>
+    <predefinedLocationContainer xsi:type="PredefinedLocation" id="15108" version="1">
+      <predefinedLocationName>
+        <values>
+          <value>TT:A1:BOS:15108</value>
+        </values>
+      </predefinedLocationName>
+      <location xsi:type="Linear">
+        <locationForDisplay>
+          <latitude>45.42211</latitude>
+          <longitude>15.29658</longitude>
+        </locationForDisplay>
+        <linearWithinLinearElement>
+          <administrativeAreaOfLinearSection>
+            <values>
+              <value lang="hr">BOSILJEVO 1</value>
+            </values>
+          </administrativeAreaOfLinearSection>
+          <directionRelativeOnLinearSection>aligned</directionRelativeOnLinearSection>
+          <linearElement xsi:type="LinearElementByPoints">
+            <roadNumber>A1</roadNumber>
+            <startPointOfLinearElement>
+              <referentIdentifier>BOSILJEVO 1</referentIdentifier>
+              <referentType>roadNode</referentType>
+              <pointCoordinates>
+                <latitude>45.42211</latitude>
+                <longitude>15.29658</longitude>
+              </pointCoordinates>
+            </startPointOfLinearElement>
+            <endPointOfLinearElement>
+              <referentIdentifier>BOSILJEVO 2</referentIdentifier>
+              <referentType>roadNode</referentType>
+              <pointCoordinates>
+                <latitude>45.40261</latitude>
+                <longitude>15.249266</longitude>
+              </pointCoordinates>
+            </endPointOfLinearElement>
+          </linearElement>
+          <fromPoint xsi:type="DistanceFromLinearElementStart">
+            <distanceAlong>63270.0</distanceAlong>
+          </fromPoint>
+          <toPoint xsi:type="DistanceFromLinearElementStart">
+            <distanceAlong>66000.0</distanceAlong>
+          </toPoint>
+        </linearWithinLinearElement>
+      </location>
+    </predefinedLocationContainer>
+  </payloadPublication>
+</d2LogicalModel>

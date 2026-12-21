@@ -7,16 +7,37 @@ export type SourceConfig = {
   id: string;
   /** Dataset name appended to BASE_URL. null = not known yet (phase 0). */
   dataset: string | null;
+  /**
+   * Fetch only on runs whose UTC minute-of-day is a multiple of this (default 5 = every run).
+   * Static tables are fetched once a day at 03:00 UTC (1440 would hit only 00:00; see shouldRun).
+   */
+  everyMinutes?: number;
 };
 
+export const DAILY = 1440;
+
+// Dataset names checked against b2b.promet-info.hr on 2026-12-21.
 export const SOURCES: readonly SourceConfig[] = [
   { id: "traffic", dataset: "b2b.hac.trafficData" },
   { id: "situations", dataset: "b2b.hac.situationData" },
   { id: "travelTimes", dataset: "b2b.hac.travelTimeData" },
-  // TODO(phase 0): dataset names for HAC meteo and parking from the promet-info catalog.
+  // Travel-time sections (junction to junction, per direction) and parking/rest-area points.
+  { id: "locations", dataset: "b2b.hac.predefinedLocationData", everyMinutes: DAILY },
+  // Static table of rest areas: names, spaces, facilities. No live occupancy.
+  { id: "parking", dataset: "b2b.hac.parkingData", everyMinutes: DAILY },
+  // TODO: counter location table and meteo; names not known yet (guesses returned 403).
+  { id: "counterSites", dataset: null, everyMinutes: DAILY },
   { id: "meteo", dataset: null },
-  { id: "parking", dataset: null },
 ];
+
+const DAILY_AT_UTC_MINUTE = 3 * 60;
+
+export function shouldRun(source: SourceConfig, at: Date): boolean {
+  const every = source.everyMinutes ?? 5;
+  const minuteOfDay = at.getUTCHours() * 60 + at.getUTCMinutes();
+  if (every >= DAILY) return minuteOfDay === DAILY_AT_UTC_MINUTE;
+  return minuteOfDay % every === 0;
+}
 
 /** Minimal surface of an R2 bucket we use; R2Bucket satisfies it. */
 export interface BucketLike {
@@ -102,9 +123,10 @@ export async function collectAll(
   if (await env.RAW.head(DISABLE_FLAG_KEY)) {
     return sources.map((s) => ({ source: s.id, ok: false, skipped: true, reason: "collection disabled" }) as const);
   }
+  const due = sources.filter((s) => shouldRun(s, at));
   // Sources are independent: one failing must not stop the others.
-  const settled = await Promise.allSettled(sources.map((s) => collectSource(s, env, at, fetchFn)));
+  const settled = await Promise.allSettled(due.map((s) => collectSource(s, env, at, fetchFn)));
   return settled.map((r, i) =>
-    r.status === "fulfilled" ? r.value : { source: sources[i]!.id, ok: false, reason: `error: ${String(r.reason)}` },
+    r.status === "fulfilled" ? r.value : { source: due[i]!.id, ok: false, reason: `error: ${String(r.reason)}` },
   );
 }
