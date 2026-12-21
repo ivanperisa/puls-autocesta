@@ -11,8 +11,13 @@ Provjereno 21. 12. 2026. na `https://b2b.promet-info.hr/dc/`, uz odobrene dozvol
 | Vrijeme putovanja | `b2b.hac.travelTimeData` | `ElaboratedDataPublication` | 161 kB / 5 kB | svake minute |
 | Lokacije (dionice, odmorišta) | `b2b.hac.predefinedLocationData` | `PredefinedLocationsPublication` | 401 kB / 17 kB | statično |
 | Odmorišta | `b2b.hac.parkingData` | `GenericPublication` / `parkingTablePublication` | 769 kB / 22 kB | statično |
-| Lokacije brojila | ? | `MeasurementSiteTable` id 1 | – | – |
-| Meteo, kamere | ? | – | – | – |
+| Lokacije brojila i meteo postaja | `b2b.hac.measurementSiteTableData` | `MeasurementSiteTablePublication` | 4,1 MB / 93 kB | statično |
+| Meteo postaje | `b2b.hac.weatherStationsData` | `MeasuredDataPublication` | 559 kB / 13 kB | svake minute |
+| Popunjenost odmorišta | `b2b.hac.parkingStatusData` | `GenericPublication` / `parkingStatusPublication` | 2 kB | mrtav skup: 2 odmorišta, zadnje 2024. i 9/2026. |
+| VMS znakovi | `b2b.hac.vmsData` | – | 97 kB gzip | ne koristi se |
+| Kamere | ? | – | – | – |
+
+Nazivi su pogođeni prema obrascu `b2b.hac.<nešto>Data`; portal ih ne prikazuje uz popis odobrenih skupova.
 
 - Prijava je HTTP Basic. Bez dozvole za skup server vraća `403`.
 - Odgovor je gzip, `Cache-Control: max-age=60`, ima `ETag` i `Last-Modified`.
@@ -31,11 +36,15 @@ Provjereno 21. 12. 2026. na `https://b2b.promet-info.hr/dc/`, uz odobrene dozvol
 | `averageVehicleSpeed` | km/h | 60 s |
 | `occupancy`, `concentrationOfVehicles`, `averageTimeHeadway` | | 60 s |
 
-**Koliko ima mjerača i jesu li odvojeni po smjeru i traku?** 1710 ID-jeva: A1 638, A3 366, A6 228, A4 158, A7 146, A11 84, A5 72, A10 16, Bina-Istra 6 (zastarjeli). Smjer i trak nisu u ovom skupu ni u ID-ju (`COUNTER:A3:IVR:41001`); trebaju lokacije brojila (`MeasurementSiteTable`), čiji naziv skupa još ne znamo.
+**Koliko ima mjerača i jesu li odvojeni po smjeru i traku?** 1710 brojila: A1 638, A3 366, A6 228, A4 158, A7 146, A11 84, A5 72, A10 16, Bina-Istra 6 (zastarjeli). Svako je u `measurementSiteTableData`:
+
+- cesta i kilometar za 1735 zapisa, smjer (`aligned`/`opposite`) za 1506 brojila, koordinate za 1474;
+- svako brojilo je jedan trak: brojila s istom cestom, kilometrom i smjerom čine mjerni presjek (889 presjeka; najčešće 2 traka, ponekad 3 ili 4);
+- 211 brojila nema kilometar ni smjer, ali ime nosi dionicu i mjesto (`MQ106_IVR:4001:Bregana - Lučko:Ivanja Reka`), pa se smještaju ručno ili po imenu.
 
 **Za koje relacije postoji vrijeme putovanja?** 196 dionica od čvora do čvora, po smjeru (npr. `TT:A3:IVR:4101` Bregana → Samobor, 2511 m). Uz trenutno vrijeme HAC šalje i `freeFlowTravelTime`, `normallyExpectedTravelTime`, `freeFlowSpeed` i trend. Svaka dionica ima početni i završni čvor s koordinatama u `predefinedLocationData`.
 
-**Kolika je pojedina XML datoteka?** Vidi tablicu. Uz 3 živa izvora svakih 5 min: ≈ 3,4 MB × 288 = **≈ 970 MB dnevno, ≈ 1,9 GB za 48 h** raspakiranog XML-a u R2.
+**Kolika je pojedina XML datoteka?** Vidi tablicu. Uz 4 živa izvora svakih 5 min: ≈ 3,9 MB × 288 = **≈ 1,1 GB dnevno, ≈ 2,3 GB za 48 h** raspakiranog XML-a u R2, plus ≈ 5,3 MB statičnih tablica dnevno.
 
 **Postoji li ograničenje broja zahtjeva?** Nije objavljeno; CDN predmemorija od 60 s znači da češći dohvat nema smisla.
 
@@ -52,6 +61,10 @@ Iz jednog snimka (1714 zapisa):
 - **Duplikati** istog ID-ja i vremena u istoj datoteci (Bina-Istra).
 - 19 brojila šalje samo protok, bez brzine.
 
+## Meteo postaje
+
+200 postaja (195 ima lokaciju u tablici): brzina i udari vjetra, smjer vjetra, temperatura zraka i kolnika, rosište, vlažnost, vidljivost, oborine, stanje kolnika. Svježe (< 15 min) je 137, a 82 su starije od dana. Brzina 65535 je oznaka greške.
+
 ## Događaji
 
 - 180 zapisa: vremenski uvjeti 81, radovi 26, vozilo na cesti 26, prepreka 20, nesreća 17, neuobičajen promet 5, upravljanje trakovima 4, životinja 1.
@@ -66,10 +79,10 @@ Iz jednog snimka (1714 zapisa):
 | Vozila na sat | Izvor šalje klizni satni protok, pa satna vrijednost = očitanje na kraju sata, a ne prosjek 12 očitanja |
 | Slobodna vožnja i uobičajeno trajanje | HAC ih već računa; vlastiti izračun služi kao provjera |
 | Dionice (faza 3) | Dionice vremena putovanja su gotove dionice od čvora do čvora; treba još samo linija ceste između čvorova |
-| Popunjenost parkirališta | **Otpada**: skup je statičan popis (ime, broj mjesta, sadržaji) |
+| Popunjenost parkirališta | **Otpada**: `parkingStatusData` ima samo 2 odmorišta, zadnje ažurirana 2024. i 9/2026. |
+| Vjetar i vrijeme | Radi: 137 živih postaja, s položajem na cesti |
 | Engleski jezik | Opisi događaja već postoje na engleskom |
 
 ## Još treba
 
-- Naziv skupa s lokacijama brojila (bez njega se brojila ne mogu smjestiti na kartu ni po smjeru).
-- Nazivi skupova za meteo i kamere.
+- Naziv skupa za HAC kamere (nije pogođen).

@@ -23,11 +23,13 @@ export const SOURCES: readonly SourceConfig[] = [
   { id: "travelTimes", dataset: "b2b.hac.travelTimeData" },
   // Travel-time sections (junction to junction, per direction) and parking/rest-area points.
   { id: "locations", dataset: "b2b.hac.predefinedLocationData", everyMinutes: DAILY },
-  // Static table of rest areas: names, spaces, facilities. No live occupancy.
+  // Static table of rest areas: names, spaces, facilities.
+  // (b2b.hac.parkingStatusData exists but holds 2 sites last updated in 2024/2026: not collected.)
   { id: "parking", dataset: "b2b.hac.parkingData", everyMinutes: DAILY },
-  // TODO: counter location table and meteo; names not known yet (guesses returned 403).
-  { id: "counterSites", dataset: null, everyMinutes: DAILY },
-  { id: "meteo", dataset: null },
+  // Counter and weather station locations: road, km, direction, coordinates.
+  { id: "sites", dataset: "b2b.hac.measurementSiteTableData", everyMinutes: DAILY },
+  { id: "meteo", dataset: "b2b.hac.weatherStationsData" },
+  // TODO: camera dataset name not known yet.
 ];
 
 const DAILY_AT_UTC_MINUTE = 3 * 60;

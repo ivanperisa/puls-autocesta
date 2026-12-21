@@ -1,0 +1,770 @@
+<?xml version='1.0' encoding='utf-8'?>
+<d2LogicalModel xmlns="http://datex2.eu/schema/2/2_0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" modelBaseVersion="2">
+  <exchange>
+    <supplierIdentification>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </supplierIdentification>
+  </exchange>
+  <payloadPublication xsi:type="MeasurementSiteTablePublication" lang="hr">
+    <feedType>GenericPublication</feedType>
+    <publicationTime>2026-12-21T11:44:52.821+01:00</publicationTime>
+    <publicationCreator>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </publicationCreator>
+    <headerInformation>
+      <confidentiality>noRestriction</confidentiality>
+      <informationStatus>real</informationStatus>
+    </headerInformation>
+    <measurementSiteTable id="1" version="1">
+      <measurementSiteTableIdentification>METEO_TRAFFIC_LOKACIJE</measurementSiteTableIdentification>
+      <measurementSiteRecord id="COUNTER:A3:IVR:41001" version="4">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:18.000+01:00</measurementSiteRecordVersionTime>
+        <measurementEquipmentTypeUsed>
+          <values>
+            <value lang="hr">BROJAČ PROMETA</value>
+          </values>
+        </measurementEquipmentTypeUsed>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">MQ129_IVR:4001:Bregana - Lučko:Ivanja Reka</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:A3:IVR:41001</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point">
+          <locationForDisplay>
+            <latitude>45.836006</latitude>
+            <longitude>15.711076</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>aligned</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A3</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>1624.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>45.836006</latitude>
+              <longitude>15.711076</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </measurementSiteLocation>
+      </measurementSiteRecord>
+      <measurementSiteRecord id="COUNTER:A3:IVR:41029" version="4">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:18.000+01:00</measurementSiteRecordVersionTime>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">MQ106_IVR:4001:Bregana - Lučko:Ivanja Reka</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:A3:IVR:41029</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point" />
+      </measurementSiteRecord>
+      <measurementSiteRecord id="COUNTER:A3:IVR:41030" version="4">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:18.000+01:00</measurementSiteRecordVersionTime>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">MQ105_IVR:4001:Bregana - Lučko:Ivanja Reka</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:A3:IVR:41030</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point" />
+      </measurementSiteRecord>
+      <measurementSiteRecord id="COUNTER:A3:IVR:41045" version="4">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:18.000+01:00</measurementSiteRecordVersionTime>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">MQ86_IVR:4001:Bregana - Lučko:Ivanja Reka</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:A3:IVR:41045</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point" />
+      </measurementSiteRecord>
+      <measurementSiteRecord id="COUNTER:A3:IVR:41046" version="4">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:18.000+01:00</measurementSiteRecordVersionTime>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">MQ85_IVR:4001:Bregana - Lučko:Ivanja Reka</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:A3:IVR:41046</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point" />
+      </measurementSiteRecord>
+      <measurementSiteRecord id="COUNTER:A3:IVR:41055" version="4">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:18.000+01:00</measurementSiteRecordVersionTime>
+        <measurementEquipmentTypeUsed>
+          <values>
+            <value lang="hr">BROJAČ PROMETA</value>
+          </values>
+        </measurementEquipmentTypeUsed>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">MQ56_IVR:4001:Bregana - Lučko:Ivanja Reka</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:A3:IVR:41055</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point">
+          <locationForDisplay>
+            <latitude>45.769234</latitude>
+            <longitude>15.888457</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>aligned</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A3</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>18084.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>45.769234</latitude>
+              <longitude>15.888457</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </measurementSiteLocation>
+      </measurementSiteRecord>
+      <measurementSiteRecord id="COUNTER:A1:SVR:111001" version="3">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:17.000+01:00</measurementSiteRecordVersionTime>
+        <measurementEquipmentTypeUsed>
+          <values>
+            <value lang="hr">BROJAČ PROMETA</value>
+          </values>
+        </measurementEquipmentTypeUsed>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">MQ20_MAS:11004:Čelinka:Sveti Rok</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:A1:SVR:111001</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point">
+          <locationForDisplay>
+            <latitude>44.252625</latitude>
+            <longitude>15.602246</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>opposite</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A1</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>234691.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>44.252625</latitude>
+              <longitude>15.602246</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </measurementSiteLocation>
+      </measurementSiteRecord>
+      <measurementSiteRecord id="COUNTER:A1:SVR:111002" version="3">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:17.000+01:00</measurementSiteRecordVersionTime>
+        <measurementEquipmentTypeUsed>
+          <values>
+            <value lang="hr">BROJAČ PROMETA</value>
+          </values>
+        </measurementEquipmentTypeUsed>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">MQ21_MAS:11004:Čelinka:Sveti Rok</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:A1:SVR:111002</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point">
+          <locationForDisplay>
+            <latitude>44.252613</latitude>
+            <longitude>15.602208</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>opposite</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A1</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>234691.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>44.252613</latitude>
+              <longitude>15.602208</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </measurementSiteLocation>
+      </measurementSiteRecord>
+      <measurementSiteRecord id="COUNTER:A1:SVR:111003" version="3">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:17.000+01:00</measurementSiteRecordVersionTime>
+        <measurementEquipmentTypeUsed>
+          <values>
+            <value lang="hr">BROJAČ PROMETA</value>
+          </values>
+        </measurementEquipmentTypeUsed>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">MQ22_MAS:11004:Čelinka:Sveti Rok</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:A1:SVR:111003</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point">
+          <locationForDisplay>
+            <latitude>44.2526</latitude>
+            <longitude>15.602172</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>opposite</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A1</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>234691.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>44.2526</latitude>
+              <longitude>15.602172</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </measurementSiteLocation>
+      </measurementSiteRecord>
+      <measurementSiteRecord id="WEATHER:A11:IVR:42001" version="2">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:20.000+01:00</measurementSiteRecordVersionTime>
+        <measurementEquipmentTypeUsed>
+          <values>
+            <value lang="hr">CESTOVNA METEOROLOŠKA STANICA</value>
+          </values>
+        </measurementEquipmentTypeUsed>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">GMA2J_BUS:4011:Jakuševec - Velika Gorica jug:Ivanja Reka</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>WEATHER:A11:IVR:42001</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>visibilityInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>temperatureInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>windInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>humidityInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="5">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>precipitationInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="6">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>roadSurfaceConditionInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="7">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>roadSurfaceConditionInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point">
+          <locationForDisplay>
+            <latitude>45.736217</latitude>
+            <longitude>16.009842</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A11</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>1957.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>45.736217</latitude>
+              <longitude>16.009842</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </measurementSiteLocation>
+      </measurementSiteRecord>
+      <measurementSiteRecord id="WEATHER:A11:IVR:42002" version="2">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:20.000+01:00</measurementSiteRecordVersionTime>
+        <measurementEquipmentTypeUsed>
+          <values>
+            <value lang="hr">CESTOVNA METEOROLOŠKA STANICA</value>
+          </values>
+        </measurementEquipmentTypeUsed>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">GMA1_BUS:4012:Velika Gorica jug - Lekenik:Ivanja Reka</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>WEATHER:A11:IVR:42002</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>visibilityInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>temperatureInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>windInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>humidityInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="5">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>precipitationInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="6">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>roadSurfaceConditionInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="7">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>roadSurfaceConditionInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point">
+          <locationForDisplay>
+            <latitude>45.691586</latitude>
+            <longitude>16.065857</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A11</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>8616.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>45.691586</latitude>
+              <longitude>16.065857</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </measurementSiteLocation>
+      </measurementSiteRecord>
+      <measurementSiteRecord id="WEATHER:A6:BOS:152021" version="2">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:04.000+01:00</measurementSiteRecordVersionTime>
+        <measurementEquipmentTypeUsed>
+          <values>
+            <value lang="hr">CESTOVNA METEOROLOŠKA STANICA</value>
+          </values>
+        </measurementEquipmentTypeUsed>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">MS-BUK_BOS:15001:Čavle - Oštrovica:Bosiljevo</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>WEATHER:A6:BOS:152021</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>visibilityInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>temperatureInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>windInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>humidityInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="5">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>precipitationInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="6">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>roadSurfaceConditionInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="7">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>roadSurfaceConditionInformation</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point">
+          <pointAlongLinearElement>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A6</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>64876.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+        </measurementSiteLocation>
+      </measurementSiteRecord>
+      <measurementSiteRecord id="COUNTER:A3:DAK:51181" version="4">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:05.000+01:00</measurementSiteRecordVersionTime>
+        <measurementEquipmentTypeUsed>
+          <values>
+            <value lang="hr">BROJAČ PROMETA</value>
+          </values>
+        </measurementEquipmentTypeUsed>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">3P37_ZUP:5003:Velika Kopanica - Županja:Đakovo</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:A3:DAK:51181</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point">
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>aligned</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A3</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>260625.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+        </measurementSiteLocation>
+      </measurementSiteRecord>
+      <measurementSiteRecord id="COUNTER:A1:MAS:71104" version="5">
+        <measurementSiteRecordVersionTime>2026-12-20T14:26:01.000+01:00</measurementSiteRecordVersionTime>
+        <measurementEquipmentTypeUsed>
+          <values>
+            <value lang="hr">BROJAČ PROMETA</value>
+          </values>
+        </measurementEquipmentTypeUsed>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">MQ71_MAS:7002:Zadar istok - Skradin:Maslenica</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:A1:MAS:71104</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point">
+          <locationForDisplay>
+            <latitude>44.01211</latitude>
+            <longitude>15.582976</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>aligned</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A1</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>278874.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>44.01211</latitude>
+              <longitude>15.582976</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </measurementSiteLocation>
+      </measurementSiteRecord>
+      <measurementSiteRecord id="COUNTER:BINA-ISTRA:25110108028495" version="1">
+        <measurementSiteRecordVersionTime>2026-04-20T09:54:15.000+02:00</measurementSiteRecordVersionTime>
+        <measurementEquipmentTypeUsed>
+          <values>
+            <value lang="hr">BROJAC PROMETA</value>
+          </values>
+        </measurementEquipmentTypeUsed>
+        <measurementSiteName>
+          <values>
+            <value lang="hr">BP 3.1 Kanfanar - Žminj prema Matulji</value>
+          </values>
+        </measurementSiteName>
+        <measurementSiteIdentification>COUNTER:BINA-ISTRA:25110108028495</measurementSiteIdentification>
+        <measurementSpecificCharacteristics index="1">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficHeadway</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="2">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficFlow</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="3">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficSpeed</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSpecificCharacteristics index="4">
+          <measurementSpecificCharacteristics>
+            <specificMeasurementValueType>trafficConcentration</specificMeasurementValueType>
+          </measurementSpecificCharacteristics>
+        </measurementSpecificCharacteristics>
+        <measurementSiteLocation xsi:type="Point">
+          <locationForDisplay>
+            <latitude>45.114513</latitude>
+            <longitude>13.83573</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A8</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>2450.0</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>45.114513</latitude>
+              <longitude>13.83573</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+        </measurementSiteLocation>
+      </measurementSiteRecord>
+    </measurementSiteTable>
+  </payloadPublication>
+</d2LogicalModel>

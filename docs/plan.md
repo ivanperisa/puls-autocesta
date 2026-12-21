@@ -116,7 +116,7 @@ Prva tri skupa su DATEX II XML na adresi `https://b2b.promet-info.hr/dc/<naziv>`
 Odgovori: [faza-0-nalazi.md](faza-0-nalazi.md).
 
 - [x] Šalju li brojila broj vozila, brzinu i vrstu vozila, i za koje razdoblje?
-- [ ] Koliko ima mjerača i jesu li odvojeni po smjeru i traku?
+- [x] Koliko ima mjerača i jesu li odvojeni po smjeru i traku?
 - [x] Za koje relacije postoji vrijeme putovanja?
 - [x] Kolika je pojedina XML datoteka?
 - [x] Postoji li ograničenje broja zahtjeva?

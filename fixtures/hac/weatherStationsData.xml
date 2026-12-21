@@ -1,0 +1,283 @@
+<?xml version='1.0' encoding='utf-8'?>
+<d2LogicalModel xmlns="http://datex2.eu/schema/2/2_0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" modelBaseVersion="2">
+  <exchange>
+    <supplierIdentification>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </supplierIdentification>
+  </exchange>
+  <payloadPublication xsi:type="MeasuredDataPublication" lang="hr">
+    <feedType>WeatherPublication</feedType>
+    <publicationTime>2026-12-21T11:44:52.306+01:00</publicationTime>
+    <publicationCreator>
+      <country>hr</country>
+      <nationalIdentifier>HAC SCNVP</nationalIdentifier>
+    </publicationCreator>
+    <measurementSiteTableReference targetClass="MeasurementSiteTable" id="1" version="1" />
+    <headerInformation>
+      <confidentiality>noRestriction</confidentiality>
+      <informationStatus>real</informationStatus>
+    </headerInformation>
+    <siteMeasurements>
+      <measurementSiteReference targetClass="MeasurementSiteRecord" id="WEATHER:A11:IVR:42001" version="2" />
+      <measurementTimeDefault>2026-12-21T10:06:00.000+01:00</measurementTimeDefault>
+      <measuredValue index="1">
+        <measuredValue>
+          <basicData xsi:type="VisibilityInformation">
+            <visibility>
+              <minimumVisibilityDistance>
+                <integerMetreDistance>1000</integerMetreDistance>
+              </minimumVisibilityDistance>
+            </visibility>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="2">
+        <measuredValue>
+          <basicData xsi:type="TemperatureInformation">
+            <temperature>
+              <airTemperature>
+                <temperature>9.2</temperature>
+              </airTemperature>
+              <dewPointTemperature>
+                <temperature>8.9</temperature>
+              </dewPointTemperature>
+            </temperature>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="3">
+        <measuredValue>
+          <basicData xsi:type="WindInformation">
+            <measurementOrCalculationPeriod>15.0</measurementOrCalculationPeriod>
+            <wind>
+              <windMeasurementHeight>3</windMeasurementHeight>
+              <windSpeed>
+                <speed>1.8</speed>
+              </windSpeed>
+              <maximumWindSpeed>
+                <speed>2.9</speed>
+              </maximumWindSpeed>
+              <windDirectionBearing>
+                <directionBearing>104</directionBearing>
+              </windDirectionBearing>
+            </wind>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="4">
+        <measuredValue>
+          <basicData xsi:type="HumidityInformation">
+            <humidity>
+              <relativeHumidity>
+                <percentage>97.0</percentage>
+              </relativeHumidity>
+            </humidity>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="5">
+        <measuredValue>
+          <basicData xsi:type="PrecipitationInformation">
+            <noPrecipitation>true</noPrecipitation>
+            <precipitationDetail />
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="6">
+        <measuredValue>
+          <basicData xsi:type="RoadSurfaceConditionInformation">
+            <weatherRelatedRoadConditionType>wet</weatherRelatedRoadConditionType>
+            <roadSurfaceConditionMeasurements>
+              <roadSurfaceTemperature>
+                <temperature>10.4</temperature>
+              </roadSurfaceTemperature>
+              <protectionTemperature>
+                <temperature>0.0</temperature>
+              </protectionTemperature>
+              <deIcingConcentration>
+                <kilogramsConcentration>0.0</kilogramsConcentration>
+              </deIcingConcentration>
+              <waterFilmThickness>
+                <floatingPointMetreDistance>0.08</floatingPointMetreDistance>
+              </waterFilmThickness>
+            </roadSurfaceConditionMeasurements>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="7">
+        <measuredValue>
+          <basicData xsi:type="RoadSurfaceConditionInformation">
+            <weatherRelatedRoadConditionType>wet</weatherRelatedRoadConditionType>
+            <roadSurfaceConditionMeasurements>
+              <roadSurfaceTemperature>
+                <temperature>10.3</temperature>
+              </roadSurfaceTemperature>
+              <protectionTemperature>
+                <temperature>0.0</temperature>
+              </protectionTemperature>
+              <deIcingConcentration>
+                <kilogramsConcentration>0.0</kilogramsConcentration>
+              </deIcingConcentration>
+              <waterFilmThickness>
+                <floatingPointMetreDistance>0.04</floatingPointMetreDistance>
+              </waterFilmThickness>
+            </roadSurfaceConditionMeasurements>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+    </siteMeasurements>
+    <siteMeasurements>
+      <measurementSiteReference targetClass="MeasurementSiteRecord" id="WEATHER:A11:IVR:42002" version="2" />
+      <measurementTimeDefault>2026-12-21T10:06:00.000+01:00</measurementTimeDefault>
+      <measuredValue index="1">
+        <measuredValue>
+          <basicData xsi:type="VisibilityInformation">
+            <visibility>
+              <minimumVisibilityDistance>
+                <integerMetreDistance>1000</integerMetreDistance>
+              </minimumVisibilityDistance>
+            </visibility>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="2">
+        <measuredValue>
+          <basicData xsi:type="TemperatureInformation">
+            <temperature>
+              <airTemperature>
+                <temperature>9.1</temperature>
+              </airTemperature>
+              <dewPointTemperature>
+                <temperature>9.1</temperature>
+              </dewPointTemperature>
+            </temperature>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="3">
+        <measuredValue>
+          <basicData xsi:type="WindInformation">
+            <measurementOrCalculationPeriod>15.0</measurementOrCalculationPeriod>
+            <wind>
+              <windMeasurementHeight>3</windMeasurementHeight>
+              <windSpeed>
+                <speed>1.0</speed>
+              </windSpeed>
+              <maximumWindSpeed>
+                <speed>2.3</speed>
+              </maximumWindSpeed>
+              <windDirectionBearing>
+                <directionBearing>90</directionBearing>
+              </windDirectionBearing>
+            </wind>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="4">
+        <measuredValue>
+          <basicData xsi:type="HumidityInformation">
+            <humidity>
+              <relativeHumidity>
+                <percentage>100.0</percentage>
+              </relativeHumidity>
+            </humidity>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="5">
+        <measuredValue>
+          <basicData xsi:type="PrecipitationInformation">
+            <noPrecipitation>true</noPrecipitation>
+            <precipitationDetail />
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="6">
+        <measuredValue>
+          <basicData xsi:type="RoadSurfaceConditionInformation">
+            <weatherRelatedRoadConditionType>wet</weatherRelatedRoadConditionType>
+            <roadSurfaceConditionMeasurements>
+              <roadSurfaceTemperature>
+                <temperature>9.0</temperature>
+              </roadSurfaceTemperature>
+              <protectionTemperature>
+                <temperature>0.0</temperature>
+              </protectionTemperature>
+              <deIcingConcentration>
+                <kilogramsConcentration>0.0</kilogramsConcentration>
+              </deIcingConcentration>
+              <waterFilmThickness>
+                <floatingPointMetreDistance>0.08</floatingPointMetreDistance>
+              </waterFilmThickness>
+            </roadSurfaceConditionMeasurements>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="7">
+        <measuredValue>
+          <basicData xsi:type="RoadSurfaceConditionInformation">
+            <weatherRelatedRoadConditionType>wet</weatherRelatedRoadConditionType>
+            <roadSurfaceConditionMeasurements>
+              <roadSurfaceTemperature>
+                <temperature>9.2</temperature>
+              </roadSurfaceTemperature>
+              <protectionTemperature>
+                <temperature>0.0</temperature>
+              </protectionTemperature>
+              <deIcingConcentration>
+                <kilogramsConcentration>0.0</kilogramsConcentration>
+              </deIcingConcentration>
+              <waterFilmThickness>
+                <floatingPointMetreDistance>0.09</floatingPointMetreDistance>
+              </waterFilmThickness>
+            </roadSurfaceConditionMeasurements>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+    </siteMeasurements>
+    <siteMeasurements>
+      <measurementSiteReference targetClass="MeasurementSiteRecord" id="WEATHER:A6:BOS:152021" version="2" />
+      <measurementTimeDefault>2026-12-21T11:44:00.000+01:00</measurementTimeDefault>
+      <measuredValue index="3">
+        <measuredValue>
+          <basicData xsi:type="WindInformation">
+            <measurementOrCalculationPeriod>15.0</measurementOrCalculationPeriod>
+            <wind>
+              <windMeasurementHeight>3</windMeasurementHeight>
+              <maximumWindSpeed>
+                <speed>65535.0</speed>
+              </maximumWindSpeed>
+            </wind>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="6">
+        <measuredValue>
+          <basicData xsi:type="RoadSurfaceConditionInformation">
+            <weatherRelatedRoadConditionType>other</weatherRelatedRoadConditionType>
+            <roadSurfaceConditionMeasurements />
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+      <measuredValue index="7">
+        <measuredValue>
+          <basicData xsi:type="RoadSurfaceConditionInformation">
+            <weatherRelatedRoadConditionType>wet</weatherRelatedRoadConditionType>
+            <roadSurfaceConditionMeasurements>
+              <roadSurfaceTemperature>
+                <temperature>28.9</temperature>
+              </roadSurfaceTemperature>
+              <protectionTemperature>
+                <temperature>-0.1</temperature>
+              </protectionTemperature>
+              <waterFilmThickness>
+                <floatingPointMetreDistance>0.2061</floatingPointMetreDistance>
+              </waterFilmThickness>
+            </roadSurfaceConditionMeasurements>
+          </basicData>
+        </measuredValue>
+      </measuredValue>
+    </siteMeasurements>
+  </payloadPublication>
+</d2LogicalModel>

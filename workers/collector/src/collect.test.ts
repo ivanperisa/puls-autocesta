@@ -113,12 +113,19 @@ describe("shouldRun", () => {
     expect(shouldRun(daily, new Date("2026-12-21T00:00:00Z"))).toBe(false);
   });
 
-  it("fetches only the three live feeds on an ordinary run", async () => {
+  it("fetches only the live feeds on an ordinary run", async () => {
     const urls: string[] = [];
     const f: typeof fetch = async (input) => { urls.push(String(input)); return new Response(xml); };
     await collectAll(env(), new Date("2026-12-21T10:05:00Z"), f, SOURCES);
     expect(urls.map((u) => u.split("/").pop()).sort()).toEqual([
-      "b2b.hac.situationData", "b2b.hac.trafficData", "b2b.hac.travelTimeData",
+      "b2b.hac.situationData", "b2b.hac.trafficData", "b2b.hac.travelTimeData", "b2b.hac.weatherStationsData",
     ]);
   });
+});
+
+it("fetches every configured source at 03:00 UTC", async () => {
+  const urls: string[] = [];
+  const f: typeof fetch = async (input) => { urls.push(String(input)); return new Response(xml); };
+  await collectAll(env(), new Date("2026-12-21T03:00:00Z"), f, SOURCES);
+  expect(urls).toHaveLength(SOURCES.filter((s) => s.dataset).length);
 });
