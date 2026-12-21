@@ -55,12 +55,25 @@ function rawStore(): Store {
 
 /** Download the motorways from Overpass into the raw bucket. Runs in GitHub Actions: Overpass refuses this repo's cloud sandbox. */
 async function osmDownload() {
-  const res = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "puls-autocesta (github.com/ivanperisa/puls-autocesta)" },
-    body: new URLSearchParams({ data: OVERPASS_QUERY }),
-  });
-  if (!res.ok) throw new Error(`Overpass ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const servers = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < 6 && !res; attempt++) {
+    const url = servers[attempt % servers.length]!;
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "puls-autocesta (github.com/ivanperisa/puls-autocesta)" },
+        body: new URLSearchParams({ data: OVERPASS_QUERY }),
+        signal: AbortSignal.timeout(200_000),
+      });
+      if (r.ok) res = r;
+      else console.log(`${url}: ${r.status}`);
+    } catch (err) {
+      console.log(`${url}: ${(err as Error).message}`);
+    }
+    if (!res) await new Promise((ok) => setTimeout(ok, 15_000));
+  }
+  if (!res) throw new Error("all Overpass servers failed");
   const data = (await res.json()) as OsmData;
   const ways = data.elements.filter((e) => e.type === "way").length;
   if (ways < 100) throw new Error(`Overpass returned only ${ways} ways; keeping the previous file`);
