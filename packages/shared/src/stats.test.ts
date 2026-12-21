@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Measurement } from "./schemas";
 import {
-  aggregateSensorHour,
-  combineSegmentHour,
+  aggregateLaneHour,
+  combineLanes,
+  combineSections,
   dedupeMeasurements,
   delaySeconds,
   deviation,
@@ -10,17 +11,19 @@ import {
   median,
   quantile,
   typicalValue,
-  type SensorHour,
+  type LaneHour,
 } from "./stats";
 
-function readings(n: number, over: Partial<Measurement> = {}): Measurement[] {
+const HOUR = "2026-12-18T10:00:00.000Z";
+
+/** n readings every 5 minutes starting at :00 (rolling one-hour flow, like HAC). */
+function readings(n: number, over: Partial<Measurement> = {}, startMinute = 0): Measurement[] {
   return Array.from({ length: n }, (_, i) => ({
     sensorId: "s1",
     sectionId: "x1",
-    measuredAtUtc: new Date(Date.UTC(2026, 11, 18, 10, i * 5)).toISOString(),
-    periodSeconds: 300,
+    measuredAtUtc: new Date(Date.UTC(2026, 11, 18, 10, startMinute + i * 5)).toISOString(),
     vehicleFlowPerHour: null,
-    vehicleCount: null,
+    flowPeriodSeconds: 3600,
     averageSpeedKmh: null,
     heavyVehicleShare: null,
     ...over,
@@ -46,56 +49,82 @@ describe("dedupeMeasurements", () => {
   });
 });
 
-describe("aggregateSensorHour", () => {
+describe("aggregateLaneHour", () => {
   it("returns nulls below 9 samples but keeps the count", () => {
-    const h = aggregateSensorHour(readings(8, { vehicleFlowPerHour: 1000 }));
+    const h = aggregateLaneHour(readings(8, { vehicleFlowPerHour: 1000 }), HOUR);
     expect(h.vehiclesPerHour).toBeNull();
     expect(h.sampleCount).toBe(8);
   });
 
-  it("averages flow rates", () => {
-    const rs = readings(12, { vehicleFlowPerHour: 1000 });
+  it("ignores readings outside the hour and duplicates", () => {
+    const rs = [...readings(12, { vehicleFlowPerHour: 1000 }), ...readings(3, { vehicleFlowPerHour: 1 }, 60)];
+    expect(aggregateLaneHour([...rs, ...rs], HOUR).sampleCount).toBe(12);
+  });
+
+  it("takes the rolling flow and heavy share from the last reading of the hour", () => {
+    const rs = readings(12, { vehicleFlowPerHour: 500, heavyVehicleShare: 0.1 });
+    rs[11]!.vehicleFlowPerHour = 900; // 10:55, covers 9:55–10:55
+    rs[11]!.heavyVehicleShare = 0.3;
+    const h = aggregateLaneHour(rs, HOUR);
+    expect(h.vehiclesPerHour).toBe(900);
+    expect(h.heavyVehicleShare).toBe(0.3);
+  });
+
+  it("gives no flow when the last 10 minutes are missing", () => {
+    const h = aggregateLaneHour(readings(10, { vehicleFlowPerHour: 500 }), HOUR); // last at 10:45
+    expect(h.sampleCount).toBe(10);
+    expect(h.vehiclesPerHour).toBeNull();
+  });
+
+  it("averages flows with shorter periods", () => {
+    const rs = readings(12, { vehicleFlowPerHour: 1000, flowPeriodSeconds: 60 });
     rs[0]!.vehicleFlowPerHour = 2200;
-    expect(aggregateSensorHour(rs).vehiclesPerHour).toBe(1100);
+    expect(aggregateLaneHour(rs, HOUR).vehiclesPerHour).toBe(1100);
   });
 
-  it("sums counts and scales missing readings to a full hour", () => {
-    expect(aggregateSensorHour(readings(12, { vehicleCount: 50 })).vehiclesPerHour).toBe(600);
-    expect(aggregateSensorHour(readings(10, { vehicleCount: 50 })).vehiclesPerHour).toBe(600);
-  });
-
-  it("weights speed by vehicles", () => {
-    const rs = readings(10, { vehicleFlowPerHour: 100, averageSpeedKmh: 120 });
+  it("weights speed by flow and skips missing speeds", () => {
+    const rs = readings(10, { vehicleFlowPerHour: 100, averageSpeedKmh: 120 }, 10);
     rs[0]!.vehicleFlowPerHour = 900;
     rs[0]!.averageSpeedKmh = 60;
-    // (900*60 + 9*100*120) / (900 + 900) = 90
-    expect(aggregateSensorHour(rs).averageSpeedKmh).toBe(90);
+    rs[1]!.averageSpeedKmh = null;
+    // (900*60 + 8*100*120) / (900 + 800) = 88.235…
+    expect(aggregateLaneHour(rs, HOUR).averageSpeedKmh).toBeCloseTo(88.235, 3);
   });
 });
 
-describe("combineSegmentHour", () => {
-  const h = (sectionId: string, vph: number | null, speed: number | null): SensorHour => ({
-    sensorId: `${sectionId}-${Math.random()}`,
-    sectionId,
+describe("combineLanes / combineSections", () => {
+  const lane = (vph: number | null, speed: number | null, heavy: number | null = null): LaneHour => ({
+    sensorId: Math.random().toString(),
+    sectionId: "A",
     vehiclesPerHour: vph,
     averageSpeedKmh: speed,
-    heavyVehicleShare: null,
+    heavyVehicleShare: heavy,
     sampleCount: 12,
   });
 
-  it("sums lanes, then takes the median across sections", () => {
-    const out = combineSegmentHour([
-      h("A", 600, 100), h("A", 400, 130), // section A: 1000 veh/h, speed 112
-      h("B", 1200, 110), // section B: 1200
-      h("C", 900, 90), // section C: 900
-    ]);
-    expect(out.vehiclesPerHour).toBe(1000);
-    expect(out.averageSpeedKmh).toBe(110);
+  it("sums lane flows and weights speed and heavy share by flow", () => {
+    expect(combineLanes([lane(600, 100, 0.2), lane(400, 130, 0.05)])).toEqual({
+      vehiclesPerHour: 1000,
+      averageSpeedKmh: 112,
+      heavyVehicleShare: 0.14,
+      sampleCount: 12,
+      lanes: 2,
+    });
   });
 
-  it("skips a section with a missing lane", () => {
-    const out = combineSegmentHour([h("A", 600, 100), h("A", null, null), h("B", 800, 120)]);
-    expect(out.vehiclesPerHour).toBe(800);
+  it("reports no flow when a lane is missing", () => {
+    const out = combineLanes([lane(600, 100), lane(null, null)]);
+    expect(out.vehiclesPerHour).toBeNull();
+    expect(out.averageSpeedKmh).toBe(100);
+  });
+
+  it("takes the median across sections", () => {
+    const s = (v: number | null, sp: number | null) => ({ vehiclesPerHour: v, averageSpeedKmh: sp, heavyVehicleShare: null });
+    expect(combineSections([s(1000, 112), s(1200, 110), s(900, 90), s(null, null)])).toEqual({
+      vehiclesPerHour: 1000,
+      averageSpeedKmh: 110,
+      heavyVehicleShare: null,
+    });
   });
 });
 

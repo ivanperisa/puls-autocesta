@@ -1,0 +1,380 @@
+import {
+  aggregateLaneHour,
+  combineLanes,
+  median,
+  parseMeasurementSites,
+  parsePredefinedLocations,
+  parseSituationData,
+  parseTrafficData,
+  parseTravelTimeData,
+  parseWeatherData,
+  type Measurement,
+  type MeasurementSite,
+  type PredefinedLocation,
+  type RoadEvent,
+  type SectionHour,
+  type SourceId,
+  type Status,
+  type TravelTimeReading,
+  type WeatherReading,
+} from "@puls/shared";
+import { eventMonth, mergeEvents, type Snapshot } from "./events";
+import { getJsonGz, getText, putJson, putJsonGz, putJsonlGz, type Store } from "./store";
+
+const HOUR_MS = 3_600_000;
+/** Readings measured near the end of an hour arrive in snapshots fetched a little later. */
+const LATE_ARRIVAL_MS = 10 * 60_000;
+export const RAW_LIMIT_BYTES = 8 * 1024 ** 3;
+export const DISABLE_FLAG_KEY = "control/collection-disabled";
+
+export type HourlyOptions = {
+  raw: Store;
+  pub: Store;
+  now: Date;
+  /** Complete hours before `now` to (re)compute. 3 covers one or two missed runs. */
+  hours?: number;
+  rawLimitBytes?: number;
+  log?: (msg: string) => void;
+};
+
+type SnapshotKey = { key: string; atUtc: string };
+
+/** "xml/traffic/2026-12-21/1005.xml" → "2026-12-21T10:05:00.000Z" */
+export function snapshotTime(key: string): string | null {
+  const m = /\/(\d{4}-\d{2}-\d{2})\/(\d{2})(\d{2})\.xml$/.exec(key);
+  return m ? `${m[1]}T${m[2]}:${m[3]}:00.000Z` : null;
+}
+
+const isoDate = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+async function listSnapshots(raw: Store, source: string, fromMs: number, toMs: number): Promise<SnapshotKey[]> {
+  const out: SnapshotKey[] = [];
+  for (let d = Date.parse(isoDate(fromMs)); d <= toMs; d += 24 * HOUR_MS) {
+    for (const { key } of await raw.list(`xml/${source}/${isoDate(d)}/`)) {
+      const atUtc = snapshotTime(key);
+      if (atUtc && Date.parse(atUtc) >= fromMs && Date.parse(atUtc) < toMs) out.push({ key, atUtc });
+    }
+  }
+  return out.sort((a, b) => a.atUtc.localeCompare(b.atUtc));
+}
+
+async function newestSnapshot(raw: Store, source: string): Promise<SnapshotKey | null> {
+  const keys = (await raw.list(`xml/${source}/`)).map((o) => ({ key: o.key, atUtc: snapshotTime(o.key) }));
+  const valid = keys.filter((k): k is SnapshotKey => k.atUtc !== null).sort((a, b) => a.atUtc.localeCompare(b.atUtc));
+  return valid.at(-1) ?? null;
+}
+
+type Reference<T> = { sourceKey: string; items: T[] };
+
+/** Keep the newest static table (sites, locations, parking) beyond the 48-hour XML lifetime. */
+async function refreshReference<T>(raw: Store, source: string, parse: (xml: string) => T[]): Promise<Reference<T> | null> {
+  const refKey = `reference/${source}.json.gz`;
+  const current = await getJsonGz<Reference<T>>(raw, refKey);
+  const newest = await newestSnapshot(raw, source);
+  if (newest && newest.key !== current?.sourceKey) {
+    const xml = await getText(raw, newest.key);
+    if (xml) {
+      const ref = { sourceKey: newest.key, items: parse(xml) };
+      await putJsonGz(raw, refKey, ref);
+      return ref;
+    }
+  }
+  return current;
+}
+
+function hourOf(iso: string): string {
+  return new Date(Math.floor(Date.parse(iso) / HOUR_MS) * HOUR_MS).toISOString();
+}
+
+function groupBy<T>(rows: readonly T[], key: (r: T) => string): Map<string, T[]> {
+  const m = new Map<string, T[]>();
+  for (const r of rows) {
+    const k = key(r);
+    const list = m.get(k);
+    if (list) list.push(r);
+    else m.set(k, [r]);
+  }
+  return m;
+}
+
+/** Replace the rows of the given hours in a per-day file, keeping other hours. */
+async function upsertHourly<T extends { hourUtc: string }>(
+  raw: Store,
+  source: string,
+  hours: readonly string[],
+  rows: readonly T[],
+  idOf: (r: T) => string,
+): Promise<void> {
+  const byDate = groupBy(hours, (h) => h.slice(0, 10));
+  for (const [date, dateHours] of byDate) {
+    const key = `hourly/${source}/${date}.json.gz`;
+    const replaced = new Set(dateHours);
+    const existing = (await getJsonGz<{ rows: T[] }>(raw, key))?.rows ?? [];
+    const merged = [...existing.filter((r) => !replaced.has(r.hourUtc)), ...rows.filter((r) => r.hourUtc.startsWith(date))];
+    merged.sort((a, b) => a.hourUtc.localeCompare(b.hourUtc) || idOf(a).localeCompare(idOf(b)));
+    await putJsonGz(raw, key, { version: 1, date, rows: merged });
+  }
+}
+
+async function writeMeasurements<T extends { measuredAtUtc: string }>(
+  raw: Store,
+  source: string,
+  hours: readonly string[],
+  rows: readonly T[],
+  idOf: (r: T) => string,
+): Promise<Map<string, T[]>> {
+  const byHour = groupBy(rows, (r) => hourOf(r.measuredAtUtc));
+  for (const h of hours) {
+    const list = (byHour.get(h) ?? []).sort(
+      (a, b) => idOf(a).localeCompare(idOf(b)) || a.measuredAtUtc.localeCompare(b.measuredAtUtc),
+    );
+    byHour.set(h, list);
+    await putJsonlGz(raw, `measurements/${source}/${h.slice(0, 10)}/${h.slice(11, 13)}.jsonl.gz`, list);
+  }
+  return byHour;
+}
+
+/** Parse every snapshot in the window, dedupe by id + time, keep readings measured inside the window. */
+async function collectReadings<T extends { measuredAtUtc: string }>(
+  raw: Store,
+  source: string,
+  fromMs: number,
+  toMs: number,
+  parse: (xml: string) => T[],
+  idOf: (r: T) => string,
+): Promise<{ rows: T[]; snapshots: number }> {
+  const snaps = await listSnapshots(raw, source, fromMs, toMs + LATE_ARRIVAL_MS);
+  const seen = new Map<string, T>();
+  for (const s of snaps) {
+    const xml = await getText(raw, s.key);
+    if (!xml) continue;
+    for (const r of parse(xml)) {
+      const t = Date.parse(r.measuredAtUtc);
+      if (t < fromMs || t >= toMs) continue; // stale or future readings
+      const k = `${idOf(r)}|${r.measuredAtUtc}`;
+      if (!seen.has(k)) seen.set(k, r);
+    }
+  }
+  return { rows: [...seen.values()], snapshots: snaps.length };
+}
+
+export type TravelTimeHour = {
+  locationId: string;
+  hourUtc: string;
+  travelTimeS: number | null;
+  freeFlowS: number | null;
+  normallyExpectedS: number | null;
+  sampleCount: number;
+};
+
+export type WeatherHour = {
+  stationId: string;
+  hourUtc: string;
+  windSpeedKmh: number | null;
+  windGustKmh: number | null;
+  airTemperatureC: number | null;
+  roadSurfaceTemperatureC: number | null;
+  visibilityM: number | null;
+  sampleCount: number;
+};
+
+const round = (v: number | null, digits = 2) => (v === null ? null : Math.round(v * 10 ** digits) / 10 ** digits);
+const vals = <T>(rows: readonly T[], pick: (r: T) => number | null) =>
+  rows.map(pick).filter((v): v is number => v !== null);
+const meanOf = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+export async function runHourly(opts: HourlyOptions): Promise<Status> {
+  const { raw, pub, now } = opts;
+  const log = opts.log ?? (() => {});
+  const n = Math.max(1, Math.min(opts.hours ?? 3, 47));
+  const currentHour = Math.floor(now.getTime() / HOUR_MS) * HOUR_MS;
+  const fromMs = currentHour - n * HOUR_MS;
+  const toMs = currentHour;
+  const hours = Array.from({ length: n }, (_, i) => new Date(fromMs + i * HOUR_MS).toISOString());
+  const errors: Partial<Record<SourceId, string>> = {};
+  const guard = async (source: SourceId, fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (err) {
+      errors[source] = (err as Error).message;
+      log(`error ${source}: ${(err as Error).stack ?? err}`);
+    }
+  };
+
+  // Reference tables
+  let sites: MeasurementSite[] = [];
+  await guard("sites", async () => {
+    sites = (await refreshReference(raw, "sites", parseMeasurementSites))?.items ?? [];
+    if (sites.length === 0) throw new Error("no site table yet: lanes are not grouped into sections");
+  });
+  await guard("locations", async () => {
+    await refreshReference<PredefinedLocation>(raw, "locations", parsePredefinedLocations);
+  });
+  await guard("parking", async () => {
+    // Kept as raw XML for phase 7; a parser follows with the rest-area layer.
+    await refreshReference(raw, "parking", (xml) => [xml]);
+  });
+  const sectionOf = new Map(sites.map((s) => [s.id, s.sectionId]));
+  // Lanes each cross-section should have, so a silent lane is noticed instead of undercounting.
+  const lanesOf = groupBy(
+    sites.filter((s) => s.kind === "counter"),
+    (s) => s.sectionId,
+  );
+
+  await guard("traffic", async () => {
+    const { rows, snapshots } = await collectReadings(
+      raw,
+      "traffic",
+      fromMs,
+      toMs,
+      (xml) => parseTrafficData(xml).readings,
+      (r) => r.siteId,
+    );
+    const measurements: Measurement[] = rows.map((r) => ({
+      sensorId: r.siteId,
+      sectionId: sectionOf.get(r.siteId) ?? r.siteId,
+      measuredAtUtc: r.measuredAtUtc,
+      vehicleFlowPerHour: r.vehicleFlowPerHour,
+      flowPeriodSeconds: r.flowPeriodSeconds,
+      averageSpeedKmh: r.averageSpeedKmh,
+      heavyVehicleShare: r.heavyVehicleShare,
+    }));
+    const byHour = await writeMeasurements(raw, "traffic", hours, measurements, (m) => m.sensorId);
+    const out: SectionHour[] = [];
+    for (const h of hours) {
+      const lanes = [...groupBy(byHour.get(h) ?? [], (m) => m.sensorId).values()].map((rs) => aggregateLaneHour(rs, h));
+      for (const [sectionId, ls] of groupBy(lanes, (l) => l.sectionId)) {
+        const reporting = new Set(ls.map((l) => l.sensorId));
+        const silent = (lanesOf.get(sectionId) ?? [])
+          .filter((site) => !reporting.has(site.id))
+          .map((site) => ({ sensorId: site.id, sectionId, vehiclesPerHour: null, averageSpeedKmh: null, heavyVehicleShare: null, sampleCount: 0 }));
+        const c = combineLanes([...ls, ...silent]);
+        out.push({
+          sectionId,
+          hourUtc: h,
+          vehiclesPerHour: round(c.vehiclesPerHour, 0),
+          averageSpeedKmh: round(c.averageSpeedKmh, 1),
+          heavyVehicleShare: round(c.heavyVehicleShare, 3),
+          sampleCount: c.sampleCount,
+          lanes: ls.length,
+          lanesExpected: c.lanes,
+        });
+      }
+    }
+    await upsertHourly(raw, "traffic", hours, out, (r) => r.sectionId);
+    log(`traffic: ${snapshots} snapshots, ${measurements.length} readings, ${out.length} section-hours`);
+    if (snapshots === 0) throw new Error("no snapshots in window");
+  });
+
+  await guard("travelTimes", async () => {
+    const { rows, snapshots } = await collectReadings<TravelTimeReading>(
+      raw,
+      "travelTimes",
+      fromMs,
+      toMs,
+      (xml) => parseTravelTimeData(xml).readings,
+      (r) => r.locationId,
+    );
+    const byHour = await writeMeasurements(raw, "travelTimes", hours, rows, (r) => r.locationId);
+    const out: TravelTimeHour[] = [];
+    for (const h of hours) {
+      for (const [locationId, rs] of groupBy(byHour.get(h) ?? [], (r) => r.locationId)) {
+        out.push({
+          locationId,
+          hourUtc: h,
+          travelTimeS: round(median(vals(rs, (r) => r.travelTimeS)), 1),
+          freeFlowS: round(median(vals(rs, (r) => r.freeFlowS)), 1),
+          normallyExpectedS: round(median(vals(rs, (r) => r.normallyExpectedS)), 1),
+          sampleCount: rs.length,
+        });
+      }
+    }
+    await upsertHourly(raw, "travelTimes", hours, out, (r) => r.locationId);
+    log(`travelTimes: ${snapshots} snapshots, ${out.length} location-hours`);
+    if (snapshots === 0) throw new Error("no snapshots in window");
+  });
+
+  await guard("meteo", async () => {
+    const { rows, snapshots } = await collectReadings<WeatherReading>(
+      raw,
+      "meteo",
+      fromMs,
+      toMs,
+      (xml) => parseWeatherData(xml).readings,
+      (r) => r.stationId,
+    );
+    const byHour = await writeMeasurements(raw, "meteo", hours, rows, (r) => r.stationId);
+    const out: WeatherHour[] = [];
+    for (const h of hours) {
+      for (const [stationId, rs] of groupBy(byHour.get(h) ?? [], (r) => r.stationId)) {
+        const gusts = vals(rs, (r) => r.windGustKmh);
+        const vis = vals(rs, (r) => r.visibilityM);
+        out.push({
+          stationId,
+          hourUtc: h,
+          windSpeedKmh: round(meanOf(vals(rs, (r) => r.windSpeedKmh)), 1),
+          windGustKmh: gusts.length ? Math.max(...gusts) : null,
+          airTemperatureC: round(meanOf(vals(rs, (r) => r.airTemperatureC)), 1),
+          roadSurfaceTemperatureC: round(meanOf(vals(rs, (r) => r.roadSurfaceTemperatureC)), 1),
+          visibilityM: vis.length ? Math.min(...vis) : null,
+          sampleCount: rs.length,
+        });
+      }
+    }
+    await upsertHourly(raw, "meteo", hours, out, (r) => r.stationId);
+    log(`meteo: ${snapshots} snapshots, ${out.length} station-hours`);
+    if (snapshots === 0) throw new Error("no snapshots in window");
+  });
+
+  await guard("situations", async () => {
+    // Up to now, not just the complete hours: event ends should show up as soon as possible.
+    const keys = await listSnapshots(raw, "situations", fromMs, now.getTime() + 1);
+    const snapshots: Snapshot[] = [];
+    for (const k of keys) {
+      const xml = await getText(raw, k.key);
+      if (xml) snapshots.push({ atUtc: k.atUtc, records: parseSituationData(xml).records });
+    }
+    if (snapshots.length === 0) throw new Error("no snapshots in window");
+    const months = new Set<string>();
+    for (const s of snapshots) {
+      months.add(s.atUtc.slice(0, 7));
+      for (const r of s.records) if (r.startedAtUtc) months.add(r.startedAtUtc.slice(0, 7));
+    }
+    const existing: RoadEvent[] = [];
+    for (const m of months) existing.push(...((await getJsonGz<{ events: RoadEvent[] }>(raw, `events/${m}.json.gz`))?.events ?? []));
+    const merged = mergeEvents(existing, snapshots);
+    for (const [m, events] of groupBy(merged, eventMonth)) {
+      await putJsonGz(raw, `events/${m}.json.gz`, { version: 1, month: m, events });
+    }
+    log(`situations: ${snapshots.length} snapshots, ${merged.length} events in ${months.size} month(s)`);
+  });
+
+  // Storage guard: stop collection before R2 leaves the free tier.
+  let rawBytes: number | null = null;
+  let collectionDisabled = false;
+  try {
+    rawBytes = (await raw.list("")).reduce((s, o) => s + o.size, 0);
+    collectionDisabled = (await raw.get(DISABLE_FLAG_KEY)) !== null;
+    if (rawBytes > (opts.rawLimitBytes ?? RAW_LIMIT_BYTES) && !collectionDisabled) {
+      await raw.put(DISABLE_FLAG_KEY, new TextEncoder().encode(`raw bucket at ${rawBytes} bytes on ${now.toISOString()}\n`));
+      collectionDisabled = true;
+      log(`raw bucket over limit (${rawBytes} bytes): collection disabled`);
+    }
+  } catch (err) {
+    log(`storage check failed: ${(err as Error).message}`);
+  }
+
+  const sources = {} as Status["sources"];
+  for (const id of ["traffic", "situations", "travelTimes", "meteo", "locations", "parking", "sites"] as const) {
+    sources[id] = { lastSnapshotUtc: (await newestSnapshot(raw, id))?.atUtc ?? null, lastError: errors[id] ?? null };
+  }
+  const status: Status = {
+    generatedAtUtc: now.toISOString(),
+    sources,
+    hoursProcessed: hours,
+    rawBytes,
+    collectionDisabled,
+  };
+  await putJson(pub, "status.json", status);
+  return status;
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@puls/pipeline",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "hourly": "tsx src/cli.ts hourly",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@puls/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8"
+  }
+}

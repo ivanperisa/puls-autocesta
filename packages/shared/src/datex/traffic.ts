@@ -1,0 +1,72 @@
+import { at, list, num, payload, text, utc, type Node } from "./xml";
+
+/**
+ * One reading of one counter (one lane) from b2b.hac.trafficData.
+ * Flow and long-vehicle share are rolling one-hour values; speed covers the last minute.
+ */
+export type CounterReading = {
+  siteId: string;
+  measuredAtUtc: string;
+  vehicleFlowPerHour: number | null;
+  flowPeriodSeconds: number | null;
+  heavyVehicleShare: number | null;
+  averageSpeedKmh: number | null;
+};
+
+/** Values that cannot be real, seen in the feed (phase 0 findings). */
+export const LIMITS = {
+  maxSpeedKmh: 200, // 255 is an error code; anything above 200 is treated as invalid
+  maxLaneFlowPerHour: 4000, // single lanes reported 16 000–18 000 veh/h
+} as const;
+
+export type TrafficSnapshot = { publishedAtUtc: string | null; readings: CounterReading[] };
+
+export function parseTrafficData(xml: string): TrafficSnapshot {
+  const pub = payload(xml, "MeasuredDataPublication");
+  const readings: CounterReading[] = [];
+  const seen = new Set<string>();
+
+  for (const sm of list<Node>(pub.siteMeasurements)) {
+    const siteId = text(at(sm, "measurementSiteReference", "@id"));
+    const measuredAtUtc = utc(sm.measurementTimeDefault);
+    if (!siteId || !measuredAtUtc) continue;
+    const key = `${siteId}|${measuredAtUtc}`;
+    if (seen.has(key)) continue; // the feed repeats some sites within one file
+    seen.add(key);
+
+    const r: CounterReading = {
+      siteId,
+      measuredAtUtc,
+      vehicleFlowPerHour: null,
+      flowPeriodSeconds: null,
+      heavyVehicleShare: null,
+      averageSpeedKmh: null,
+    };
+
+    for (const mv of list<Node>(sm.measuredValue)) {
+      const data = at(list(mv.measuredValue)[0], "basicData") as Node | undefined;
+      if (!data) continue;
+      // Per-vehicle-type values (rare) are skipped; we only use totals.
+      if (data.forVehiclesWithCharacteristicsOf !== undefined) continue;
+      switch (data["@type"]) {
+        case "TrafficFlow": {
+          const flow = num(at(data, "vehicleFlow", "vehicleFlowRate"));
+          r.vehicleFlowPerHour = flow !== null && flow >= 0 && flow <= LIMITS.maxLaneFlowPerHour ? flow : null;
+          r.flowPeriodSeconds = num(data.measurementOrCalculationPeriod);
+          const pct = num(at(data, "percentageLongVehicles", "percentage"));
+          r.heavyVehicleShare = pct !== null && pct >= 0 && pct <= 100 && r.vehicleFlowPerHour ? Math.round(pct * 100) / 10000 : null;
+          break;
+        }
+        case "TrafficSpeed": {
+          const speed = num(at(data, "averageVehicleSpeed", "speed"));
+          // 0 means no vehicle passed in the last minute, not stopped traffic.
+          r.averageSpeedKmh = speed !== null && speed > 0 && speed <= LIMITS.maxSpeedKmh ? speed : null;
+          break;
+        }
+      }
+    }
+    readings.push(r);
+  }
+
+  return { publishedAtUtc: utc(pub.publicationTime), readings };
+}

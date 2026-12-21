@@ -9,7 +9,9 @@ Karta i statistika prometa na HAC-ovim autocestama, bez servera i baze. Plan: [d
 | `packages/shared` | Zod sheme, vremenska zona `Europe/Zagreb` (dani od 23 i 25 sati), satni agregati, uobičajena vrijednost, odstupanje, kašnjenje |
 | `workers/collector` | Faza 1: dohvat brojila, događaja, vremena putovanja i meteo postaja svakih 5 min, lokacija i odmorišta jednom dnevno, odbacivanje praznih/HTTP/ne-XML odgovora, spremanje u `puls-raw`, prekidač za isključivanje |
 | Faza 0 | Uglavnom gotova: [docs/faza-0-nalazi.md](docs/faza-0-nalazi.md). Nedostaje naziv skupa za kamere |
-| `pipeline/`, `apps/web/` | Još nije počelo (ovise o fazi 0) |
+| `packages/shared/src/datex` | DATEX II parseri za brojila, lokacije, događaje, vrijeme putovanja, dionice i meteo; rade i u pregledniku |
+| `pipeline` | Faza 2: satna obrada zadnja 3 sata (mjerenja, satni agregati po mjernom presjeku, vrijeme putovanja, meteo, događaji, `status.json`, zaštita od 8 GB) |
+| `apps/web/` | Još nije počelo |
 
 ## Lokalno
 
@@ -18,6 +20,24 @@ pnpm install
 pnpm test
 pnpm typecheck
 ```
+
+## Obrada
+
+```sh
+# lokalno, nad direktorijem s raw/xml/... i public/
+pnpm --filter @puls/pipeline hourly --local ./data --now 2026-12-21T12:17:00Z
+# nadoknada do 47 sati unatrag (XML se čuva 48 h)
+pnpm --filter @puls/pipeline hourly --hours 24
+```
+
+GitHub Actions (`.github/workflows/hourly.yml`) pokreće obradu u 17. minuti svakog sata. Treba tri repository secreta iz R2 API tokena s pravom čitanja i pisanja na oba bucketa: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
+
+Pravila obrade:
+
+- **Vozila na sat:** HAC šalje klizni satni protok, pa satna vrijednost traka = zadnje očitanje u zadnjih 10 minuta sata. Trakovi istog mjernog presjeka se zbrajaju; ako neki trak iz tablice lokacija ne šalje, protok presjeka je `null`.
+- **Brzina:** prosjek minutnih brzina ponderiran protokom; brzina 0 znači da u minuti nije prošlo vozilo i ne ulazi u prosjek.
+- **Najmanje 9 od 12 očitanja** u satu po traku, inače su vrijednosti `null`.
+- **Događaji** se prate po ID-ju zapisa; završavaju kad HAC da prošlo vrijeme kraja ili kad zapis nestane iz skupa.
 
 ## Puštanje collectora u rad
 

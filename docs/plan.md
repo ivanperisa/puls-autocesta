@@ -150,7 +150,8 @@ puls-autocesta/
 | --- | --- | --- |
 | `puls-raw/xml/{izvor}/{datum}/{vrijeme}.xml` | Izvorni odgovor | 48 sati |
 | `puls-raw/measurements/{izvor}/{datum}/{sat}.jsonl.gz` | Normalizirana mjerenja | 90 dana |
-| `puls-raw/hourly/{izvor}/{mjesec}.json.gz` | Satni agregati | Trajno |
+| `puls-raw/hourly/{izvor}/{datum}.json.gz` | Satni agregati (dnevne datoteke, UTC) | Trajno |
+| `puls-raw/reference/{tablica}.json.gz` | Zadnja tablica lokacija, dionica i odmorišta | Prepisuje se |
 | `puls-raw/events/{mjesec}.json.gz` | Događaji s početkom i krajem | Trajno |
 | `puls-raw/tolls/{datum}.json` | Cjenik, samo kad se promijeni | Trajno |
 | `puls-public/live/{izvor}.xml` | Zadnje stanje | Prepisuje se |
@@ -220,12 +221,12 @@ Prikupljanje ide u rad prije sučelja, jer se propušteni podaci ne mogu nadokna
 
 ### Faza 2: obrada (12–16 h, nakon faze 1)
 
-- [ ] Napisati DATEX II parser i testirati ga na spremljenim primjerima
-- [ ] Normalizirati mjerenja i ukloniti duplikate po mjeraču i vremenu mjerenja
-- [ ] Računati satne agregate
-- [ ] Pratiti početak, izmjene i kraj događaja
-- [ ] Pokretati obradu u 17. minuti svakog sata i svaki put obuhvatiti zadnja 3 sata
-- [ ] Zapisivati `status.json` s vremenom zadnjeg uspjeha po izvoru
+- [x] Napisati DATEX II parser i testirati ga na spremljenim primjerima
+- [x] Normalizirati mjerenja i ukloniti duplikate po mjeraču i vremenu mjerenja
+- [x] Računati satne agregate
+- [x] Pratiti početak, izmjene i kraj događaja
+- [x] Pokretati obradu u 17. minuti svakog sata i svaki put obuhvatiti zadnja 3 sata
+- [x] Zapisivati `status.json` s vremenom zadnjeg uspjeha po izvoru
 
 **Gotovo kada:** ponovno pokretanje za isti sat daje isti rezultat, a propušteni sat se sam nadoknadi.
 

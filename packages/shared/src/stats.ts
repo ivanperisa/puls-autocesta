@@ -1,4 +1,4 @@
-import type { Measurement } from "./schemas";
+import type { Measurement, SectionHour } from "./schemas";
 
 /** Rules from the plan, "Izračun statistika". */
 export const RULES = {
@@ -45,7 +45,9 @@ export function dedupeMeasurements<T extends Pick<Measurement, "sensorId" | "mea
   return out;
 }
 
-export type SensorHour = {
+const HOUR_MS = 3_600_000;
+
+export type LaneHour = {
   sensorId: string;
   sectionId: string;
   vehiclesPerHour: number | null;
@@ -55,90 +57,94 @@ export type SensorHour = {
 };
 
 /**
- * Aggregate one sensor's readings within one hour.
- * - flow (veh/h): mean of the readings
- * - count (vehicles per reading): sum, scaled up to a full hour when readings are missing
- * - speed: mean weighted by the number of vehicles
+ * Aggregate one lane's readings for the hour starting at hourUtc.
+ * - Rolling one-hour flow (period ≥ 3600 s): the last reading in the final 10 minutes of the hour,
+ *   which already covers that hour. The same reading gives the long-vehicle share.
+ * - Shorter flow periods: mean of the readings.
+ * - Speed: mean weighted by flow.
  * Below the sample threshold every measure is null, but sampleCount is still reported.
  */
-export function aggregateSensorHour(
+export function aggregateLaneHour(
   readings: readonly Measurement[],
-  rules: Pick<typeof RULES, "expectedSamplesPerHour" | "minSamplesPerHour"> = RULES,
-): SensorHour {
+  hourUtc: string,
+  rules: Pick<typeof RULES, "minSamplesPerHour"> = RULES,
+): LaneHour {
+  const start = Date.parse(hourUtc);
+  const inHour = dedupeMeasurements(readings)
+    .filter((r) => {
+      const t = Date.parse(r.measuredAtUtc);
+      return t >= start && t < start + HOUR_MS;
+    })
+    .sort((a, b) => Date.parse(a.measuredAtUtc) - Date.parse(b.measuredAtUtc));
   const first = readings[0];
-  if (!first) throw new Error("aggregateSensorHour needs at least one reading");
-  const n = readings.length;
-  const base = { sensorId: first.sensorId, sectionId: first.sectionId, sampleCount: n };
-  if (n < rules.minSamplesPerHour) {
-    return { ...base, vehiclesPerHour: null, averageSpeedKmh: null, heavyVehicleShare: null };
-  }
+  if (!first) throw new Error("aggregateLaneHour needs at least one reading");
+  const base = { sensorId: first.sensorId, sectionId: first.sectionId, sampleCount: inHour.length };
+  const empty = { ...base, vehiclesPerHour: null, averageSpeedKmh: null, heavyVehicleShare: null };
+  if (inHour.length < rules.minSamplesPerHour) return empty;
 
-  const flows = readings.map((r) => r.vehicleFlowPerHour).filter(present);
-  const counts = readings.map((r) => r.vehicleCount).filter(present);
   let vehiclesPerHour: number | null = null;
-  if (flows.length >= rules.minSamplesPerHour) {
-    vehiclesPerHour = mean(flows);
-  } else if (counts.length >= rules.minSamplesPerHour) {
-    const sum = counts.reduce((s, v) => s + v, 0);
-    vehiclesPerHour = (sum * rules.expectedSamplesPerHour) / Math.min(counts.length, rules.expectedSamplesPerHour);
+  let heavyVehicleShare: number | null = null;
+  const rolling = inHour.filter((r) => (r.flowPeriodSeconds ?? 0) >= 3600 && present(r.vehicleFlowPerHour));
+  if (rolling.length > 0) {
+    const last = rolling[rolling.length - 1]!;
+    if (Date.parse(last.measuredAtUtc) >= start + HOUR_MS - 10 * 60_000) {
+      vehiclesPerHour = last.vehicleFlowPerHour;
+      heavyVehicleShare = last.heavyVehicleShare;
+    }
+  } else {
+    const flows = inHour.map((r) => r.vehicleFlowPerHour).filter(present);
+    if (flows.length >= rules.minSamplesPerHour) vehiclesPerHour = mean(flows);
+    const shares = inHour.map((r) => r.heavyVehicleShare).filter(present);
+    if (shares.length >= rules.minSamplesPerHour) heavyVehicleShare = mean(shares);
   }
 
-  const weightOf = (r: Measurement) => r.vehicleFlowPerHour ?? r.vehicleCount ?? null;
-  const weighted = (pick: (r: Measurement) => number | null) => {
-    const rows = readings.filter((r) => present(pick(r)));
-    if (rows.length < rules.minSamplesPerHour) return null;
-    const totalWeight = rows.reduce((s, r) => s + (weightOf(r) ?? 0), 0);
-    if (totalWeight === 0) return mean(rows.map((r) => pick(r)!));
-    return rows.reduce((s, r) => s + pick(r)! * (weightOf(r) ?? 0), 0) / totalWeight;
-  };
+  const withSpeed = inHour.filter((r) => present(r.averageSpeedKmh));
+  let averageSpeedKmh: number | null = null;
+  if (withSpeed.length > 0) {
+    const w = withSpeed.reduce((s, r) => s + (r.vehicleFlowPerHour ?? 0), 0);
+    averageSpeedKmh =
+      w === 0
+        ? mean(withSpeed.map((r) => r.averageSpeedKmh!))
+        : withSpeed.reduce((s, r) => s + r.averageSpeedKmh! * (r.vehicleFlowPerHour ?? 0), 0) / w;
+  }
 
-  return {
-    ...base,
-    vehiclesPerHour,
-    averageSpeedKmh: weighted((r) => r.averageSpeedKmh),
-    heavyVehicleShare: weighted((r) => r.heavyVehicleShare),
-  };
+  return { ...base, vehiclesPerHour, averageSpeedKmh, heavyVehicleShare };
 }
 
 /**
- * Combine sensor-hours of one segment.
- * Lanes of the same measuring section are summed first (speed weighted by flow),
- * then the segment takes the median across sections.
+ * Combine the lanes of one cross-section: flows are summed, speed and heavy share are
+ * weighted by flow. The flow is only reported if every lane has one, since a missing lane
+ * would undercount.
  */
-export function combineSegmentHour(sensorHours: readonly SensorHour[]): Omit<SensorHour, "sensorId" | "sectionId"> {
-  const bySection = new Map<string, SensorHour[]>();
-  for (const h of sensorHours) {
-    const list = bySection.get(h.sectionId) ?? [];
-    list.push(h);
-    bySection.set(h.sectionId, list);
-  }
-
-  const sectionFlows: number[] = [];
-  const sectionSpeeds: number[] = [];
-  const sectionHeavy: number[] = [];
-  for (const lanes of bySection.values()) {
-    // A section is only usable if every lane has a flow; otherwise the sum is an undercount.
-    if (lanes.every((l) => present(l.vehiclesPerHour))) {
-      const flow = lanes.reduce((s, l) => s + l.vehiclesPerHour!, 0);
-      sectionFlows.push(flow);
-      const wavg = (pick: (l: SensorHour) => number | null) => {
-        const ls = lanes.filter((l) => present(pick(l)));
-        const w = ls.reduce((s, l) => s + l.vehiclesPerHour!, 0);
-        if (ls.length === 0) return null;
-        return w === 0 ? mean(ls.map((l) => pick(l)!)) : ls.reduce((s, l) => s + pick(l)! * l.vehiclesPerHour!, 0) / w;
-      };
-      const sp = wavg((l) => l.averageSpeedKmh);
-      const hv = wavg((l) => l.heavyVehicleShare);
-      if (present(sp)) sectionSpeeds.push(sp);
-      if (present(hv)) sectionHeavy.push(hv);
-    }
-  }
-
+export function combineLanes(
+  lanes: readonly LaneHour[],
+): Pick<LaneHour, "vehiclesPerHour" | "averageSpeedKmh" | "heavyVehicleShare" | "sampleCount"> & { lanes: number } {
+  const complete = lanes.length > 0 && lanes.every((l) => present(l.vehiclesPerHour));
+  const flowOf = (l: LaneHour) => l.vehiclesPerHour ?? 0;
+  const wavg = (pick: (l: LaneHour) => number | null) => {
+    const ls = lanes.filter((l) => present(pick(l)));
+    if (ls.length === 0) return null;
+    const w = ls.reduce((s, l) => s + flowOf(l), 0);
+    return w === 0 ? mean(ls.map((l) => pick(l)!)) : ls.reduce((s, l) => s + pick(l)! * flowOf(l), 0) / w;
+  };
   return {
-    vehiclesPerHour: median(sectionFlows),
-    averageSpeedKmh: median(sectionSpeeds),
-    heavyVehicleShare: median(sectionHeavy),
-    sampleCount: sensorHours.length === 0 ? 0 : Math.min(...sensorHours.map((h) => h.sampleCount)),
+    vehiclesPerHour: complete ? lanes.reduce((s, l) => s + flowOf(l), 0) : null,
+    averageSpeedKmh: wavg((l) => l.averageSpeedKmh),
+    heavyVehicleShare: complete ? wavg((l) => l.heavyVehicleShare) : null,
+    sampleCount: lanes.length === 0 ? 0 : Math.min(...lanes.map((l) => l.sampleCount)),
+    lanes: lanes.length,
+  };
+}
+
+/** A segment with several cross-sections takes the median of each measure across them. */
+export function combineSections(
+  sections: readonly Pick<SectionHour, "vehiclesPerHour" | "averageSpeedKmh" | "heavyVehicleShare">[],
+): Pick<SectionHour, "vehiclesPerHour" | "averageSpeedKmh" | "heavyVehicleShare"> {
+  const m = (pick: (s: (typeof sections)[number]) => number | null) => median(sections.map(pick).filter(present));
+  return {
+    vehiclesPerHour: m((s) => s.vehiclesPerHour),
+    averageSpeedKmh: m((s) => s.averageSpeedKmh),
+    heavyVehicleShare: m((s) => s.heavyVehicleShare),
   };
 }
 
