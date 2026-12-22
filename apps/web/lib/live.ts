@@ -1,4 +1,4 @@
-import { combineSections, parseTrafficData } from "@puls/shared";
+import { combineLanes, combineSections, parseTrafficData } from "@puls/shared";
 import type { Segment } from "./data";
 import { getText } from "./data";
 
@@ -30,24 +30,11 @@ export async function loadLive(segments: Segment[]): Promise<Live | null> {
   for (const f of segments) {
     const sections: Parameters<typeof combineSections>[0][number][] = [];
     for (const lanes of f.properties.sections) {
-      let sum = 0;
-      let w = 0;
-      let ws = 0;
-      let ok = true;
-      for (const id of lanes) {
-        const r = byId.get(id);
-        if (!r || !fresh(r.measuredAtUtc) || r.vehicleFlowPerHour === null) {
-          ok = false;
-          break;
-        }
-        sum += r.vehicleFlowPerHour;
-        if (r.averageSpeedKmh !== null && r.vehicleFlowPerHour > 0) {
-          ws += r.averageSpeedKmh * r.vehicleFlowPerHour;
-          w += r.vehicleFlowPerHour;
-        }
-      }
-      if (!ok) continue;
-      sections.push({ vehiclesPerHour: sum, averageSpeedKmh: w > 0 ? ws / w : null, heavyVehicleShare: null, lanes: lanes.length });
+      const rs = lanes.map((id) => byId.get(id));
+      if (!rs.every((r) => r && fresh(r.measuredAtUtc) && r.vehicleFlowPerHour !== null)) continue;
+      sections.push(
+        combineLanes(rs.map((r) => ({ sensorId: r!.siteId, sectionId: "", vehiclesPerHour: r!.vehicleFlowPerHour, averageSpeedKmh: r!.averageSpeedKmh, heavyVehicleShare: null, sampleCount: 1 }))),
+      );
     }
     if (sections.length) {
       const { vehiclesPerHour: v, averageSpeedKmh: s } = combineSections(sections);

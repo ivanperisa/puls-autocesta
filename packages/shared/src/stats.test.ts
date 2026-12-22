@@ -112,6 +112,12 @@ describe("combineLanes / combineSections", () => {
     });
   });
 
+  it("ignores speeds without traffic behind them", () => {
+    expect(combineLanes([lane(0, 28), lane(202, null), lane(93, null)]).averageSpeedKmh).toBeNull();
+    expect(combineLanes([lane(0, 51), lane(340, null), lane(32, 12)]).averageSpeedKmh).toBeNull();
+    expect(combineLanes([lane(0, 51), lane(340, 110)]).averageSpeedKmh).toBe(110);
+  });
+
   it("reports no flow when a lane is missing", () => {
     const out = combineLanes([lane(600, 100), lane(null, null)]);
     expect(out.vehiclesPerHour).toBeNull();

@@ -35,7 +35,7 @@ export function About() {
               is silent the point has no value); a segment takes the median of its measuring points. At least {RULES.minSamplesPerHour} of {RULES.expectedSamplesPerHour} readings per hour are needed.
             </li>
             <li>
-              <strong>Speed:</strong> mean of the minute speeds weighted by flow. HAC sends 1 km/h when a counter does not measure speed; the average from travel time is shown instead. When two measuring points on a segment contradict each other, neither is shown.
+              <strong>Speed:</strong> mean of the minute speeds weighted by flow. HAC sends 1 km/h when a counter does not measure speed; an estimate from HAC travel times is shown instead. When two measuring points on a segment contradict each other, neither is shown.
             </li>
             <li>
               <strong>Usual:</strong> median for the same weekday and hour over the last {RULES.typicalWindowWeeks} weeks, Croatian public holidays excluded; needs {RULES.minDaysForTypical} such days
@@ -77,7 +77,7 @@ export function About() {
               šalje, mjesto nema vrijednost), a dionica uzima medijan mjernih mjesta. Treba barem {RULES.minSamplesPerHour} od {RULES.expectedSamplesPerHour} očitanja u satu.
             </li>
             <li>
-              <strong>Brzina:</strong> prosjek minutnih brzina ponderiran protokom. HAC šalje 1 km/h kad brojilo ne mjeri brzinu; tada se prikazuje prosjek iz vremena putovanja. Kad si dva mjerna mjesta na dionici proturječe, ne prikazuje se nijedno.
+              <strong>Brzina:</strong> prosjek minutnih brzina ponderiran protokom. HAC šalje 1 km/h kad brojilo ne mjeri brzinu; tada se prikazuje procjena iz HAC-ova vremena putovanja. Kad si dva mjerna mjesta na dionici proturječe, ne prikazuje se nijedno.
             </li>
             <li>
               <strong>Uobičajeno:</strong> medijan za isti dan u tjednu i sat u zadnjih {RULES.typicalWindowWeeks} tjedana, bez hrvatskih praznika; treba {RULES.minDaysForTypical} takva dana (raspon:
