@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, type PredefinedLocation } from "@puls/shared";
 import { OVERPASS_QUERY, type OsmWay } from "./geometry";
 import { runHourly } from "./hourly";
-import { buildNetwork } from "./network";
+import { buildNetwork, type Network } from "./network";
 import type { SensorOverrides } from "./segments";
 import { R2Store } from "./s3";
 import { FsStore, getJsonGz, putJsonGz, type Store } from "./store";
@@ -113,10 +113,19 @@ async function network() {
   writeFileSync(resolve(outDir, "segments.geojson"), JSON.stringify(net));
   writeFileSync(resolve(outDir, "report.json"), JSON.stringify(report, null, 2) + "\n");
   console.log(
-    `segments ${report.segments} (composite ${report.composite}), osm ${report.osm}, straight ${report.straight.length}, ` +
+    `segments ${report.segments} (composite ${report.composite}), osm ${report.osm}, routed ${report.routed.length}, straight ${report.straight.length}, weak anchors ${report.weakAnchors.length}, ` +
       `suspicious ${report.suspicious.length}, counters ${report.countersMatched} matched / ${report.countersUnmatched} unmatched, ` +
       `wrong side ${report.wrongSide.length} → ${outDir}`,
   );
+}
+
+function loadNetwork(): Network | undefined {
+  const path = resolve(ROOT, "data/network/segments.geojson");
+  if (!existsSync(path)) {
+    console.log(`no ${path}: skipping segments`);
+    return undefined;
+  }
+  return JSON.parse(readFileSync(path, "utf8")) as Network;
 }
 
 async function main() {
@@ -143,6 +152,7 @@ async function main() {
     pub,
     now,
     hours: values.hours ? Number(values.hours) : undefined,
+    network: loadNetwork(),
     log: (m) => console.log(m),
   });
   const failed = Object.entries(status.sources).filter(([, s]) => s.lastError);

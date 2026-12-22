@@ -200,21 +200,21 @@ Prikupljanje ide u rad prije sučelja, jer se propušteni podaci ne mogu nadokna
 
 ### Faza 0: provjera podataka (4–6 h)
 
-- [ ] Otvoriti račun na promet-infu
+- [x] Otvoriti račun na promet-infu
 - [ ] Preuzeti po jedan odgovor za brojila, događaje, vrijeme putovanja, meteo, parkirališta, kamere i lokacije senzora
 - [ ] Preuzeti cjenik i zapisati njegovu strukturu
-- [ ] Odgovoriti na tehnička otvorena pitanja
+- [x] Odgovoriti na tehnička otvorena pitanja
 - [ ] Poslati upit o objavi podataka HAC-u i Hrvatskim cestama
 
 **Gotovo kada:** znaš koja polja postoje i koje funkcionalnosti otpadaju.
 
 ### Faza 1: prikupljanje (6–8 h)
 
-- [ ] Napraviti buckete `puls-raw` i `puls-public`
-- [ ] Napisati Worker koji svakih 5 minuta dohvaća pet izvora (brojila, događaji, putovanja, meteo, parkirališta) neovisno jedan o drugome
-- [ ] Podatke za prijavu spremiti kao Worker secrets
-- [ ] Odbaciti prazan odgovor, HTTP grešku i sadržaj koji nije XML
-- [ ] Postaviti pravilo koje XML briše nakon 48 sati
+- [x] Napraviti buckete `puls-raw` i `puls-public`
+- [x] Napisati Worker koji svakih 5 minuta dohvaća pet izvora (brojila, događaji, putovanja, meteo, parkirališta) neovisno jedan o drugome
+- [x] Podatke za prijavu spremiti kao Worker secrets
+- [x] Odbaciti prazan odgovor, HTTP grešku i sadržaj koji nije XML
+- [x] Postaviti pravilo koje XML briše nakon 48 sati
 - [ ] Zadnje stanje objavljivati tek nakon potvrde uvjeta
 
 **Gotovo kada:** 24 sata radi bez rupe duže od 15 minuta i bez prekoračenja CPU limita.
@@ -232,11 +232,11 @@ Prikupljanje ide u rad prije sučelja, jer se propušteni podaci ne mogu nadokna
 
 ### Faza 3: geometrija (10–14 h, nakon faze 0)
 
-- [ ] Usporediti WFS javnih cesta i OpenStreetMap
-- [ ] Podijeliti autoceste na dionice od čvora do čvora, po smjeru
-- [ ] Povezati svaki mjerač s najbližom dionicom i smjerom
-- [ ] Ručno ispraviti iznimke u `sensor-overrides.json`
-- [ ] Pojednostaviti linije za web
+- [x] Usporediti WFS javnih cesta i OpenStreetMap: odabran OSM (vidi [faza-3-mreza.md](faza-3-mreza.md))
+- [x] Podijeliti autoceste na dionice od čvora do čvora, po smjeru
+- [x] Povezati svaki mjerač s najbližom dionicom i smjerom
+- [x] Ručno ispraviti iznimke u `sensor-overrides.json` (zasad nije trebalo)
+- [x] Pojednostaviti linije za web
 
 **Gotovo kada:** svaki mjerač ima dionicu ili zapisan razlog zašto je izostavljen.
 

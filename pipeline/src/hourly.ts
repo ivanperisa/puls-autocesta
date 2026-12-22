@@ -1,6 +1,7 @@
 import {
   aggregateLaneHour,
   combineLanes,
+  combineSections,
   median,
   parseMeasurementSites,
   parsePredefinedLocations,
@@ -8,6 +9,7 @@ import {
   parseTrafficData,
   parseTravelTimeData,
   parseWeatherData,
+  type HourlyTraffic,
   type Measurement,
   type MeasurementSite,
   type PredefinedLocation,
@@ -19,6 +21,8 @@ import {
   type WeatherReading,
 } from "@puls/shared";
 import { eventMonth, mergeEvents, type Snapshot } from "./events";
+import { locateEvent } from "./locate";
+import type { Network } from "./network";
 import { getJsonGz, getText, putJson, putJsonGz, putJsonlGz, type Store } from "./store";
 
 const HOUR_MS = 3_600_000;
@@ -34,6 +38,8 @@ export type HourlyOptions = {
   /** Complete hours before `now` to (re)compute. 3 covers one or two missed runs. */
   hours?: number;
   rawLimitBytes?: number;
+  /** Map segments (data/network/segments.geojson). Without it, no segment rows or event segments. */
+  network?: Network;
   log?: (msg: string) => void;
 };
 
@@ -263,6 +269,11 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
     }
     await upsertHourly(raw, "traffic", hours, out, (r) => r.sectionId);
     log(`traffic: ${snapshots} snapshots, ${measurements.length} readings, ${out.length} section-hours`);
+    if (opts.network) {
+      const rows = segmentHours(opts.network, sectionOf, hours, out);
+      await upsertHourly(raw, "segments", hours, rows, (r) => r.segmentId);
+      log(`segments: ${rows.filter((r) => r.vehiclesPerHour !== null).length} of ${rows.length} segment-hours with traffic`);
+    }
     if (snapshots === 0) throw new Error("no snapshots in window");
   });
 
@@ -343,6 +354,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
     const existing: RoadEvent[] = [];
     for (const m of months) existing.push(...((await getJsonGz<{ events: RoadEvent[] }>(raw, `events/${m}.json.gz`))?.events ?? []));
     const merged = mergeEvents(existing, snapshots);
+    if (opts.network) for (const e of merged) e.segmentIds = locateEvent(e, opts.network);
     for (const [m, events] of groupBy(merged, eventMonth)) {
       await putJsonGz(raw, `events/${m}.json.gz`, { version: 1, month: m, events });
     }
@@ -376,5 +388,55 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
     collectionDisabled,
   };
   await putJson(pub, "status.json", status);
+  if (opts.network) {
+    try {
+      await publishNetwork(pub, opts.network);
+    } catch (err) {
+      log(`network publish failed: ${(err as Error).message}`);
+    }
+  }
   return status;
+}
+
+export const NETWORK_KEY = "network/segments.geojson";
+
+/** Upload the segment map when it changed (it lives in the repo and changes rarely). */
+async function publishNetwork(pub: Store, network: Network): Promise<void> {
+  const body = new TextEncoder().encode(JSON.stringify(network));
+  const current = await pub.get(NETWORK_KEY);
+  if (current && current.length === body.length && current.every((b, i) => b === body[i])) return;
+  await pub.put(NETWORK_KEY, body, "application/geo+json");
+}
+
+/**
+ * Segment-hours from section-hours: the median over the segment's measuring sections, as for
+ * the plan's HourlyTraffic. sampleCount is the smallest count among the sections used.
+ */
+export function segmentHours(
+  network: Network,
+  sectionOf: ReadonlyMap<string, string>,
+  hours: readonly string[],
+  sectionRows: readonly SectionHour[],
+): (HourlyTraffic & { sections: number })[] {
+  const byKey = new Map(sectionRows.map((r) => [`${r.sectionId}|${r.hourUtc}`, r]));
+  const out: (HourlyTraffic & { sections: number })[] = [];
+  for (const f of network.features) {
+    if (f.properties.composite || f.properties.sensorIds.length === 0) continue;
+    const sections = [...new Set(f.properties.sensorIds.map((id) => sectionOf.get(id) ?? id))];
+    for (const h of hours) {
+      const rows = sections.map((s) => byKey.get(`${s}|${h}`)).filter((r): r is SectionHour => r !== undefined);
+      const used = rows.filter((r) => r.vehiclesPerHour !== null || r.averageSpeedKmh !== null);
+      const c = combineSections(used);
+      out.push({
+        segmentId: f.id,
+        hourUtc: h,
+        vehiclesPerHour: round(c.vehiclesPerHour, 0),
+        averageSpeedKmh: round(c.averageSpeedKmh, 1),
+        heavyVehicleShare: round(c.heavyVehicleShare, 3),
+        sampleCount: used.length ? Math.min(...used.map((r) => r.sampleCount)) : 0,
+        sections: used.length,
+      });
+    }
+  }
+  return out;
 }

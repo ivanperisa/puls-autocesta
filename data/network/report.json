@@ -1,0 +1,2415 @@
+{
+  "segments": 211,
+  "composite": 6,
+  "osm": 211,
+  "routed": [],
+  "straight": [],
+  "weakAnchors": [
+    {
+      "id": "a3-sveta-nedelja-zagreb-zapad",
+      "anchors": 1
+    },
+    {
+      "id": "a3-kosnica-zagreb-istok",
+      "anchors": 1
+    },
+    {
+      "id": "a4-sesvete-zagreb-istok",
+      "anchors": 1
+    },
+    {
+      "id": "a11-odra-velika-gorica",
+      "anchors": 1
+    },
+    {
+      "id": "a3-zagreb-zapad-sveta-nedelja",
+      "anchors": 1
+    },
+    {
+      "id": "a3-zagreb-istok-kosnica",
+      "anchors": 1
+    },
+    {
+      "id": "a3-otok-svibovski-zagreb-istok",
+      "anchors": 1
+    },
+    {
+      "id": "a4-zagreb-istok-sesvete",
+      "anchors": 1
+    },
+    {
+      "id": "a11-velika-gorica-odra",
+      "anchors": 1
+    },
+    {
+      "id": "a3-sredanci-velika-kopanica",
+      "anchors": 1
+    },
+    {
+      "id": "a5-dakovo-sredanci",
+      "anchors": 1
+    },
+    {
+      "id": "a3-velika-kopanica-sredanci",
+      "anchors": 1
+    },
+    {
+      "id": "a5-svilaj-sredanci",
+      "anchors": 1
+    },
+    {
+      "id": "a1-bosiljevo-2-ogulin",
+      "anchors": 1
+    },
+    {
+      "id": "a1-brinje-zuta-lokva",
+      "anchors": 1
+    },
+    {
+      "id": "a1-otocac-zuta-lokva",
+      "anchors": 1
+    },
+    {
+      "id": "a10-metkovic-ploce",
+      "anchors": 1
+    },
+    {
+      "id": "a10-kula-norinska-metkovic",
+      "anchors": 1
+    },
+    {
+      "id": "a10-ploce-metkovic",
+      "anchors": 1
+    },
+    {
+      "id": "a10-metkovic-kula-norinska",
+      "anchors": 1
+    },
+    {
+      "id": "a7-rupa-slovenija",
+      "anchors": 1
+    }
+  ],
+  "suspicious": [
+    {
+      "id": "a3-bregana-samobor",
+      "lengthRatio": 0.7
+    },
+    {
+      "id": "a3-sveta-nedelja-zagreb-zapad",
+      "lengthRatio": 0.645
+    },
+    {
+      "id": "a3-zagreb-zapad-lucko",
+      "lengthRatio": 1.349
+    },
+    {
+      "id": "a3-buzin-jakusevec",
+      "lengthRatio": 1.456
+    },
+    {
+      "id": "a3-kosnica-zagreb-istok",
+      "lengthRatio": 0.822
+    },
+    {
+      "id": "a3-zagreb-istok-otok-svibovski",
+      "lengthRatio": 1.444
+    },
+    {
+      "id": "a11-jakusevec-odra",
+      "lengthRatio": 0.611
+    },
+    {
+      "id": "a3-samobor-bregana",
+      "lengthRatio": 0.777
+    },
+    {
+      "id": "a3-zagreb-zapad-sveta-nedelja",
+      "lengthRatio": 0.657
+    },
+    {
+      "id": "a3-lucko-zagreb-zapad",
+      "lengthRatio": 1.317
+    },
+    {
+      "id": "a3-jakusevec-buzin",
+      "lengthRatio": 1.369
+    },
+    {
+      "id": "a3-zagreb-istok-kosnica",
+      "lengthRatio": 0.847
+    },
+    {
+      "id": "a3-otok-svibovski-zagreb-istok",
+      "lengthRatio": 1.204
+    },
+    {
+      "id": "a11-odra-jakusevec",
+      "lengthRatio": 0.595
+    },
+    {
+      "id": "a5-sredanci-svilaj",
+      "lengthRatio": 1.397
+    },
+    {
+      "id": "a5-svilaj-sredanci",
+      "lengthRatio": 0.736
+    },
+    {
+      "id": "a10-ploce-metkovic",
+      "lengthRatio": 1.207
+    },
+    {
+      "id": "a10-metkovic-kula-norinska",
+      "lengthRatio": 1.207
+    },
+    {
+      "id": "a10-ploce-kula-norinska",
+      "lengthRatio": 1.207
+    },
+    {
+      "id": "a1-bosiljevo-1-bosiljevo-2",
+      "lengthRatio": 1.631
+    },
+    {
+      "id": "a7-slovenija-rupa",
+      "lengthRatio": 0.742
+    },
+    {
+      "id": "a7-permani-jurdani",
+      "lengthRatio": 0.546
+    },
+    {
+      "id": "a7-rujevica-skurinje",
+      "lengthRatio": 1.225
+    },
+    {
+      "id": "a7-rupa-slovenija",
+      "lengthRatio": 0.699
+    },
+    {
+      "id": "a7-jurdani-permani",
+      "lengthRatio": 0.497
+    }
+  ],
+  "countersMatched": 1489,
+  "countersUnmatched": 255,
+  "unmatched": [
+    {
+      "sensorId": "COUNTER:A1:BOS:151142",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151150",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151151",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151152",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151153",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151154",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151155",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151156",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAK:91033",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAK:91034",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAK:91035",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAK:91036",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAK:91037",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71156",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71157",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71158",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71159",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71160",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71161",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71162",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71163",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61063",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61064",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61065",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61066",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61067",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61068",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61069",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61070",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61071",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61072",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:SVR:111048",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:SVR:111049",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121089",
+      "reason": "A1 km 477.8 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121090",
+      "reason": "A1 km 477.8 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121091",
+      "reason": "A1 km 478.2 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121092",
+      "reason": "A1 km 478.2 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121097",
+      "reason": "A1 km 477.8 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121098",
+      "reason": "A1 km 477.8 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121099",
+      "reason": "A1 km 478.1 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121100",
+      "reason": "A1 km 478.1 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121101",
+      "reason": "A1 km 479.0 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121102",
+      "reason": "A1 km 479.0 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121103",
+      "reason": "A1 km 479.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121104",
+      "reason": "A1 km 479.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121105",
+      "reason": "A1 km 479.8 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121106",
+      "reason": "A1 km 479.8 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121107",
+      "reason": "A1 km 479.0 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121108",
+      "reason": "A1 km 479.0 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121109",
+      "reason": "A1 km 479.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121110",
+      "reason": "A1 km 479.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121111",
+      "reason": "A1 km 479.8 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121112",
+      "reason": "A1 km 479.8 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121113",
+      "reason": "A1 km 480.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121114",
+      "reason": "A1 km 480.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121115",
+      "reason": "A1 km 480.7 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121116",
+      "reason": "A1 km 480.7 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121117",
+      "reason": "A1 km 480.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121118",
+      "reason": "A1 km 480.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121119",
+      "reason": "A1 km 480.9 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121120",
+      "reason": "A1 km 480.9 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41341",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41346",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41434",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41435",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41436",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41437",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41440",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41441",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41442",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41443",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41469",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41470",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41029",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41030",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41031",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41032",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41033",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41034",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41035",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41040",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41043",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41044",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41045",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41046",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41047",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41048",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41049",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41050",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41059",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41060",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41062",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41063",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41064",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41065",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41066",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41067",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41068",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41069",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41070",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41071",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41072",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41073",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41074",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41075",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41076",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41077",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41078",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41079",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41080",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41081",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41082",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41085",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41086",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41135",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41136",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41145",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41146",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41323",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41328",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51177",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51178",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51179",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51180",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51203",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51204",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51205",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51206",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51207",
+      "reason": "A5 km 6.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51208",
+      "reason": "A5 km 6.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51211",
+      "reason": "A5 km 4.7 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51212",
+      "reason": "A5 km 4.7 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51213",
+      "reason": "A5 km 3.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51214",
+      "reason": "A5 km 3.4 is more than 1 km outside every section (no section there yet)"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151138",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151139",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151140",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151141",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151143",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151144",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151145",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151146",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151147",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151148",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151149",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151157",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151158",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151159",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151160",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151161",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151162",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161102",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161103",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161104",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161105",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161106",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161111",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161112",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161113",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161114",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161115",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161116",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161117",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161118",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161119",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161120",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161121",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161122",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161123",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161124",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161125",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161126",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161127",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161128",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161129",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161130",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161131",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161132",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161133",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161134",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161135",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161136",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161137",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161138",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161139",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161140",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161141",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161142",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161143",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161144",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161145",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161146",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161147",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161148",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161149",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171087",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171088",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171089",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171090",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171091",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171092",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171093",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171094",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171095",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171096",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171097",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171098",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171099",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171100",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171101",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171102",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171103",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171104",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171105",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171106",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171107",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171108",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171109",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171110",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171111",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171112",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171113",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171114",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171115",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171116",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171117",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171118",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171119",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171120",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171121",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171122",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171123",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171124",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171125",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171126",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171127",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171128",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171129",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171130",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171131",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171132",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171133",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171134",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171135",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171148",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:BINA-ISTRA:25100818607690",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:BINA-ISTRA:25101595380314",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:BINA-ISTRA:25101615914486",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:BINA-ISTRA:25110049063120",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:BINA-ISTRA:25110108028495",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:BINA-ISTRA:25111120114441",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:BINA-ISTRA:25111685057474",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:BINA-ISTRA:25111748057946",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:BINA-ISTRA:25111864584134",
+      "reason": "no road, km or direction in the site table"
+    },
+    {
+      "sensorId": "COUNTER:BINA-ISTRA:25112135882204",
+      "reason": "no road, km or direction in the site table"
+    }
+  ],
+  "segmentsWithoutCounters": [
+    "a1-gospic-gornja-ploca",
+    "a1-gornja-ploca-gospic",
+    "a1-jastrebarsko-karlovac",
+    "a6-cavle-kikovica",
+    "a1-karlovac-jastrebarsko",
+    "a7-orehovica-rijeka-istok",
+    "a7-sveti-kuzam-hreljin",
+    "a6-cavle-orehovica",
+    "a7-rijeka-istok-orehovica",
+    "a7-hreljin-sveti-kuzam"
+  ],
+  "wrongSide": [
+    {
+      "sensorId": "COUNTER:A10:DUG:81100",
+      "segmentId": "a10-ploce-metkovic",
+      "ownM": 7,
+      "otherM": 4
+    },
+    {
+      "sensorId": "COUNTER:A10:DUG:81102",
+      "segmentId": "a10-kula-norinska-metkovic",
+      "ownM": 23,
+      "otherM": 16
+    },
+    {
+      "sensorId": "COUNTER:A10:DUG:81103",
+      "segmentId": "a10-kula-norinska-metkovic",
+      "ownM": 23,
+      "otherM": 11
+    },
+    {
+      "sensorId": "COUNTER:A10:DUG:81107",
+      "segmentId": "a10-kula-norinska-metkovic",
+      "ownM": 162,
+      "otherM": 115
+    },
+    {
+      "sensorId": "COUNTER:A10:DUG:81108",
+      "segmentId": "a10-kula-norinska-metkovic",
+      "ownM": 164,
+      "otherM": 115
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121045",
+      "segmentId": "a1-vucevica-split",
+      "ownM": 39,
+      "otherM": 28
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121046",
+      "segmentId": "a1-vucevica-split",
+      "ownM": 36,
+      "otherM": 31
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121093",
+      "segmentId": "a1-vrgorac-ploce",
+      "ownM": 193,
+      "otherM": 138
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121094",
+      "segmentId": "a1-vrgorac-ploce",
+      "ownM": 192,
+      "otherM": 139
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121095",
+      "segmentId": "a1-vrgorac-ploce",
+      "ownM": 542,
+      "otherM": 486
+    },
+    {
+      "sensorId": "COUNTER:A1:ZAG:121096",
+      "segmentId": "a1-vrgorac-ploce",
+      "ownM": 542,
+      "otherM": 486
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81006",
+      "segmentId": "a1-prgomet-vucevica",
+      "ownM": 254,
+      "otherM": 113
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81007",
+      "segmentId": "a1-vucevica-split",
+      "ownM": 112,
+      "otherM": 101
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81024",
+      "segmentId": "a1-split-bisko",
+      "ownM": 115,
+      "otherM": 108
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81025",
+      "segmentId": "a1-split-bisko",
+      "ownM": 118,
+      "otherM": 112
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81040",
+      "segmentId": "a1-blato-na-cetini-bisko",
+      "ownM": 130,
+      "otherM": 118
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81041",
+      "segmentId": "a1-blato-na-cetini-bisko",
+      "ownM": 132,
+      "otherM": 120
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81046",
+      "segmentId": "a1-blato-na-cetini-sestanovac",
+      "ownM": 191,
+      "otherM": 177
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81047",
+      "segmentId": "a1-blato-na-cetini-sestanovac",
+      "ownM": 195,
+      "otherM": 180
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81056",
+      "segmentId": "a1-zagvozd-ravca",
+      "ownM": 273,
+      "otherM": 260
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81057",
+      "segmentId": "a1-zagvozd-ravca",
+      "ownM": 270,
+      "otherM": 257
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81060",
+      "segmentId": "a1-ravca-zagvozd",
+      "ownM": 10,
+      "otherM": 6
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81068",
+      "segmentId": "a1-ravca-vrgorac",
+      "ownM": 265,
+      "otherM": 176
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81069",
+      "segmentId": "a1-ravca-vrgorac",
+      "ownM": 262,
+      "otherM": 175
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81083",
+      "segmentId": "a1-vrgorac-ravca",
+      "ownM": 127,
+      "otherM": 91
+    },
+    {
+      "sensorId": "COUNTER:A1:DUG:81086",
+      "segmentId": "a1-vrgorac-ravca",
+      "ownM": 143,
+      "otherM": 89
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41005",
+      "segmentId": "a3-samobor-bregana",
+      "ownM": 127,
+      "otherM": 113
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41008",
+      "segmentId": "a3-sveta-nedelja-samobor",
+      "ownM": 194,
+      "otherM": 113
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41017",
+      "segmentId": "a3-samobor-sveta-nedelja",
+      "ownM": 100,
+      "otherM": 87
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41018",
+      "segmentId": "a3-samobor-sveta-nedelja",
+      "ownM": 101,
+      "otherM": 88
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41026",
+      "segmentId": "a3-zagreb-zapad-sveta-nedelja",
+      "ownM": 7,
+      "otherM": 3
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41038",
+      "segmentId": "a3-zagreb-zapad-lucko",
+      "ownM": 358,
+      "otherM": 342
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41039",
+      "segmentId": "a3-zagreb-zapad-lucko",
+      "ownM": 355,
+      "otherM": 340
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41041",
+      "segmentId": "a3-zagreb-zapad-sveta-nedelja",
+      "ownM": 1669,
+      "otherM": 1613
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41042",
+      "segmentId": "a3-zagreb-zapad-sveta-nedelja",
+      "ownM": 1668,
+      "otherM": 1613
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41202",
+      "segmentId": "a3-rugvica-ivanic-grad",
+      "ownM": 192,
+      "otherM": 179
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41203",
+      "segmentId": "a3-rugvica-ivanic-grad",
+      "ownM": 192,
+      "otherM": 179
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41213",
+      "segmentId": "a3-rugvica-ivanic-grad",
+      "ownM": 324,
+      "otherM": 256
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41222",
+      "segmentId": "a3-ivanic-grad-kriz",
+      "ownM": 229,
+      "otherM": 104
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41223",
+      "segmentId": "a3-kriz-popovaca",
+      "ownM": 116,
+      "otherM": 104
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41233",
+      "segmentId": "a3-popovaca-kutina",
+      "ownM": 257,
+      "otherM": 242
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41241",
+      "segmentId": "a3-kutina-lipovljani",
+      "ownM": 253,
+      "otherM": 242
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41250",
+      "segmentId": "a3-lipovljani-novska",
+      "ownM": 153,
+      "otherM": 146
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41251",
+      "segmentId": "a3-lipovljani-novska",
+      "ownM": 153,
+      "otherM": 145
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41258",
+      "segmentId": "a4-sesvete-zagreb-istok",
+      "ownM": 37,
+      "otherM": 32
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41259",
+      "segmentId": "a4-sesvete-popovec",
+      "ownM": 44,
+      "otherM": 21
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41279",
+      "segmentId": "a4-sveta-helena-komin",
+      "ownM": 116,
+      "otherM": 110
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41295",
+      "segmentId": "a4-sveta-helena-komin",
+      "ownM": 8,
+      "otherM": 4
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41302",
+      "segmentId": "a4-komin-breznicki-hum",
+      "ownM": 139,
+      "otherM": 125
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41303",
+      "segmentId": "a4-komin-breznicki-hum",
+      "ownM": 137,
+      "otherM": 123
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41314",
+      "segmentId": "a4-breznicki-hum-novi-marof",
+      "ownM": 151,
+      "otherM": 89
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41315",
+      "segmentId": "a4-breznicki-hum-novi-marof",
+      "ownM": 147,
+      "otherM": 87
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41103",
+      "segmentId": "a3-jakusevec-kosnica",
+      "ownM": 211,
+      "otherM": 199
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41104",
+      "segmentId": "a3-jakusevec-kosnica",
+      "ownM": 211,
+      "otherM": 199
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41105",
+      "segmentId": "a3-jakusevec-kosnica",
+      "ownM": 211,
+      "otherM": 200
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41106",
+      "segmentId": "a3-jakusevec-kosnica",
+      "ownM": 217,
+      "otherM": 207
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41112",
+      "segmentId": "a3-kosnica-jakusevec",
+      "ownM": 173,
+      "otherM": 162
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41113",
+      "segmentId": "a3-jakusevec-kosnica",
+      "ownM": 156,
+      "otherM": 142
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41114",
+      "segmentId": "a11-jakusevec-odra",
+      "ownM": 66,
+      "otherM": 48
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41115",
+      "segmentId": "a11-jakusevec-odra",
+      "ownM": 66,
+      "otherM": 48
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41170",
+      "segmentId": "a4-zagreb-istok-sesvete",
+      "ownM": 386,
+      "otherM": 95
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41171",
+      "segmentId": "a4-zagreb-istok-sesvete",
+      "ownM": 387,
+      "otherM": 96
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41172",
+      "segmentId": "a4-zagreb-istok-sesvete",
+      "ownM": 389,
+      "otherM": 99
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41174",
+      "segmentId": "a3-zagreb-istok-otok-svibovski",
+      "ownM": 307,
+      "otherM": 296
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41175",
+      "segmentId": "a3-zagreb-istok-otok-svibovski",
+      "ownM": 314,
+      "otherM": 304
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41176",
+      "segmentId": "a3-zagreb-istok-otok-svibovski",
+      "ownM": 318,
+      "otherM": 308
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41180",
+      "segmentId": "a4-zagreb-istok-sesvete",
+      "ownM": 465,
+      "otherM": 384
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41184",
+      "segmentId": "a3-okucani-novska",
+      "ownM": 82202,
+      "otherM": 82074
+    },
+    {
+      "sensorId": "COUNTER:A3:IVR:41185",
+      "segmentId": "a3-okucani-novska",
+      "ownM": 82203,
+      "otherM": 82076
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41186",
+      "segmentId": "a4-zagreb-istok-sesvete",
+      "ownM": 444,
+      "otherM": 387
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41325",
+      "segmentId": "a4-breznicki-hum-novi-marof",
+      "ownM": 128,
+      "otherM": 118
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41326",
+      "segmentId": "a4-breznicki-hum-novi-marof",
+      "ownM": 131,
+      "otherM": 121
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41343",
+      "segmentId": "a4-varazdinske-toplice-novi-marof",
+      "ownM": 107,
+      "otherM": 94
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41344",
+      "segmentId": "a4-varazdinske-toplice-novi-marof",
+      "ownM": 110,
+      "otherM": 97
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41454",
+      "segmentId": "a11-velika-gorica-busevec",
+      "ownM": 234,
+      "otherM": 197
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41455",
+      "segmentId": "a11-busevec-lekenik",
+      "ownM": 203,
+      "otherM": 191
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41466",
+      "segmentId": "a11-busevec-lekenik",
+      "ownM": 200,
+      "otherM": 189
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41467",
+      "segmentId": "a11-busevec-lekenik",
+      "ownM": 200,
+      "otherM": 189
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51033",
+      "segmentId": "a3-nova-gradiska-luzani",
+      "ownM": 218,
+      "otherM": 151
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51040",
+      "segmentId": "a3-sl-brod-zapad-luzani",
+      "ownM": 68,
+      "otherM": 5
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51041",
+      "segmentId": "a3-sl-brod-zapad-luzani",
+      "ownM": 68,
+      "otherM": 10
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51042",
+      "segmentId": "a3-sl-brod-zapad-luzani",
+      "ownM": 72,
+      "otherM": 23
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51043",
+      "segmentId": "a3-sl-brod-istok-sl-brod-zapad",
+      "ownM": 258,
+      "otherM": 245
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51048",
+      "segmentId": "a3-sredanci-sl-brod-istok",
+      "ownM": 346,
+      "otherM": 153
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51050",
+      "segmentId": "a3-sredanci-sl-brod-istok",
+      "ownM": 55,
+      "otherM": 23
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51051",
+      "segmentId": "a3-sredanci-sl-brod-istok",
+      "ownM": 56,
+      "otherM": 11
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51052",
+      "segmentId": "a3-sredanci-sl-brod-istok",
+      "ownM": 56,
+      "otherM": 7
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51065",
+      "segmentId": "a3-sredanci-velika-kopanica",
+      "ownM": 703,
+      "otherM": 600
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51066",
+      "segmentId": "a3-sredanci-velika-kopanica",
+      "ownM": 702,
+      "otherM": 600
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51067",
+      "segmentId": "a3-sredanci-velika-kopanica",
+      "ownM": 702,
+      "otherM": 600
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51068",
+      "segmentId": "a3-sredanci-velika-kopanica",
+      "ownM": 704,
+      "otherM": 602
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51009",
+      "segmentId": "a3-novska-okucani",
+      "ownM": 181,
+      "otherM": 172
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51016",
+      "segmentId": "a3-okucani-novska",
+      "ownM": 166,
+      "otherM": 23
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51017",
+      "segmentId": "a3-okucani-novska",
+      "ownM": 164,
+      "otherM": 10
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51018",
+      "segmentId": "a3-okucani-novska",
+      "ownM": 164,
+      "otherM": 7
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51019",
+      "segmentId": "a3-okucani-novska",
+      "ownM": 581,
+      "otherM": 468
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51025",
+      "segmentId": "a3-okucani-nova-gradiska",
+      "ownM": 231,
+      "otherM": 147
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41362",
+      "segmentId": "a4-varazdinske-toplice-varazdin",
+      "ownM": 289,
+      "otherM": 181
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41363",
+      "segmentId": "a4-varazdin-ludbreg",
+      "ownM": 193,
+      "otherM": 182
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41374",
+      "segmentId": "a4-ludbreg-varazdin",
+      "ownM": 198,
+      "otherM": 183
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41375",
+      "segmentId": "a4-ludbreg-varazdin",
+      "ownM": 198,
+      "otherM": 183
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41384",
+      "segmentId": "a4-ludbreg-cakovec",
+      "ownM": 159,
+      "otherM": 148
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41385",
+      "segmentId": "a4-cakovec-gorican",
+      "ownM": 196,
+      "otherM": 148
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41392",
+      "segmentId": "a4-gorican-cakovec",
+      "ownM": 152,
+      "otherM": 140
+    },
+    {
+      "sensorId": "COUNTER:A4:IVR:41393",
+      "segmentId": "a4-gorican-cakovec",
+      "ownM": 152,
+      "otherM": 141
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41408",
+      "segmentId": "a11-odra-jakusevec",
+      "ownM": 627,
+      "otherM": 590
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41409",
+      "segmentId": "a11-odra-jakusevec",
+      "ownM": 626,
+      "otherM": 588
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41410",
+      "segmentId": "a11-odra-jakusevec",
+      "ownM": 624,
+      "otherM": 587
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41421",
+      "segmentId": "a11-odra-velika-gorica",
+      "ownM": 519,
+      "otherM": 474
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41422",
+      "segmentId": "a11-odra-velika-gorica",
+      "ownM": 511,
+      "otherM": 466
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41423",
+      "segmentId": "a11-odra-velika-gorica",
+      "ownM": 509,
+      "otherM": 464
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41424",
+      "segmentId": "a11-odra-velika-gorica",
+      "ownM": 508,
+      "otherM": 462
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41439",
+      "segmentId": "a11-odra-velika-gorica",
+      "ownM": 573,
+      "otherM": 531
+    },
+    {
+      "sensorId": "COUNTER:A11:IVR:41444",
+      "segmentId": "a11-odra-velika-gorica",
+      "ownM": 638,
+      "otherM": 596
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51081",
+      "segmentId": "a3-sredanci-velika-kopanica",
+      "ownM": 306,
+      "otherM": 267
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51097",
+      "segmentId": "a3-zupanja-spacva",
+      "ownM": 110,
+      "otherM": 21
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51098",
+      "segmentId": "a3-zupanja-spacva",
+      "ownM": 110,
+      "otherM": 17
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51099",
+      "segmentId": "a3-zupanja-spacva",
+      "ownM": 109,
+      "otherM": 14
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51110",
+      "segmentId": "a3-spacva-zupanja",
+      "ownM": 118,
+      "otherM": 108
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51111",
+      "segmentId": "a3-lipovac-spacva",
+      "ownM": 160,
+      "otherM": 109
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51130",
+      "segmentId": "a5-osijek-cepin",
+      "ownM": 149,
+      "otherM": 130
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51131",
+      "segmentId": "a5-osijek-cepin",
+      "ownM": 149,
+      "otherM": 130
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51138",
+      "segmentId": "a5-dakovo-cepin",
+      "ownM": 8,
+      "otherM": 5
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51142",
+      "segmentId": "a5-cepin-dakovo",
+      "ownM": 247,
+      "otherM": 225
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51143",
+      "segmentId": "a5-cepin-dakovo",
+      "ownM": 251,
+      "otherM": 228
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51150",
+      "segmentId": "a5-sredanci-dakovo",
+      "ownM": 6,
+      "otherM": 4
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51153",
+      "segmentId": "a5-dakovo-sredanci",
+      "ownM": 493,
+      "otherM": 14
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51154",
+      "segmentId": "a5-dakovo-sredanci",
+      "ownM": 494,
+      "otherM": 17
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51155",
+      "segmentId": "a5-dakovo-sredanci",
+      "ownM": 494,
+      "otherM": 26
+    },
+    {
+      "sensorId": "COUNTER:A3:DAK:51156",
+      "segmentId": "a3-sredanci-velika-kopanica",
+      "ownM": 1008,
+      "otherM": 910
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51165",
+      "segmentId": "a5-svilaj-sredanci",
+      "ownM": 471,
+      "otherM": 8
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51166",
+      "segmentId": "a5-svilaj-sredanci",
+      "ownM": 471,
+      "otherM": 12
+    },
+    {
+      "sensorId": "COUNTER:A5:DAK:51167",
+      "segmentId": "a5-svilaj-sredanci",
+      "ownM": 472,
+      "otherM": 21
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71014",
+      "segmentId": "a1-prgomet-danilo",
+      "ownM": 76,
+      "otherM": 30
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71058",
+      "segmentId": "a1-podi-sibenik",
+      "ownM": 119,
+      "otherM": 105
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71059",
+      "segmentId": "a1-podi-sibenik",
+      "ownM": 121,
+      "otherM": 107
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71066",
+      "segmentId": "a1-sibenik-skradin",
+      "ownM": 9,
+      "otherM": 2
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71078",
+      "segmentId": "a1-skradin-sibenik",
+      "ownM": 177,
+      "otherM": 164
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71079",
+      "segmentId": "a1-skradin-sibenik",
+      "ownM": 176,
+      "otherM": 163
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71103",
+      "segmentId": "a1-benkovac-zadar-istok",
+      "ownM": 78,
+      "otherM": 20
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71121",
+      "segmentId": "a1-zadar-centar-posedarje",
+      "ownM": 7,
+      "otherM": 4
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71131",
+      "segmentId": "a1-posedarje-rovanjska",
+      "ownM": 73,
+      "otherM": 4
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71132",
+      "segmentId": "a1-posedarje-rovanjska",
+      "ownM": 73,
+      "otherM": 8
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71133",
+      "segmentId": "a1-posedarje-rovanjska",
+      "ownM": 74,
+      "otherM": 22
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71143",
+      "segmentId": "a1-rovanjska-sveti-rok",
+      "ownM": 88,
+      "otherM": 8
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71144",
+      "segmentId": "a1-rovanjska-sveti-rok",
+      "ownM": 87,
+      "otherM": 11
+    },
+    {
+      "sensorId": "COUNTER:A1:MAS:71145",
+      "segmentId": "a1-rovanjska-sveti-rok",
+      "ownM": 91,
+      "otherM": 22
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171016",
+      "segmentId": "a7-jurdani-ucka",
+      "ownM": 41,
+      "otherM": 21
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61013",
+      "segmentId": "a1-brinje-zuta-lokva",
+      "ownM": 178,
+      "otherM": 14
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61014",
+      "segmentId": "a1-brinje-zuta-lokva",
+      "ownM": 179,
+      "otherM": 18
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61015",
+      "segmentId": "a1-brinje-zuta-lokva",
+      "ownM": 177,
+      "otherM": 32
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61018",
+      "segmentId": "a1-otocac-zuta-lokva",
+      "ownM": 1186,
+      "otherM": 266
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61019",
+      "segmentId": "a1-otocac-zuta-lokva",
+      "ownM": 274,
+      "otherM": 38
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61020",
+      "segmentId": "a1-otocac-zuta-lokva",
+      "ownM": 274,
+      "otherM": 33
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61021",
+      "segmentId": "a1-otocac-zuta-lokva",
+      "ownM": 273,
+      "otherM": 20
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61022",
+      "segmentId": "a1-otocac-zuta-lokva",
+      "ownM": 273,
+      "otherM": 16
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61029",
+      "segmentId": "a1-perusic-otocac",
+      "ownM": 41,
+      "otherM": 34
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61030",
+      "segmentId": "a1-perusic-otocac",
+      "ownM": 32,
+      "otherM": 17
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61031",
+      "segmentId": "a1-perusic-otocac",
+      "ownM": 32,
+      "otherM": 14
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61035",
+      "segmentId": "a1-gospic-perusic",
+      "ownM": 66,
+      "otherM": 29
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61036",
+      "segmentId": "a1-gospic-perusic",
+      "ownM": 45,
+      "otherM": 9
+    },
+    {
+      "sensorId": "COUNTER:A1:PER:61037",
+      "segmentId": "a1-gospic-perusic",
+      "ownM": 44,
+      "otherM": 5
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151008",
+      "segmentId": "a1-donja-zdencina-jastrebarsko",
+      "ownM": 171,
+      "otherM": 95
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151009",
+      "segmentId": "a1-donja-zdencina-jastrebarsko",
+      "ownM": 172,
+      "otherM": 98
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151019",
+      "segmentId": "a1-novigrad-karlovac",
+      "ownM": 626,
+      "otherM": 522
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151020",
+      "segmentId": "a1-novigrad-karlovac",
+      "ownM": 626,
+      "otherM": 522
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151024",
+      "segmentId": "a1-novigrad-karlovac",
+      "ownM": 81,
+      "otherM": 31
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151025",
+      "segmentId": "a1-novigrad-karlovac",
+      "ownM": 70,
+      "otherM": 13
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151026",
+      "segmentId": "a1-novigrad-karlovac",
+      "ownM": 70,
+      "otherM": 17
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151029",
+      "segmentId": "a1-karlovac-novigrad",
+      "ownM": 24,
+      "otherM": 1
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151030",
+      "segmentId": "a1-novigrad-karlovac",
+      "ownM": 23,
+      "otherM": 0
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151031",
+      "segmentId": "a1-karlovac-novigrad",
+      "ownM": 27,
+      "otherM": 5
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151032",
+      "segmentId": "a1-novigrad-karlovac",
+      "ownM": 19,
+      "otherM": 3
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151043",
+      "segmentId": "a1-karlovac-novigrad",
+      "ownM": 14,
+      "otherM": 3
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151044",
+      "segmentId": "a1-karlovac-novigrad",
+      "ownM": 10,
+      "otherM": 0
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151045",
+      "segmentId": "a1-novigrad-karlovac",
+      "ownM": 9,
+      "otherM": 2
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151046",
+      "segmentId": "a1-novigrad-karlovac",
+      "ownM": 13,
+      "otherM": 2
+    },
+    {
+      "sensorId": "COUNTER:A1:BOS:151054",
+      "segmentId": "a1-novigrad-bosiljevo-1",
+      "ownM": 18,
+      "otherM": 5
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151077",
+      "segmentId": "a6-vrbovsko-bosiljevo-2",
+      "ownM": 8,
+      "otherM": 2
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151085",
+      "segmentId": "a6-vrbovsko-bosiljevo-2",
+      "ownM": 15,
+      "otherM": 1
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151086",
+      "segmentId": "a6-vrbovsko-bosiljevo-2",
+      "ownM": 19,
+      "otherM": 3
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151114",
+      "segmentId": "a6-vrbovsko-bosiljevo-2",
+      "ownM": 22287,
+      "otherM": 22257
+    },
+    {
+      "sensorId": "COUNTER:A6:BOS:151120",
+      "segmentId": "a6-vrata-ostrovica",
+      "ownM": 9,
+      "otherM": 4
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161079",
+      "segmentId": "a6-vrata-ostrovica",
+      "ownM": 26,
+      "otherM": 4
+    },
+    {
+      "sensorId": "COUNTER:A6:DEL:161080",
+      "segmentId": "a6-vrata-ostrovica",
+      "ownM": 30,
+      "otherM": 8
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171075",
+      "segmentId": "a7-sveti-kuzam-rijeka-istok",
+      "ownM": 29,
+      "otherM": 8
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171076",
+      "segmentId": "a7-sveti-kuzam-rijeka-istok",
+      "ownM": 25,
+      "otherM": 4
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171077",
+      "segmentId": "a7-rijeka-istok-sveti-kuzam",
+      "ownM": 18,
+      "otherM": 3
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171078",
+      "segmentId": "a7-rijeka-istok-sveti-kuzam",
+      "ownM": 15,
+      "otherM": 7
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171079",
+      "segmentId": "a7-krizisce-hreljin",
+      "ownM": 25,
+      "otherM": 7
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171080",
+      "segmentId": "a7-krizisce-hreljin",
+      "ownM": 22,
+      "otherM": 3
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171081",
+      "segmentId": "a7-hreljin-krizisce",
+      "ownM": 18,
+      "otherM": 0
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171082",
+      "segmentId": "a7-hreljin-krizisce",
+      "ownM": 15,
+      "otherM": 4
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171083",
+      "segmentId": "a7-krizisce-hreljin",
+      "ownM": 20,
+      "otherM": 1
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171084",
+      "segmentId": "a7-krizisce-hreljin",
+      "ownM": 16,
+      "otherM": 3
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171085",
+      "segmentId": "a7-hreljin-krizisce",
+      "ownM": 23,
+      "otherM": 4
+    },
+    {
+      "sensorId": "COUNTER:A7:CAV:171086",
+      "segmentId": "a7-hreljin-krizisce",
+      "ownM": 20,
+      "otherM": 1
+    }
+  ]
+}

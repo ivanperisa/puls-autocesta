@@ -10,7 +10,8 @@ Karta i statistika prometa na HAC-ovim autocestama, bez servera i baze. Plan: [d
 | `workers/collector` | Faza 1: dohvat brojila, događaja, vremena putovanja i meteo postaja svakih 5 min, lokacija i odmorišta jednom dnevno, odbacivanje praznih/HTTP/ne-XML odgovora, spremanje u `puls-raw`, prekidač za isključivanje |
 | Faza 0 | Uglavnom gotova: [docs/faza-0-nalazi.md](docs/faza-0-nalazi.md). Nedostaje naziv skupa za kamere |
 | `packages/shared/src/datex` | DATEX II parseri za brojila, lokacije, događaje, vrijeme putovanja, dionice i meteo; rade i u pregledniku |
-| `pipeline` | Faza 2: satna obrada zadnja 3 sata (mjerenja, satni agregati po mjernom presjeku, vrijeme putovanja, meteo, događaji, `status.json`, zaštita od 8 GB) |
+| `pipeline` | Faza 2: satna obrada zadnja 3 sata (mjerenja, satni agregati po mjernom presjeku i dionici, vrijeme putovanja, meteo, događaji s dionicama, `status.json`, zaštita od 8 GB) |
+| `data/network` | Faza 3: 211 dionica od čvora do čvora po smjeru, s geometrijom iz OSM-a i mjeračima: [docs/faza-3-mreza.md](docs/faza-3-mreza.md) |
 | `apps/web/` | Još nije počelo |
 
 ## Lokalno
@@ -37,7 +38,19 @@ Pravila obrade:
 - **Vozila na sat:** HAC šalje klizni satni protok, pa satna vrijednost traka = zadnje očitanje u zadnjih 10 minuta sata. Trakovi istog mjernog presjeka se zbrajaju; ako neki trak iz tablice lokacija ne šalje, protok presjeka je `null`.
 - **Brzina:** prosjek minutnih brzina ponderiran protokom; brzina 0 znači da u minuti nije prošlo vozilo i ne ulazi u prosjek.
 - **Najmanje 9 od 12 očitanja** u satu po traku, inače su vrijednosti `null`.
-- **Događaji** se prate po ID-ju zapisa; završavaju kad HAC da prošlo vrijeme kraja ili kad zapis nestane iz skupa.
+- **Događaji** se prate po ID-ju zapisa; završavaju kad HAC da prošlo vrijeme kraja ili kad zapis nestane iz skupa. Dionice događaja: najbliža dionica iste ceste unutar 300 m, po smjeru ako je poznat.
+- **Dionica:** medijan mjernih presjeka dionice (`hourly/segments/{datum}.json.gz`). Karta dionica se objavljuje u `puls-public/network/segments.geojson` kad se promijeni.
+
+## Mreža dionica
+
+```sh
+# jednom, ili kad se mreža promijeni: GitHub Actions → osm → Run workflow
+#   (Overpass ne radi iz cloud sandboxa, pa preuzimanje ide preko Actionsa u R2)
+pnpm --filter @puls/pipeline network                # tablice i OSM iz R2
+pnpm --filter @puls/pipeline network --xml DIR --osm FILE   # iz lokalnih datoteka
+```
+
+Rezultat su `data/network/segments.geojson` i `report.json` (commitaju se). Ručne ispravke idu u `data/network/sensor-overrides.json`: `{ "sensors": { "<id brojila>": "<id dionice>" | null } }`.
 
 ## Puštanje collectora u rad
 

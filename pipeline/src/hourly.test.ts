@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { RoadEvent, SectionHour } from "@puls/shared";
+import type { HourlyTraffic, RoadEvent, SectionHour } from "@puls/shared";
 import { DISABLE_FLAG_KEY, runHourly, snapshotTime, type TravelTimeHour, type WeatherHour } from "./hourly";
 import { getJson, getJsonGz, getJsonlGz, MemoryStore } from "./store";
 
@@ -213,3 +213,61 @@ function gunzipOrText(b: Uint8Array): string {
     return new TextDecoder().decode(b);
   }
 }
+
+describe("runHourly with the segment map", () => {
+  const segment = (id: string, sensorIds: string[], coords: [number, number][], direction: "increasing" | "decreasing" = "increasing") => ({
+    type: "Feature" as const,
+    id,
+    geometry: { type: "LineString" as const, coordinates: coords },
+    properties: {
+      id,
+      hacLocationId: id,
+      road: "A3",
+      fromJunction: "X",
+      toJunction: "Y",
+      direction,
+      fromM: 0,
+      toM: 6000,
+      lengthKm: 6,
+      composite: false,
+      sensorIds,
+      geometrySource: "osm" as const,
+      lengthRatio: 1,
+      anchors: 2,
+    },
+  });
+  const network = {
+    type: "FeatureCollection" as const,
+    attribution: "test",
+    generatedAtUtc: "2026-12-21T00:00:00.000Z",
+    features: [
+      segment("a3-x-y", ["COUNTER:A3:IVR:41045", "COUNTER:A3:IVR:41046", "COUNTER:A3:IVR:41001"], [[15.6, 45.8], [15.8, 45.8]]),
+      segment("a3-y-x", [], [[15.8, 45.8001], [15.6, 45.8001]], "decreasing"),
+    ],
+  };
+
+  it("writes segment-hours as the median over the segment's sections", async () => {
+    seed();
+    await runHourly({ raw, pub, now: NOW, network });
+    const rows = (await getJsonGz<{ rows: (HourlyTraffic & { sections: number })[] }>(raw, "hourly/segments/2026-12-21.json.gz"))!.rows;
+    expect(rows.map((r) => r.segmentId)).toEqual(["a3-x-y", "a3-x-y", "a3-x-y"]);
+    // Section A3:5000 has 1110 vehicles/h; A3:1624 has a silent lane and no values, so it does not count.
+    expect(rows[0]).toMatchObject({ vehiclesPerHour: 1110, sections: 1, sampleCount: 12 });
+  });
+
+  it("publishes the map once and leaves it alone while unchanged", async () => {
+    seed();
+    await runHourly({ raw, pub, now: NOW, network });
+    const first = pub.objects.get("network/segments.geojson")!;
+    expect(JSON.parse(new TextDecoder().decode(first)).features).toHaveLength(2);
+    await runHourly({ raw, pub, now: NOW, network });
+    expect(pub.objects.get("network/segments.geojson")).toBe(first);
+  });
+
+  it("skips segments without a map", async () => {
+    seed();
+    await runHourly({ raw, pub, now: NOW });
+    expect(raw.objects.has("hourly/segments/2026-12-21.json.gz")).toBe(false);
+    expect(pub.objects.has("network/segments.geojson")).toBe(false);
+  });
+});

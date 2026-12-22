@@ -253,3 +253,95 @@ export const OVERPASS_QUERY = `[out:json][timeout:180];
 area["ISO3166-1"="HR"][admin_level=2]->.hr;
 way["highway"~"^(motorway|trunk)$"]["ref"~"A[0-9]"](area.hr);
 out body geom;`;
+
+/** Undirected neighbour counts, to find the free ends of a road. */
+function terminals(graph: RoadGraph): number[] {
+  const nb = new Map<number, Set<number>>();
+  for (const [a, es] of graph.out) {
+    for (const { to } of es) {
+      (nb.get(a) ?? nb.set(a, new Set()).get(a)!).add(to);
+      (nb.get(to) ?? nb.set(to, new Set()).get(to)!).add(a);
+    }
+  }
+  return [...nb].filter(([, s]) => s.size === 1).map(([id]) => id);
+}
+
+/**
+ * Whole carriageways of a road: from every free end, the longest drivable path to another free end.
+ * On a dual carriageway that gives one line per direction; short stubs are dropped.
+ */
+export function carriageways(graph: RoadGraph, minLengthM = 1000): Coord[][] {
+  const ends = terminals(graph);
+  const endSet = new Set(ends);
+  const out: Coord[][] = [];
+  const seen = new Set<string>();
+  for (const t of ends) {
+    const { dist, prev } = graph.shortest(t, Infinity);
+    let far = -1;
+    let farM = 0;
+    for (const [id, d] of dist) {
+      if (endSet.has(id) && id !== t && d > farM) {
+        far = id;
+        farM = d;
+      }
+    }
+    if (far < 0 || farM < minLengthM) continue;
+    const key = `${t}>${far}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(graph.path(prev, t, far));
+  }
+  return out;
+}
+
+/** Cumulative distance (m) at each vertex. */
+export function measure(coords: readonly Coord[]): number[] {
+  const m = [0];
+  for (let i = 1; i < coords.length; i++) {
+    const [ax, ay] = coords[i - 1]!;
+    const [bx, by] = coords[i]!;
+    m.push(m[i - 1]! + distanceM({ lat: ay, lon: ax }, { lat: by, lon: bx }));
+  }
+  return m;
+}
+
+/** Nearest point on a line: distance along it (m) and offset from it (m). */
+export function project(p: LatLon, coords: readonly Coord[], cum: readonly number[]): { along: number; offset: number } {
+  const kx = R * rad * Math.cos(p.lat * rad);
+  const ky = R * rad;
+  const px = p.lon * kx;
+  const py = p.lat * ky;
+  let best = { along: 0, offset: Infinity };
+  for (let i = 1; i < coords.length; i++) {
+    const ax = coords[i - 1]![0] * kx;
+    const ay = coords[i - 1]![1] * ky;
+    const dx = coords[i]![0] * kx - ax;
+    const dy = coords[i]![1] * ky - ay;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+    const off = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    if (off < best.offset) best = { along: cum[i - 1]! + t * (cum[i]! - cum[i - 1]!), offset: off };
+  }
+  return best;
+}
+
+/** The part of a line between two distances along it. */
+export function substring(coords: readonly Coord[], cum: readonly number[], from: number, to: number): Coord[] {
+  const total = cum[cum.length - 1] ?? 0;
+  const a = Math.max(0, Math.min(total, Math.min(from, to)));
+  const b = Math.max(0, Math.min(total, Math.max(from, to)));
+  const at = (s: number): Coord => {
+    let i = 1;
+    while (i < cum.length - 1 && cum[i]! < s) i++;
+    const s0 = cum[i - 1]!;
+    const s1 = cum[i]!;
+    const t = s1 === s0 ? 0 : (s - s0) / (s1 - s0);
+    const [x0, y0] = coords[i - 1]!;
+    const [x1, y1] = coords[i]!;
+    return [x0 + t * (x1 - x0), y0 + t * (y1 - y0)];
+  };
+  const out: Coord[] = [at(a)];
+  for (let i = 0; i < coords.length; i++) if (cum[i]! > a && cum[i]! < b) out.push(coords[i]!);
+  out.push(at(b));
+  return out;
+}
