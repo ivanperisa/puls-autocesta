@@ -610,3 +610,31 @@ a {
     margin: -0.4rem auto 0.6rem;
   }
 }
+
+.warn {
+  color: #8a4b00;
+  background: #fff3cd;
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+}
+.day-types {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.day-types th,
+.day-types td {
+  text-align: right;
+  padding: 0.2rem 0.3rem;
+  border-bottom: 1px solid var(--line);
+}
+.day-types th[scope="row"] {
+  text-align: left;
+  font-weight: 500;
+}
+.day-types thead th {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.75rem;
+}

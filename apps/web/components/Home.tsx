@@ -282,6 +282,7 @@ export function Home() {
           live={live?.segments.get(selectedSeg.id)}
           hourUtc={now?.hourUtc ?? null}
           events={segEvents}
+          meteo={(meteo?.stations ?? []).filter((m) => m.nearestSegmentId === selectedSeg.id)}
           onClose={() => setSelected(null)}
           onCompare={(id) => {
             location.href = `/statistika/?c=${encodeURIComponent(id)}${lang === "en" ? "&lang=en" : ""}#usporedba`;

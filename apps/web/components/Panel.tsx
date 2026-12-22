@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { RULES, localParts, type PublicEvent, type SegmentFile, type SegmentNow } from "@puls/shared";
+import { RULES, isCroatianHoliday, localParts, median, type MeteoStation, type PublicEvent, type SegmentFile, type SegmentNow } from "@puls/shared";
 import { load, type Segment } from "../lib/data";
 import { arrow, date, minutes, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
@@ -15,9 +15,13 @@ type Props = {
   live: LiveValue | undefined;
   hourUtc: string | null;
   events: PublicEvent[];
+  meteo: MeteoStation[];
   onClose: () => void;
   onCompare: (id: string) => void;
 };
+
+/** Gusts from which HAC usually starts restricting high-sided vehicles. */
+const STRONG_GUST_KMH = 60;
 
 export function segmentName(s: Segment): string {
   const p = s.properties;
@@ -31,7 +35,7 @@ export function titleCase(s: string): string {
     .replace(/\bGp\b/, "GP");
 }
 
-export function Panel({ segment, now, live, hourUtc, events, onClose, onCompare }: Props) {
+export function Panel({ segment, now, live, hourUtc, events, meteo, onClose, onCompare }: Props) {
   const { t, lang } = useLang();
   const [file, setFile] = useState<SegmentFile | null | undefined>(undefined);
   const p = segment.properties;
@@ -44,6 +48,7 @@ export function Panel({ segment, now, live, hourUtc, events, onClose, onCompare 
   const speed = live?.speed ?? now?.speed ?? null;
   const lp = hourUtc ? localParts(hourUtc) : localParts(new Date());
   const todayWd = localParts(new Date()).weekday;
+  const maxGust = Math.max(0, ...meteo.map((m) => m.windGustKmh ?? 0));
 
   return (
     <aside className="panel" aria-labelledby="panel-title">
@@ -86,6 +91,20 @@ export function Panel({ segment, now, live, hourUtc, events, onClose, onCompare 
           </>
         )}
       </p>
+
+      {meteo.length > 0 && (
+        <section>
+          <h3>{t.layerMeteo}</h3>
+          {meteo.map((m) => (
+            <p key={m.id} className="small">
+              <strong>{titleCase(m.name?.split(":").pop() ?? m.id)}</strong> ({time(m.hourUtc, lang)}): {t.wind} {num(m.windSpeedKmh, lang)} km/h, {t.gust} {num(m.windGustKmh, lang)} km/h · {t.temp}{" "}
+              {num(m.airTemperatureC, lang, 1)} °C · {t.roadTemp} {num(m.roadSurfaceTemperatureC, lang, 1)} °C
+              {m.visibilityM !== null && m.visibilityM < 1000 ? ` · ${t.visibility} ${num(m.visibilityM, lang)} m` : ""}
+            </p>
+          ))}
+          {maxGust >= STRONG_GUST_KMH && <p className="small warn">{t.windWarning}</p>}
+        </section>
+      )}
 
       {events.length > 0 && (
         <section>
@@ -303,6 +322,8 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
         </section>
       )}
 
+      <DayTypes file={file} />
+
       {daily.length > 0 && (
         <section>
           <h3>{t.daily}</h3>
@@ -338,6 +359,50 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
         </section>
       )}
     </>
+  );
+}
+
+/** Median vehicles per day on working days, weekends and Croatian holidays. */
+function DayTypes({ file }: { file: SegmentFile }) {
+  const { t, lang } = useLang();
+  const groups: Record<"work" | "weekend" | "holiday", number[]> = { work: [], weekend: [], holiday: [] };
+  for (const d of file.daily) {
+    if (d.vehicles === null) continue;
+    const wd = new Date(`${d.date}T12:00:00Z`).getUTCDay();
+    groups[isCroatianHoliday(d.date) ? "holiday" : wd === 0 || wd === 6 ? "weekend" : "work"].push(d.vehicles);
+  }
+  if (groups.work.length < 3 || groups.weekend.length < 2) return null;
+  const base = median(groups.work)!;
+  const row = (label: string, xs: number[]) => {
+    const m = median(xs);
+    return (
+      <tr key={label}>
+        <th scope="row">{label}</th>
+        <td>{m === null ? "–" : num(m, lang)}</td>
+        <td>{m === null || label === t.workdays ? "" : pct(m / base - 1, lang, true)}</td>
+        <td className="muted">{xs.length}</td>
+      </tr>
+    );
+  };
+  return (
+    <section>
+      <h3>{t.dayTypes}</h3>
+      <table className="day-types">
+        <thead>
+          <tr>
+            <th />
+            <th scope="col">{t.vehiclesPerDay}</th>
+            <th scope="col">{t.vsWorkdays}</th>
+            <th scope="col">{t.days}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {row(t.workdays, groups.work)}
+          {row(t.weekends, groups.weekend)}
+          {row(t.holidays, groups.holiday)}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

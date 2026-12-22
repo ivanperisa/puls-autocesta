@@ -115,6 +115,14 @@ const hr = {
   legend: "Legenda",
   hour: "sat",
   insufficient: "nedovoljno podataka",
+  windWarning: "Jaki udari vjetra: moguća ograničenja za vozila (provjerite HAK i HAC).",
+  dayTypes: "Radni dani, vikendi i praznici",
+  vehiclesPerDay: "vozila/dan (medijan)",
+  vsWorkdays: "u odnosu na radne dane",
+  days: "dana",
+  workdays: "Radni dani",
+  weekends: "Vikendi",
+  holidays: "Praznici",
 };
 
 type Dict = typeof hr;
@@ -230,6 +238,14 @@ const en: Dict = {
   legend: "Legend",
   hour: "hour",
   insufficient: "not enough data",
+  windWarning: "Strong gusts: restrictions for vehicles are possible (check HAK and HAC).",
+  dayTypes: "Working days, weekends and holidays",
+  vehiclesPerDay: "vehicles/day (median)",
+  vsWorkdays: "vs. working days",
+  days: "days",
+  workdays: "Working days",
+  weekends: "Weekends",
+  holidays: "Holidays",
 };
 
 const DICTS: Record<Lang, Dict> = { hr, en };
