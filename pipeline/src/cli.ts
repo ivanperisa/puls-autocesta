@@ -6,6 +6,7 @@ import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, 
 import { OVERPASS_QUERY, type OsmWay } from "./geometry";
 import { runHourly } from "./hourly";
 import { lateness } from "./check";
+import { updateTolls } from "./tolls";
 import { buildNetwork, type Network } from "./network";
 import type { SensorOverrides } from "./segments";
 import { R2Store } from "./s3";
@@ -192,14 +193,21 @@ async function main() {
     console.log("on time");
     return;
   }
+  const net = loadNetwork();
   const status = await runHourly({
     raw,
     pub,
     now,
     hours: values.hours ? Number(values.hours) : undefined,
-    network: loadNetwork(),
+    network: net,
     log: (m) => console.log(m),
   });
+  // Prices change a few times a year; a failed check must not fail the traffic run.
+  try {
+    console.log(`tolls: ${await updateTolls({ pub, now, network: net ?? null })}`);
+  } catch (err) {
+    console.error(`tolls: ${err instanceof Error ? err.message : err}`);
+  }
   const failed = Object.entries(status.sources).filter(([, s]) => s.lastError);
   for (const [id, s] of failed) console.error(`${id}: ${s.lastError}`);
   // Fail the workflow only when the core feed fails, so one flaky source does not hide the rest.

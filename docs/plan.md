@@ -202,7 +202,7 @@ Prikupljanje ide u rad prije sučelja, jer se propušteni podaci ne mogu nadokna
 
 - [x] Otvoriti račun na promet-infu
 - [ ] Preuzeti po jedan odgovor za brojila, događaje, vrijeme putovanja, meteo, parkirališta, kamere i lokacije senzora
-- [ ] Preuzeti cjenik i zapisati njegovu strukturu
+- [x] Preuzeti cjenik i zapisati njegovu strukturu
 - [x] Odgovoriti na tehnička otvorena pitanja
 - [x] Poslati upit o objavi podataka HAC-u i Hrvatskim cestama
 
@@ -264,10 +264,10 @@ Prikupljanje ide u rad prije sučelja, jer se propušteni podaci ne mogu nadokna
 
 ### Faza 6: cestarina (10–14 h, nakon faza 0 i 3)
 
-- [ ] Dnevno dohvaćati cjenik i spremati samo promjene
+- [x] Dnevno dohvaćati cjenik i spremati samo promjene
 - [ ] Povezati naplatne postaje iz cjenika i GeoJSON-a
-- [ ] Napraviti kalkulator, prikaz cijene po kilometru i povijest cijena
-- [ ] Zadržati zadnji ispravan cjenik kada API ne radi
+- [x] Napraviti kalkulator, prikaz cijene po kilometru i povijest cijena
+- [x] Zadržati zadnji ispravan cjenik kada API ne radi
 
 **Gotovo kada:** deset nasumičnih relacija odgovara cijenama na HAC-ovoj stranici.
 

@@ -28,7 +28,7 @@ flowchart LR
 | `pipeline/src/publish.ts` | Faza 5 i 8: javne datoteke (`now.json`, `segments/{id}.json`, `rankings.json`, `network/day/{datum}.json`, `season.json`, `meteo.json`, `rest-areas.json`, prognoza i njena točnost) |
 | `apps/web` | Faze 4, 5, 7, 8 i 9: karta po smjeru, panel dionice, statistika, usporedba, sezona, o podacima, hrvatski i engleski |
 | `workers/web` | Poslužuje stranicu (`site/`) i podatke (`/data/*`) iz `puls-public` na [promet.ivanperisa.com](https://promet.ivanperisa.com) |
-| Cestarina (faza 6) | Čeka pristup API-ju cjenika |
+| `pipeline/src/tolls.ts` | Faza 6: HAC-ov cjenik cestarine jednom dnevno, povijest promjena, približna udaljenost po karti; ako API ne radi, ostaje zadnji ispravan cjenik |
 
 ## Lokalno
 

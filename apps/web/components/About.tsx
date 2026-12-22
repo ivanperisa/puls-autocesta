@@ -25,6 +25,7 @@ export function About() {
           <h2>Sources</h2>
           <ul>
             <li>HAC traffic counters, events and roadworks, travel times, weather stations and rest areas, from the Croatian National Access Point (promet-info.hr), DATEX II.</li>
+            <li>Toll prices: HAC price list API (data.gov.hr), checked daily.</li>
             <li>Road geometry: © OpenStreetMap contributors (ODbL). Base map: OpenFreeMap.</li>
           </ul>
           <h2>How the numbers are computed</h2>
@@ -66,6 +67,7 @@ export function About() {
           <h2>Izvori</h2>
           <ul>
             <li>HAC brojila prometa, događaji i radovi, vrijeme putovanja, meteo postaje i odmorišta, preko Nacionalne pristupne točke RH (promet-info.hr), DATEX II.</li>
+            <li>Cijene cestarine: HAC-ov API cjenika (data.gov.hr), provjera jednom dnevno.</li>
             <li>Geometrija cesta: © OpenStreetMap contributors (ODbL). Podloga: OpenFreeMap.</li>
           </ul>
           <h2>Kako se računa</h2>

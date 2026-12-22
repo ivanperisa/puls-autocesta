@@ -186,3 +186,26 @@ export type NetworkFile = {
   generatedAtUtc: string;
   features: { type: "Feature"; id: string; geometry: { type: "LineString"; coordinates: [number, number][] }; properties: SegmentProps }[];
 };
+
+/** Toll classes in the order used by the price rows. */
+export const TOLL_CLASSES = ["IA", "I", "II", "III", "IV"] as const;
+export type TollClass = (typeof TOLL_CLASSES)[number];
+export type TollPrices = [number, number, number, number, number];
+
+/** tolls.json: HAC price list. Rows are [entry index, exit index, EUR per class, approximate km or null]. */
+export type TollFile = {
+  version: 1;
+  /** Last successful check of the HAC API. */
+  checkedAtUtc: string;
+  /** When we first saw this price list. */
+  changedAtUtc: string;
+  stations: string[];
+  rows: [number, number, TollPrices, number | null][];
+};
+
+/** tolls-history.json: price changes seen since collection started, newest first. */
+export type TollHistoryFile = {
+  version: 1;
+  sinceUtc: string;
+  changes: { atUtc: string; rows: { from: string; to: string; before: TollPrices | null; after: TollPrices | null }[] }[];
+};

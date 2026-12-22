@@ -638,3 +638,37 @@ a {
   color: var(--muted);
   font-size: 0.75rem;
 }
+
+.toll-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.toll-form label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  max-width: 100%;
+}
+.toll-form select {
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  max-width: 100%;
+}
+.toll-price strong {
+  font-size: 2.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.toll-table {
+  max-width: 560px;
+}
+.toll-table thead th:first-child {
+  text-align: left;
+}
