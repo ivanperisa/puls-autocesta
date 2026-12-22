@@ -13,8 +13,8 @@
     { "binding": "PUBLIC", "bucket_name": "puls-public" }
   ],
   "vars": {
-    // Stays "false" until HAC / Hrvatske ceste confirm in writing that the latest XML may be served publicly.
-    "PUBLISH_LIVE": "false",
+    // Publication allowed: the latest XML is copied to puls-public/live/ for the map's live view.
+    "PUBLISH_LIVE": "true",
     "BASE_URL": "https://b2b.promet-info.hr/dc/"
   }
   // Secrets (wrangler secret put): PROMET_USERNAME, PROMET_PASSWORD

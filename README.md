@@ -27,7 +27,7 @@ flowchart LR
 | `data/network` | Faza 3: 211 dionica od čvora do čvora po smjeru, s geometrijom iz OSM-a i mjeračima: [docs/faza-3-mreza.md](docs/faza-3-mreza.md) |
 | `pipeline/src/publish.ts` | Faza 5 i 8: javne datoteke (`now.json`, `segments/{id}.json`, `rankings.json`, `network/day/{datum}.json`, `season.json`, `meteo.json`, `rest-areas.json`, prognoza i njena točnost) |
 | `apps/web` | Faze 4, 5, 7, 8 i 9: karta po smjeru, panel dionice, statistika, usporedba, sezona, o podacima, hrvatski i engleski |
-| `workers/web` | Poslužuje stranicu (`site/`) i podatke (`/data/*`) iz `puls-public`; zaključano lozinkom dok objava nije dopuštena |
+| `workers/web` | Poslužuje stranicu (`site/`) i podatke (`/data/*`) iz `puls-public` na [promet.ivanperisa.com](https://promet.ivanperisa.com) |
 | Cestarina (faza 6) | Čeka pristup API-ju cjenika |
 
 ## Lokalno
@@ -44,7 +44,7 @@ pnpm --filter @puls/web dev
 
 - `apps/web` je statički Next.js export (`apps/web/out`). Workflow `deploy-site` ga nakon svakog pusha na `main` (promjene u `apps/web` ili `packages/shared`) gradi i šalje u `puls-public/site/`, istim R2 secretima kao obrada.
 - `workers/web` (Worker `puls-web`) poslužuje `site/*` i `/data/*` iz `puls-public`. Dok je `SITE_PUBLIC` `"false"`, svaki zahtjev traži lozinku iz secreta `SITE_PASSWORD` (korisničko ime je svejedno), uz `noindex`. Kod Workera se rijetko mijenja: `cd workers/web && npx wrangler deploy`.
-- Kad HAC i Hrvatske ceste potvrde objavu: `SITE_PUBLIC` na `"true"`, otkomentirati `routes` za `promet.ivanperisa.com` i ponovno deployati; za stanje uživo i `PUBLISH_LIVE` u collectoru.
+- Objava je dopuštena: `SITE_PUBLIC` i `PUBLISH_LIVE` su `"true"`, stranica je na `promet.ivanperisa.com`. `SITE_PUBLIC` na `"false"` ponovno zaključava stranicu lozinkom.
 
 ## Nadzor
 
@@ -94,7 +94,7 @@ npx wrangler secret put PROMET_PASSWORD
 npx wrangler deploy
 ```
 
-- `PUBLISH_LIVE` ostaje `"false"` dok HAC i Hrvatske ceste pisano ne potvrde objavu.
+- `PUBLISH_LIVE` je `"true"` (objava dopuštena): zadnji XML ide u `puls-public/live/` za prikaz uživo.
 - Collector preskače dohvat dok u `puls-raw` postoji objekt `control/collection-disabled`.
 - Prijava je HTTP Basic (potvrđeno: `401` s `WWW-Authenticate: Basic`).
 - Naziv skupa za kamere još nije poznat; vidi `TODO` u `workers/collector/src/collect.ts`.

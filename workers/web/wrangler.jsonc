@@ -10,10 +10,8 @@
   // site/* is uploaded by the deploy-site workflow, everything else by the hourly pipeline.
   "r2_buckets": [{ "binding": "PUBLIC", "bucket_name": "puls-public" }],
   "vars": {
-    // "true" only after HAC / Hrvatske ceste confirm in writing that the site may be public.
-    // Until then every request needs the SITE_PASSWORD secret (any username).
-    "SITE_PUBLIC": "false"
-  }
-  // Secret (wrangler secret put SITE_PASSWORD). Custom domain (promet.ivanperisa.com) is added once public:
-  // "routes": [{ "pattern": "promet.ivanperisa.com", "custom_domain": true }]
+    // Public since publication was allowed. "false" locks the site again behind the SITE_PASSWORD secret.
+    "SITE_PUBLIC": "true"
+  },
+  "routes": [{ "pattern": "promet.ivanperisa.com", "custom_domain": true }]
 }

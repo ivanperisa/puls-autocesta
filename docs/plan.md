@@ -120,7 +120,7 @@ Odgovori: [faza-0-nalazi.md](faza-0-nalazi.md).
 - [x] Za koje relacije postoji vrijeme putovanja?
 - [x] Kolika je pojedina XML datoteka?
 - [x] Postoji li ograničenje broja zahtjeva?
-- [ ] Smije li se zadnji XML javno posluživati i smiju li se objaviti agregati?
+- [x] Smije li se zadnji XML javno posluživati i smiju li se objaviti agregati?
 
 Opći [uvjeti korištenja](https://www.promet-info.hr/hr/copyright) dopuštaju nekomercijalnu reprodukciju uz izvor „Nacionalna pristupna točka RH”. Za zadnja dva pitanja treba pisana potvrda: javnost@hrvatske-ceste.hr i info@hac.hr.
 
@@ -204,7 +204,7 @@ Prikupljanje ide u rad prije sučelja, jer se propušteni podaci ne mogu nadokna
 - [ ] Preuzeti po jedan odgovor za brojila, događaje, vrijeme putovanja, meteo, parkirališta, kamere i lokacije senzora
 - [ ] Preuzeti cjenik i zapisati njegovu strukturu
 - [x] Odgovoriti na tehnička otvorena pitanja
-- [ ] Poslati upit o objavi podataka HAC-u i Hrvatskim cestama
+- [x] Poslati upit o objavi podataka HAC-u i Hrvatskim cestama
 
 **Gotovo kada:** znaš koja polja postoje i koje funkcionalnosti otpadaju.
 
@@ -215,7 +215,7 @@ Prikupljanje ide u rad prije sučelja, jer se propušteni podaci ne mogu nadokna
 - [x] Podatke za prijavu spremiti kao Worker secrets
 - [x] Odbaciti prazan odgovor, HTTP grešku i sadržaj koji nije XML
 - [x] Postaviti pravilo koje XML briše nakon 48 sati
-- [ ] Zadnje stanje objavljivati tek nakon potvrde uvjeta
+- [x] Zadnje stanje objavljivati tek nakon potvrde uvjeta
 
 **Gotovo kada:** 24 sata radi bez rupe duže od 15 minuta i bez prekoračenja CPU limita.
 
@@ -293,7 +293,7 @@ Prikupljanje ide u rad prije sučelja, jer se propušteni podaci ne mogu nadokna
 
 ### Faza 9: objava (10–14 h, nakon svih faza)
 
-- [ ] Objaviti na `promet.ivanperisa.com`
+- [x] Objaviti na `promet.ivanperisa.com`
 - [x] Dodati engleski jezik, preuzimanje CSV-a i stranicu o podacima, metodama i ograničenjima
 - [x] Dodati provjeru koja javlja kada podaci kasne više od 2 sata
 - [ ] Provjeriti performanse, pristupačnost i prikaz na stvarnom mobitelu
