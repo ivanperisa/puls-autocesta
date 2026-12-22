@@ -47,6 +47,9 @@ export type SignState = {
 /** Lane signals stay on "closed" for months around tunnels, in both directions, so only recent ones count. */
 const LANE_CLOSED_MAX_AGE_MS = 3 * 86_400_000;
 
+/** Some signs were left on for years (roadworks since 2023). */
+const KIND_MAX_AGE_MS = 60 * 86_400_000;
+
 const KIND_OF_PICTOGRAM: [RegExp, SignKind][] = [
   [/^Zatvorena_traka/, "laneClosed"],
   [/^Kolona_vozila/, "queue"],
@@ -88,6 +91,7 @@ export function parseSigns(xml: string): { publishedAtUtc: string | null; signs:
     const kinds = new Set<SignKind>();
     for (const p of pictograms) for (const [re, kind] of KIND_OF_PICTOGRAM) if (re.test(p)) kinds.add(kind);
     if (kinds.has("laneClosed") && !(nowMs - setMs <= LANE_CLOSED_MAX_AGE_MS)) kinds.delete("laneClosed");
+    if (nowMs - setMs > KIND_MAX_AGE_MS) kinds.clear();
     const full = lines.join(" ").replace(/[~^]/g, " ").replace(/\s+/g, " ").trim();
     if (/\bMAGLA\b/.test(full)) kinds.add("fog");
     // U+FFFD: characters HAC lost before publishing.

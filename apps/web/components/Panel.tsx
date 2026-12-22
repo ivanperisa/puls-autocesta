@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { RULES, isCroatianHoliday, localParts, median, type MeteoStation, type PublicEvent, type SegmentFile, type SegmentNow } from "@puls/shared";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { RULES, isCroatianHoliday, localParts, median, type MeteoStation, type PublicEvent, type RestArea, type SegmentFile, type SegmentNow } from "@puls/shared";
 import { load, type Segment } from "../lib/data";
 import { arrow, date, minutes, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import type { LiveValue } from "../lib/live";
-import { colorFor, SCALES } from "../lib/scale";
+import { colorFor } from "../lib/scale";
 import { Heatmap, Plot, PlotFigure } from "./Charts";
+import type { SegmentSigns, Weather } from "../lib/conditions";
+import { Meter, SignSummary, WeatherTiles } from "./Conditions";
 import { Icon } from "./Icons";
 
 type Props = {
@@ -16,13 +18,19 @@ type Props = {
   live: LiveValue | undefined;
   hourUtc: string | null;
   events: PublicEvent[];
-  meteo: MeteoStation[];
+  weather: { station: Weather; km: number; gust: number } | null;
+  signs: SegmentSigns | undefined;
+  restAreas: RestArea[];
+  opposite: Segment | null;
+  onSelect: (id: string) => void;
   onClose: () => void;
   onCompare: (id: string) => void;
 };
 
-/** Gusts from which HAC usually starts restricting high-sided vehicles. */
-const STRONG_GUST_KMH = 60;
+/** Top of the speed ruler: just above the 130 km/h general limit. */
+const SPEED_SCALE_KMH = 150;
+/** Before this the "record" is just the last few hours. */
+const RECORD_MIN_DAYS = 3;
 
 export function segmentName(s: Segment): string {
   const p = s.properties;
@@ -42,7 +50,7 @@ export function titleCase(s: string): string {
     .replace(/\bGp\b/, "GP");
 }
 
-export function Panel({ segment, now, live, hourUtc, events, meteo, onClose, onCompare }: Props) {
+export function Panel({ segment, now, live, hourUtc, events, weather, signs, restAreas, opposite, onSelect, onClose, onCompare }: Props) {
   const { t, lang } = useLang();
   const [file, setFile] = useState<SegmentFile | null | undefined>(undefined);
   const p = segment.properties;
@@ -56,12 +64,11 @@ export function Panel({ segment, now, live, hourUtc, events, meteo, onClose, onC
   const speedFromTravel = live?.speed == null && now?.speedFrom === "travelTime";
   const lp = hourUtc ? localParts(hourUtc) : localParts(new Date());
   const todayWd = localParts(new Date()).weekday;
-  const maxGust = Math.max(0, ...meteo.map((m) => m.windGustKmh ?? 0));
-  // Several stations share a stretch: show the windiest one.
-  const stations = [...meteo].sort((a, b) => (b.windGustKmh ?? 0) - (a.windGustKmh ?? 0)).filter((m, i, all) => all.findIndex((x) => stationName(x) === stationName(m)) === i);
   const open = events.filter((e) => e.endedAtUtc === null);
   const ended = events.filter((e) => e.endedAtUtc !== null);
   const days = file?.window.days ?? 0;
+  const record = days >= RECORD_MIN_DAYS ? Math.max(file?.records.busiestHour?.vph ?? 0, vph ?? 0) || null : null;
+  const listed = restAreas.map((a) => a.updatedAtUtc).filter((d): d is string => !!d).sort()[0];
 
   return (
     <article className="panel" aria-labelledby="panel-title">
@@ -74,12 +81,23 @@ export function Panel({ segment, now, live, hourUtc, events, meteo, onClose, onC
             <span className="shield">{p.road}</span> {titleCase(p.fromJunction)} <span aria-hidden>→</span>
             <span className="sr-only"> – </span> {titleCase(p.toJunction)}
           </h2>
+          {opposite && (
+            <button className="icon-btn swap" onClick={() => onSelect(opposite.id)} aria-label={t.oppositeWay} title={t.oppositeWay}>
+              <Icon name="swap" />
+            </button>
+          )}
         </div>
         <div className="figures">
-          <Figure value={num(speed, lang)} unit={t.unitKmh} color={colorFor("speed", speed)} label={speedFromTravel ? t.speedFromTravel : t.m_speed} />
-          <Figure value={num(vph, lang)} unit={t.unitVph} color={colorFor("vph", vph)} label={vph === null && p.sensorIds.length > 0 ? t.countersSilent : t.m_vph} />
+          <Figure value={num(speed, lang)} unit={t.unitKmh} label={speedFromTravel ? t.speedFromTravel : t.m_speed}>
+            <Meter value={speed} max={SPEED_SCALE_KMH} colour={colorFor("speed", speed)} />
+          </Figure>
+          {(vph !== null || p.sensorIds.length > 0) && <Figure value={num(vph, lang)} unit={t.unitVph} label={vph === null && p.sensorIds.length > 0 ? t.countersSilent : record !== null ? `${t.m_vph}, ${t.record(num(record, lang))}` : t.m_vph}>
+            {record !== null && vph !== null && <Meter value={vph} max={record} colour="var(--ink)" />}
+          </Figure>}
         </div>
       </div>
+
+      {signs && <SignSummary signs={signs} />}
 
       <dl className="facts">
         {now?.travelS != null && <Fact label={t.travelTime} value={minutes(now.travelS, lang)} note={now.hacExpectedS != null ? `${t.hacExpected} ${minutes(now.hacExpectedS, lang)}` : undefined} />}
@@ -108,17 +126,26 @@ export function Panel({ segment, now, live, hourUtc, events, meteo, onClose, onC
         </section>
       )}
 
-      {meteo.length > 0 && (
+      {weather && <WeatherTiles {...weather} />}
+
+      {restAreas.length > 0 && (
         <section>
-          <h3>{t.layerMeteo}</h3>
-          {maxGust >= STRONG_GUST_KMH && <p className="small warn">{t.windWarning}</p>}
-          {stations.map((m) => (
-            <p key={m.id} className="small">
-              <strong>{stationName(m)}</strong>, {time(m.hourUtc, lang)}. {t.wind} {num(m.windSpeedKmh, lang)} km/h, {t.gust.toLowerCase()} {num(m.windGustKmh, lang)} km/h. {t.temp}{" "}
-              {num(m.airTemperatureC, lang, 1)} °C, {t.roadTemp.toLowerCase()} {num(m.roadSurfaceTemperatureC, lang, 1)} °C
-              {m.visibilityM !== null && m.visibilityM < 1000 ? `. ${t.visibility} ${num(m.visibilityM, lang)} m` : ""}
-            </p>
-          ))}
+          <h3>{t.restAreas}</h3>
+          <ul className="rest-list">
+            {restAreas.map((a) => (
+              <li key={a.id}>
+                <strong>{a.name}</strong>
+                {a.facilities.includes("electricChargingStation") && (
+                  <span className="charger">
+                    <Icon name="bolt" size={16} />
+                    {t.facility.electricChargingStation}
+                  </span>
+                )}
+                <div className="muted small">{facilityList(a, t.facility)}</div>
+              </li>
+            ))}
+          </ul>
+          {listed && <p className="muted small">{t.restSource(date(listed.slice(0, 10), lang))}</p>}
         </section>
       )}
 
@@ -153,16 +180,21 @@ export function Panel({ segment, now, live, hourUtc, events, meteo, onClose, onC
   );
 }
 
-function Figure({ value, unit, color, label }: { value: string; unit: string; color: string; label: string }) {
+function Figure({ value, unit, label, children }: { value: string; unit: string; label: string; children?: ReactNode }) {
   return (
     <div className="figure">
       <div className="figure-value">
-        <span className="swatch" style={{ background: color }} aria-hidden />
         {value} {value !== "–" && <span className="unit">{unit}</span>}
       </div>
+      {children}
       <div className="muted small">{label}</div>
     </div>
   );
+}
+
+/** What a rest area offers, in words; the charger has its own mark. */
+export function facilityList(a: RestArea, names: Record<string, string>): string {
+  return a.facilities.flatMap((f) => (f === "electricChargingStation" ? [] : (names[f] ?? []))).join(", ");
 }
 
 function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
@@ -251,7 +283,8 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
                   marks: [
                     Plot.areaY(last24, { x: "x", y1: "lo", y2: "hi", fill: "#9aa3ab", fillOpacity: 0.25 }),
                     Plot.lineY(last24, { x: "x", y: "m", stroke: "#6b7680", strokeDasharray: "4,3" }),
-                    Plot.lineY(last24, { x: "x", y: "vph", stroke: "#2a5f9e", strokeWidth: 2 }),
+                    Plot.areaY(last24, { x: "x", y: "vph", fill: "#0b6b45", fillOpacity: 0.12, curve: "monotone-x" }),
+                    Plot.lineY(last24, { x: "x", y: "vph", stroke: "#0b6b45", strokeWidth: 2.5, curve: "monotone-x" }),
                     Plot.tip(last24, Plot.pointerX({ x: "x", y: "vph", title: (d: (typeof last24)[number]) => `${d.x.toLocaleTimeString(lang, { ...tz, hour: "2-digit", minute: "2-digit" })}\n${num(d.vph, lang)} ${t.unitVph}\n${t.typical}: ${num(d.m, lang)}` })),
                   ],
                 })
@@ -267,11 +300,11 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
                   width,
                   height: 110,
                   marginLeft: 44,
-                  y: { label: t.unitKmh, grid: true, domain: [0, 140], tickFormat: (v: number) => num(v, lang) },
+                  color: { type: "identity" },
+                  y: { label: t.unitKmh, grid: true, ticks: 4, domain: [0, 150], tickFormat: (v: number) => num(v, lang) },
                   x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleTimeString(lang === "en" ? "en-GB" : "hr-HR", { ...tz, hour: "2-digit" }) },
                   marks: [
-                    Plot.ruleY([SCALES.speed.stops[2]!], { stroke: "#e67e22", strokeDasharray: "2,3" }),
-                    Plot.lineY(last24, { x: "x", y: "speed", stroke: "#1b7f79", strokeWidth: 2 }),
+                    Plot.lineY(last24, { x: "x", y: "speed", z: null, stroke: (d: (typeof last24)[number]) => colorFor("speed", d.speed), strokeWidth: 4, strokeLinecap: "round" }),
                   ],
                 })
               }

@@ -1,22 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { addDays, localParts, type DayFile, type MeteoFile, type NowFile, type PublicEvent, type RestAreasFile } from "@puls/shared";
+import { addDays, localParts, type DayFile, type NowFile, type PublicEvent, type RestAreasFile } from "@puls/shared";
 import { load, type Segment } from "../lib/data";
-import { minutes, num, pct, time } from "../lib/format";
+import { date, minutes, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { loadLive, type Live } from "../lib/live";
+import { icy, loadSigns, loadWeather, weatherFor, type Signs, type SignSpot, type Weather } from "../lib/conditions";
+import { buildRoads, opposite, searchStretches, type Stretch } from "../lib/roads";
 import { colorFor, METRICS, NO_DATA, SCALES, valueOf, type Metric } from "../lib/scale";
 import { useSheet } from "../lib/useSheet";
 import { LangButton } from "./Header";
 import { Icon } from "./Icons";
 import { MapView, type SegmentStyle, type View } from "./MapView";
-import { Panel, segmentName, stationName, titleCase } from "./Panel";
+import { facilityList, Panel, segmentName, stationName, titleCase } from "./Panel";
+import { RoadPicker, RoadStrip } from "./RoadPicker";
 
 const DEFAULT_VIEW: View = { lon: 16.0, lat: 44.6, zoom: 6.4 };
 /** The live feed normally trails by a few minutes. */
 const LIVE_LATE_MS = 30 * 60_000;
 const LIST_ROWS = 6;
+const NO_SPOTS: SignSpot[] = [];
 const EVENT_TYPES = ["accident", "closure", "roadworks", "weather", "other"] as const;
 
 type Slider = { date: string; index: number; playing: boolean } | null;
@@ -26,6 +30,7 @@ function readUrl() {
   const v = q.get("v")?.split(",").map(Number);
   return {
     selected: q.get("s"),
+    road: q.get("r"),
     metric: (METRICS as string[]).includes(q.get("m") ?? "") ? (q.get("m") as Metric) : "speed",
     view: v && v.length === 3 && v.every((x) => Number.isFinite(x)) ? { lon: v[0]!, lat: v[1]!, zoom: v[2]!, explicit: true } : DEFAULT_VIEW,
   };
@@ -36,12 +41,14 @@ export function Home() {
   const [network, setNetwork] = useState<Segment[] | null | undefined>(undefined);
   const [now, setNow] = useState<NowFile | null>(null);
   const [live, setLive] = useState<Live | null>(null);
-  const [meteo, setMeteo] = useState<MeteoFile | null>(null);
   const [rest, setRest] = useState<RestAreasFile | null>(null);
   const [metric, setMetric] = useState<Metric>("speed");
+  const [road, setRoad] = useState<string | null>(null);
+  const [signs, setSigns] = useState<Signs | null>(null);
+  const [weather, setWeather] = useState<Weather[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<View | null>(null);
-  const [show, setShow] = useState({ events: true, meteo: false, rest: false, labels: true });
+  const [show, setShow] = useState({ events: true, signs: true, chargers: false, meteo: false, rest: false, labels: true });
   const [types, setTypes] = useState<Set<string>>(new Set(["accident", "closure", "roadworks"]));
   const [slider, setSlider] = useState<Slider>(null);
   const [day, setDay] = useState<DayFile | null>(null);
@@ -52,20 +59,21 @@ export function Home() {
   const select = useCallback(
     (id: string | null) => {
       setSelected(id);
-      sheet.setSnap(id ? "half" : "peek");
+      sheet.setSnap(id || road ? "half" : "peek");
     },
-    [sheet.setSnap],
+    [sheet.setSnap, road],
   );
 
   useEffect(() => {
     const u = readUrl();
     setMetric(u.metric);
     setSelected(u.selected);
+    setRoad(u.road);
+    if (u.road) sheet.setSnap("half");
     setView(u.view);
     load.network().then((n) => setNetwork(n ? n.features.filter((f) => !f.properties.composite) : null));
-    load.meteo().then(setMeteo);
     load.restAreas().then(setRest);
-  }, []);
+  }, [sheet.setSnap]);
 
   // Hourly statistics and the live feed refresh every 5 minutes.
   useEffect(() => {
@@ -73,6 +81,8 @@ export function Home() {
     const tick = () => {
       load.now(true).then(setNow);
       loadLive(network).then(setLive);
+      loadSigns().then(setSigns);
+      load.meteo().then((m) => loadWeather(m?.stations ?? [])).then(setWeather);
     };
     tick();
     const id = setInterval(tick, 5 * 60_000);
@@ -85,10 +95,11 @@ export function Home() {
     const u = new URL(location.href);
     if (!view.explicit) return;
     selected ? u.searchParams.set("s", selected) : u.searchParams.delete("s");
+    road ? u.searchParams.set("r", road) : u.searchParams.delete("r");
     metric !== "speed" ? u.searchParams.set("m", metric) : u.searchParams.delete("m");
     u.searchParams.set("v", `${view.lon},${view.lat},${view.zoom}`);
     history.replaceState(null, "", u);
-  }, [selected, metric, view]);
+  }, [selected, road, metric, view]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -96,7 +107,7 @@ export function Home() {
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, []);
+  }, [select]);
 
   // Time slider: load the chosen day and animate.
   useEffect(() => {
@@ -170,17 +181,70 @@ export function Home() {
   const segEvents = useMemo(() => (selected ? (now?.events ?? []).filter((e) => e.segmentIds.includes(selected)) : []), [now, selected]);
   const eventTitle = useCallback((e: PublicEvent) => `${t.eventType[e.type]}: ${(lang === "en" ? e.description.en : e.description.hr) ?? ""}`.slice(0, 240), [t, lang]);
   const meteoTitle = useCallback(
-    (s: MeteoFile["stations"][number]) =>
-      `${stationName(s)}\n${t.wind}: ${num(s.windSpeedKmh, lang)} km/h, ${t.gust}: ${num(s.windGustKmh, lang)} km/h\n${t.temp}: ${num(s.airTemperatureC, lang, 1)} °C, ${t.roadTemp}: ${num(s.roadSurfaceTemperatureC, lang, 1)} °C\n${time(s.hourUtc, lang, true)}`,
+    (w: Weather) =>
+      [
+        stationName(w),
+        w.airTemperatureC !== null && `${t.temp}: ${num(w.airTemperatureC, lang, 1)} °C`,
+        w.roadSurfaceTemperatureC !== null && `${t.roadTemp}: ${num(w.roadSurfaceTemperatureC, lang, 1)} °C`,
+        w.roadCondition && w.roadCondition !== "other" && `${t.surface}: ${t.surfaceIs[w.roadCondition]}`,
+        w.precipitation && `${t.precipitation}: ${t.precipitationIs[w.precipitation]}`,
+        w.windGustKmh !== null && `${t.gust}: ${num(w.windGustKmh, lang)} km/h`,
+        icy(w) && t.icyHint,
+        time(w.measuredAtUtc, lang),
+      ]
+        .filter(Boolean)
+        .join("\n"),
     [t, lang],
   );
-  const restTitle = useCallback((r: RestAreasFile["areas"][number]) => `${r.name ?? r.id}${r.spaces ? `\n${t.spaces}: ${r.spaces}` : ""}${r.facilities.length ? `\n${t.facilities}: ${r.facilities.join(", ")}` : ""}`, [t]);
+  const restTitle = useCallback(
+    (r: RestAreasFile["areas"][number]) =>
+      [r.name ?? r.id, r.facilities.includes("electricChargingStation") && t.layerChargers, facilityList(r, t.facility), r.spaces ? `${t.spaces}: ${r.spaces}` : null, r.updatedAtUtc && t.restSource(date(r.updatedAtUtc.slice(0, 10), lang))].filter(Boolean).join("\n"),
+    [t, lang],
+  );
 
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q || !network) return [];
-    return network.filter((s) => segmentName(s).toLowerCase().includes(q) || s.id.includes(q)).slice(0, 8);
-  }, [query, network]);
+  const roads = useMemo(() => buildRoads(network ?? []), [network]);
+  const roadShown = roads.find((r) => r.road === road) ?? null;
+  const other = selectedSeg ? opposite(roads, selectedSeg) : null;
+  const selectedWeather = useMemo(() => (selectedSeg ? weatherFor(weather, selectedSeg, other) : null), [weather, selectedSeg, other]);
+  const chargers = useMemo(() => (rest?.areas ?? []).filter((a) => a.facilities.includes("electricChargingStation")), [rest]);
+  const signTitle = useCallback(
+    (s: SignSpot) => {
+      const seg = network?.find((x) => x.id === s.segmentId);
+      return [
+        s.limitKmh !== null ? t.limitShown(s.limitKmh) : null,
+        ...s.kinds.map((k) => t.signKind[k]),
+        s.message,
+        seg && t.towards(titleCase(seg.properties.toJunction)),
+        s.setAtUtc && t.signSet(time(s.setAtUtc, lang, true)),
+      ]
+        .filter(Boolean)
+        .join("\n");
+    },
+    [network, t, lang],
+  );
+  const chooseRoad = (r: string | null) => {
+    setRoad(r);
+    setSelected(null);
+    if (r) sheet.setSnap("half");
+  };
+  // The points of the network where the weather matters most now.
+  const extremes = useMemo(() => {
+    const pick = (value: (w: Weather) => number | null, better: (a: number, b: number) => boolean) =>
+      weather.reduce<Weather | null>((best, w) => {
+        const v = value(w);
+        return v !== null && w.nearestSegmentId && (!best || better(v, value(best)!)) ? w : best;
+      }, null);
+    const surface = weather.filter((w) => w.roadCondition === "dry" || w.roadCondition === "wet");
+    return {
+      wet: surface.filter((w) => w.roadCondition === "wet").length,
+      surface: surface.length,
+      cold: pick((w) => w.roadSurfaceTemperatureC, (a, b) => a < b),
+      gust: pick((w) => w.windGustKmh, (a, b) => a > b),
+      fog: pick((w) => (w.visibilityM !== null && w.visibilityM < 1000 ? w.visibilityM : null), (a, b) => a < b),
+    };
+  }, [weather]);
+
+  const matches = useMemo(() => searchStretches(roads, query).slice(0, 8), [roads, query]);
 
   const today = localParts(new Date()).date;
 
@@ -196,7 +260,11 @@ export function Home() {
           onSelect={select}
           events={events}
           eventTitle={eventTitle}
-          meteo={meteo?.stations ?? []}
+          road={road}
+          signs={signs?.spots ?? NO_SPOTS}
+          signTitle={signTitle}
+          chargers={chargers}
+          meteo={weather}
           meteoTitle={meteoTitle}
           restAreas={rest?.areas ?? []}
           restTitle={restTitle}
@@ -207,6 +275,7 @@ export function Home() {
       )}
       {network === undefined && <div className="center-msg">{t.loading}</div>}
 
+      <RoadPicker roads={roads} road={road} onRoad={chooseRoad} />
       <div className="search">
         <label htmlFor="seg-search" className="sr-only">
           {t.search}
@@ -222,7 +291,7 @@ export function Home() {
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== "Enter" || !matches[0]) return;
-            pick(matches[0].id);
+            pick(matches[0].stretch);
             e.currentTarget.blur();
           }}
           autoComplete="off"
@@ -231,10 +300,15 @@ export function Home() {
         <LangButton />
         {matches.length > 0 && (
           <ul className="search-results">
-            {matches.map((s) => (
-              <li key={s.id}>
-                <button onClick={() => pick(s.id)}>
-                  <SegmentLabel s={s} />
+            {matches.map(({ road: r, stretch }) => (
+              <li key={stretch.key}>
+                <button onClick={() => pick(stretch)}>
+                  <span className="seg-label">
+                    <span className="shield">{r}</span>
+                    <span>
+                      {titleCase(stretch.from)} – {titleCase(stretch.to)}
+                    </span>
+                  </span>
                 </button>
               </li>
             ))}
@@ -253,7 +327,11 @@ export function Home() {
               live={live?.segments.get(selectedSeg.id)}
               hourUtc={now?.hourUtc ?? null}
               events={segEvents}
-              meteo={(meteo?.stations ?? []).filter((m) => m.nearestSegmentId === selectedSeg.id)}
+              weather={selectedWeather}
+              signs={signs?.bySegment.get(selectedSeg.id)}
+              restAreas={(rest?.areas ?? []).filter((a) => a.nearestSegmentId && (a.nearestSegmentId === selectedSeg.id || a.nearestSegmentId === other?.id))}
+              opposite={other}
+              onSelect={select}
               onClose={() => select(null)}
               onCompare={(id) => {
                 location.href = `/statistika/?c=${encodeURIComponent(id)}${lang === "en" ? "&lang=en" : ""}#usporedba`;
@@ -308,6 +386,8 @@ export function Home() {
                 {live && !slider && Date.now() - Date.parse(live.atUtc) > LIVE_LATE_MS && <p className="small warn">{t.stale(time(live.atUtc, lang, true))}</p>}
               </div>
 
+              {roadShown && <RoadStrip road={roadShown} colour={(id) => styles.get(id)?.color ?? NO_DATA} label={(id) => styles.get(id)?.label ?? ""} signs={slider ? null : signs} onSelect={select} />}
+
               <section>
                 <h2>{t[`list_${effMetric}`]}</h2>
                 {ranked.length === 0 ? (
@@ -329,6 +409,40 @@ export function Home() {
                 )}
                 {ranked.length > 0 && missing > 0 && <p className="muted small">{t.missingCount(missing, values.size)}</p>}
               </section>
+
+              {weather.length > 0 && (
+                <section>
+                  <h2>{t.weatherNow}</h2>
+                  <ul className="rows">
+                    {extremes.surface > 0 && (
+                      <li className="row-plain">
+                        <span>{t.wetStations}</span>
+                        <span className="row-value">{t.ofStations(extremes.wet, extremes.surface)}</span>
+                      </li>
+                    )}
+                    {(
+                      [
+                        [t.coldestRoad, extremes.cold, extremes.cold && `${num(extremes.cold.roadSurfaceTemperatureC, lang, 1)} °C`],
+                        [t.strongestGust, extremes.gust, extremes.gust && `${num(extremes.gust.windGustKmh, lang)} km/h`],
+                        [t.worstVisibility, extremes.fog, extremes.fog && `${num(extremes.fog.visibilityM, lang)} m`],
+                      ] as const
+                    ).map(
+                      ([label, w, value]) =>
+                        w && (
+                          <li key={label}>
+                            <button onClick={() => select(w.nearestSegmentId)}>
+                              <span>
+                                {label}
+                                <span className="muted small row-note">{stationName(w)}</span>
+                              </span>
+                              <span className="row-value">{value}</span>
+                            </button>
+                          </li>
+                        ),
+                    )}
+                  </ul>
+                </section>
+              )}
 
               <section>
                 <h2>{t.onRoad}</h2>
@@ -374,6 +488,8 @@ export function Home() {
                   ))}
                   {(
                     [
+                      ["signs", t.layerSigns],
+                      ["chargers", t.layerChargers],
                       ["meteo", t.layerMeteo],
                       ["rest", t.layerRest],
                       ["labels", t.layerLabels],
@@ -394,8 +510,8 @@ export function Home() {
     </main>
   );
 
-  function pick(id: string) {
-    select(id);
+  function pick(st: Stretch) {
+    select((st.down ?? st.up)!.id);
     setQuery("");
   }
 

@@ -29,6 +29,15 @@ function precipitationOf(d: Node): Precipitation | null {
   return /snow/i.test(type) ? "snow" : "other";
 }
 
+/**
+ * DATEX II says km/h, but HAC's numbers are metres per second: on 22 Dec 2026 the median gust of 113
+ * stations was 2.6, against 1.7 m/s in the GFS model. See docs/faza-0-nalazi.md.
+ */
+const kmh = (ms: number | null) => {
+  const v = valid(ms, 0, 80);
+  return v === null ? null : Math.round(v * 36) / 10;
+};
+
 const findSnowDepth = (d: Node) =>
   at(d, "roadSurfaceConditionMeasurements", "depthOfSnow", "floatingPointMetreDistance") ??
   at(d, "roadSurfaceConditionMeasurements", "depthOfSnow") ??
@@ -67,8 +76,8 @@ export function parseWeatherData(xml: string): { publishedAtUtc: string | null; 
       const d = at(list(mv.measuredValue)[0], "basicData") as Node | undefined;
       if (!d) continue;
       // Each basicData block holds one kind of measurement; only fill fields not yet set.
-      r.windSpeedKmh ??= valid(num(at(d, "wind", "windSpeed", "speed")), 0, 250);
-      r.windGustKmh ??= valid(num(at(d, "wind", "maximumWindSpeed", "speed")), 0, 300);
+      r.windSpeedKmh ??= kmh(num(at(d, "wind", "windSpeed", "speed")));
+      r.windGustKmh ??= kmh(num(at(d, "wind", "maximumWindSpeed", "speed")));
       r.windDirectionDeg ??= valid(num(at(d, "wind", "windDirectionBearing", "directionBearing")), 0, 360);
       r.airTemperatureC ??= valid(num(at(d, "temperature", "airTemperature", "temperature")), -50, 60);
       r.roadSurfaceTemperatureC ??= valid(num(at(d, "roadSurfaceConditionMeasurements", "roadSurfaceTemperature", "temperature")), -50, 80);

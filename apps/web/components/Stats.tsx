@@ -6,7 +6,8 @@ import { load, type Segment } from "../lib/data";
 import { date, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { Plot, PlotFigure } from "./Charts";
-import { segmentName } from "./Panel";
+import { buildRoads } from "../lib/roads";
+import { segmentName, titleCase } from "./Panel";
 
 const COMPARE_COLORS = ["#2a5f9e", "#d8613c", "#1b7f79"];
 
@@ -40,6 +41,7 @@ export function Stats() {
   const name = (id: string) => (byId.get(id) ? segmentName(byId.get(id)!) : id);
   const link = (id: string) => `/?s=${encodeURIComponent(id)}${lang === "en" ? "&lang=en" : ""}`;
 
+  const roads = useMemo(() => buildRoads(network), [network]);
   const series = compare.flatMap((id, i) =>
     (files[id]?.recent ?? []).map((r) => ({ x: new Date(r.h), vph: r.vph, name: name(id), color: COMPARE_COLORS[i]! })),
   );
@@ -105,13 +107,18 @@ export function Stats() {
           {compare.length < 3 && (
             <select aria-label={t.addSegment} value="" onChange={(e) => e.target.value && setCompare([...compare, e.target.value])}>
               <option value="">{t.addSegment}…</option>
-              {network
-                .filter((s) => !compare.includes(s.id))
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {segmentName(s)}
-                  </option>
-                ))}
+              {roads.map((r) => (
+                <optgroup key={r.road} label={`${r.road} ${titleCase(r.start)} – ${titleCase(r.end)}`}>
+                  {r.stretches
+                    .flatMap((st) => [st.down, st.up])
+                    .filter((s) => s !== null && !compare.includes(s.id))
+                    .map((s) => (
+                      <option key={s!.id} value={s!.id}>
+                        {titleCase(s!.properties.fromJunction)} → {titleCase(s!.properties.toJunction)}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
             </select>
           )}
         </div>

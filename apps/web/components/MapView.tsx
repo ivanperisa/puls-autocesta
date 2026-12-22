@@ -3,7 +3,9 @@ import type * as GeoJSON from "geojson";
 
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Popup as MlPopup } from "maplibre-gl";
-import type { MeteoStation, PublicEvent, RestArea } from "@puls/shared";
+import type { PublicEvent, RestArea } from "@puls/shared";
+import { icy, type SignSpot, type Weather } from "../lib/conditions";
+import { titleCase } from "./Panel";
 import type { Segment } from "../lib/data";
 
 export type SegmentStyle = { color: string; label: string; title: string };
@@ -16,11 +18,16 @@ type Props = {
   onSelect: (id: string | null) => void;
   events: PublicEvent[];
   eventTitle: (e: PublicEvent) => string;
-  meteo: MeteoStation[];
-  meteoTitle: (s: MeteoStation) => string;
+  /** Motorway being browsed: the others fade and the map moves to it. */
+  road: string | null;
+  signs: SignSpot[];
+  signTitle: (s: SignSpot) => string;
+  chargers: RestArea[];
+  meteo: Weather[];
+  meteoTitle: (s: Weather) => string;
   restAreas: RestArea[];
   restTitle: (r: RestArea) => string;
-  show: { events: boolean; meteo: boolean; rest: boolean; labels: boolean };
+  show: { events: boolean; signs: boolean; chargers: boolean; meteo: boolean; rest: boolean; labels: boolean };
   view: View;
   onView: (v: View) => void;
 };
@@ -67,11 +74,17 @@ export function MapView(p: Props) {
         m.addSource("events", { type: "geojson", data: empty });
         m.addSource("meteo", { type: "geojson", data: empty });
         m.addSource("rest", { type: "geojson", data: empty });
+        for (const id of ["signs", "chargers", "junctions"]) m.addSource(id, { type: "geojson", data: empty });
+        for (const kmh of LIMITS) m.addImage(`limit-${kmh}`, drawLimit(kmh), { pixelRatio: 3 });
+        m.addImage("sign-warning", drawTriangle("!"), { pixelRatio: 3 });
+        m.addImage("sign-slippery", drawTriangle("drop"), { pixelRatio: 3 });
+        m.addImage("sign-closed", drawClosed(), { pixelRatio: 3 });
+        m.addImage("charger", drawCharger(), { pixelRatio: 3 });
         // Each direction is drawn on its right-hand side of the road (driving on the right).
         const offset = ["interpolate", ["exponential", 1.5], ["zoom"], 6, 1.2, 10, 3, 14, 7] as unknown as number;
         const ramp = (extra: number) => ["interpolate", ["exponential", 1.5], ["zoom"], 6, 2 + extra, 10, 4 + extra, 14, 8 + extra] as unknown as number;
         const width = ramp(0);
-        m.addLayer({ id: "segments-casing", type: "line", source: "segments", layout: { "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": ramp(2), "line-offset": offset } });
+        m.addLayer({ id: "segments-casing", type: "line", source: "segments", layout: { "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": ramp(2), "line-offset": offset, "line-opacity": ["get", "opacity"] as unknown as number } });
         m.addLayer({
           id: "segments-selected",
           type: "line",
@@ -80,7 +93,7 @@ export function MapView(p: Props) {
           layout: { "line-cap": "round" },
           paint: { "line-color": "#111", "line-width": ramp(4), "line-offset": offset, "line-opacity": 0.85 },
         });
-        m.addLayer({ id: "segments", type: "line", source: "segments", layout: { "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": width, "line-offset": offset } });
+        m.addLayer({ id: "segments", type: "line", source: "segments", layout: { "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": width, "line-offset": offset, "line-opacity": ["get", "opacity"] as unknown as number } });
         m.addLayer({
           id: "segments-labels",
           type: "symbol",
@@ -89,6 +102,15 @@ export function MapView(p: Props) {
           layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 11, "text-offset": [0, 1.1], "symbol-spacing": 400, "text-font": ["Noto Sans Regular"] },
           paint: { "text-color": "#1d2730", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
         });
+        m.addLayer({ id: "junctions", type: "circle", source: "junctions", minzoom: 7.5, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 7.5, 1.5, 11, 4], "circle-color": "#ffffff", "circle-stroke-color": "#1b2420", "circle-stroke-width": 1.5 } });
+        m.addLayer({
+          id: "junction-names",
+          type: "symbol",
+          source: "junctions",
+          minzoom: 8.5,
+          layout: { "text-field": ["get", "name"], "text-size": 12, "text-font": ["Noto Sans Bold"], "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.8, "text-justify": "auto" },
+          paint: { "text-color": "#1b2420", "text-halo-color": "#ffffff", "text-halo-width": 1.8 },
+        });
         m.addLayer({ id: "rest", type: "circle", source: "rest", minzoom: 8, paint: { "circle-radius": 4, "circle-color": "#ffffff", "circle-stroke-color": "#2e7d32", "circle-stroke-width": 2 } });
         m.addLayer({
           id: "meteo",
@@ -96,7 +118,7 @@ export function MapView(p: Props) {
           source: "meteo",
           paint: {
             "circle-radius": ["interpolate", ["linear"], ["coalesce", ["get", "gust"], 0], 0, 4, 60, 8, 100, 12],
-            "circle-color": ["step", ["coalesce", ["get", "gust"], 0], "#b3d4e6", 40, "#5dade2", 70, "#8e44ad", 100, "#5b2c6f"],
+            "circle-color": ["case", ["get", "icy"], "#b3261e", ["step", ["coalesce", ["get", "gust"], 0], "#b3d4e6", 40, "#5dade2", 70, "#8e44ad", 100, "#5b2c6f"]],
             "circle-opacity": 0.85,
             "circle-stroke-color": "#fff",
             "circle-stroke-width": 1,
@@ -116,6 +138,9 @@ export function MapView(p: Props) {
           layout: { "text-field": ["get", "icon"], "text-size": 10, "text-allow-overlap": true, "text-font": ["Noto Sans Bold"] },
           paint: { "text-color": ["get", "color"] },
         });
+        // Colliding signs give way to the lower limit.
+        m.addLayer({ id: "signs", type: "symbol", source: "signs", minzoom: 8, filter: [">=", ["zoom"], ["get", "from"]], layout: { "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 8, 0.7, 12, 1.1], "symbol-sort-key": ["get", "rank"], "icon-padding": 1 } });
+        m.addLayer({ id: "chargers", type: "symbol", source: "chargers", layout: { "icon-image": "charger", "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.7, 11, 1.1], "icon-allow-overlap": true } });
         ready.current = true;
         sync();
         // Credits are readable at first, then fold into the (i) button on phones.
@@ -147,13 +172,23 @@ export function MapView(p: Props) {
       hover("events", (pr) => String(pr.title ?? ""));
       hover("meteo", (pr) => String(pr.title ?? ""));
       hover("rest", (pr) => String(pr.title ?? ""));
+      hover("signs", (pr) => String(pr.title ?? ""));
+      hover("chargers", (pr) => String(pr.title ?? ""));
       m.on("click", (e) => {
-        const hit = m.queryRenderedFeatures(e.point, { layers: ["segments", "events"] });
-        const seg = hit.find((f) => f.layer.id === "segments");
-        const ev = hit.find((f) => f.layer.id === "events");
-        if (seg) latest.current.onSelect(String(seg.properties.id));
-        else if (ev && ev.properties.segment) latest.current.onSelect(String(ev.properties.segment));
-        else if (!hit.length) latest.current.onSelect(null);
+        popup!.remove();
+        const { x, y } = e.point;
+        const around = (d: number): [[number, number], [number, number]] => [[x - d, y - d], [x + d, y + d]];
+        // Points lie on top of the road and are small: they win, with room for a finger.
+        const point = m.queryRenderedFeatures(around(6), { layers: ["chargers", "signs", "events", "rest", "meteo"] })[0];
+        if (point?.layer.id === "events" && point.properties.segment) return latest.current.onSelect(String(point.properties.segment));
+        if (point) {
+          popup!.setLngLat(e.lngLat).setText(String(point.properties.title ?? "")).addTo(m);
+          return;
+        }
+        const exact = m.queryRenderedFeatures(e.point, { layers: ["segments"] })[0];
+        const near = exact ? [exact] : m.queryRenderedFeatures(around(14), { layers: ["segments"] });
+        const best = near.map((f) => ({ id: String(f.properties.id), d: screenDistance(m, f.geometry, x, y) })).sort((p1, p2) => p1.d - p2.d)[0];
+        latest.current.onSelect(best?.id ?? null);
       });
       m.on("moveend", () => {
         const c = m.getCenter();
@@ -178,7 +213,7 @@ export function MapView(p: Props) {
       type: "FeatureCollection",
       features: q.segments.map((s) => {
         const st = q.styles.get(s.id);
-        return { type: "Feature", geometry: s.geometry, properties: { id: s.id, color: st?.color ?? "#9aa3ab", label: st?.label ?? "", title: st?.title ?? s.id } };
+        return { type: "Feature", geometry: s.geometry, properties: { id: s.id, color: st?.color ?? "#9aa3ab", label: st?.label ?? "", title: st?.title ?? s.id, opacity: q.road && q.road !== s.properties.road ? 0.25 : 1 } };
       }),
     });
     (m.getSource("events") as GeoJSONSource).setData({
@@ -196,18 +231,33 @@ export function MapView(p: Props) {
     (m.getSource("meteo") as GeoJSONSource).setData({
       type: "FeatureCollection",
       features: q.show.meteo
-        ? q.meteo.map((s) => ({ type: "Feature", geometry: { type: "Point", coordinates: [s.position.lon, s.position.lat] }, properties: { gust: s.windGustKmh ?? s.windSpeedKmh, title: q.meteoTitle(s) } }))
+        ? q.meteo.map((s) => ({ type: "Feature", geometry: { type: "Point", coordinates: [s.position.lon, s.position.lat] }, properties: { gust: s.windGustKmh ?? s.windSpeedKmh, icy: icy(s), title: q.meteoTitle(s) } }))
         : [],
     });
     (m.getSource("rest") as GeoJSONSource).setData({
       type: "FeatureCollection",
       features: q.show.rest ? q.restAreas.map((r) => ({ type: "Feature", geometry: { type: "Point", coordinates: [r.position.lon, r.position.lat] }, properties: { title: q.restTitle(r) } })) : [],
     });
+    const points = (id: string, features: GeoJSON.Feature[]) => (m.getSource(id) as GeoJSONSource).setData({ type: "FeatureCollection", features });
+    points("junctions", junctions(q.segments));
+    points(
+      "signs",
+      q.show.signs
+        ? q.signs
+            .filter((s) => s.lon !== null && s.lat !== null && signIcon(s) !== null)
+            .map((s) => ({
+              type: "Feature",
+              geometry: { type: "Point", coordinates: [s.lon!, s.lat!] },
+              properties: { icon: signIcon(s), from: signIcon(s) === "sign-slippery" ? 9.5 : 8, rank: signIcon(s) === "sign-closed" ? 0 : (s.limitKmh ?? 95), title: q.signTitle(s) },
+            }))
+        : [],
+    );
+    points("chargers", q.show.chargers ? q.chargers.map((c) => ({ type: "Feature", geometry: { type: "Point", coordinates: [c.position.lon, c.position.lat] }, properties: { title: q.restTitle(c) } })) : []);
     m.setLayoutProperty("segments-labels", "visibility", q.show.labels ? "visible" : "none");
     m.setFilter("segments-selected", ["==", ["get", "id"], q.selectedId ?? ""]);
   };
 
-  useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.show, p.selectedId, p.eventTitle, p.meteoTitle, p.restTitle]);
+  useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.road, p.show, p.selectedId, p.eventTitle, p.meteoTitle, p.restTitle]);
 
   // Bring a selected segment into the part of the map the panel does not cover.
   useEffect(() => {
@@ -226,9 +276,146 @@ export function MapView(p: Props) {
     m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding, maxZoom: 11, duration: 600 });
   }, [p.selectedId, p.segments, mapReady]);
 
+  // Move to the chosen motorway, unless a segment on it is already in focus.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !p.road || latest.current.selectedId) return;
+    const all = p.segments.filter((x) => x.properties.road === p.road).flatMap((x) => x.geometry.coordinates);
+    if (!all.length) return;
+    const el = m.getContainer();
+    const xs = all.map((c) => c[0]);
+    const ys = all.map((c) => c[1]);
+    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 80, bottom: Math.round(el.clientHeight * 0.55), left: 30, right: 30 } : 60, duration: 600 });
+  }, [p.road, p.segments, mapReady]);
+
   return <div ref={box} className="map" role="application" aria-label="Karta autocesta" />;
 }
 
 /** The map lies behind the search field and the bottom sheet on phones. */
 const isPhone = (el: HTMLElement) => el.ownerDocument.defaultView!.matchMedia("(max-width: 760px)").matches;
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
+
+const LIMITS = [40, 50, 60, 70, 80, 90, 100, 110, 120, 130];
+const ICON_PX = 66; // 22 px at 3x
+
+function draw(paint: (c: CanvasRenderingContext2D) => void): ImageData {
+  const el = document.createElement("canvas");
+  el.width = el.height = ICON_PX;
+  const c = el.getContext("2d")!;
+  c.lineJoin = "round";
+  paint(c);
+  return c.getImageData(0, 0, ICON_PX, ICON_PX);
+}
+
+const drawLimit = (kmh: number) =>
+  draw((c) => {
+    c.beginPath();
+    c.arc(33, 33, 26, 0, Math.PI * 2);
+    c.fillStyle = "#fff";
+    c.fill();
+    c.lineWidth = 9;
+    c.strokeStyle = "#c8201a";
+    c.stroke();
+    c.fillStyle = "#1b2420";
+    c.font = `600 ${kmh >= 100 ? 23 : 28}px Barlow, sans-serif`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(String(kmh), 33, 35);
+  });
+
+/** Truck-only signs stay in the list: they say nothing to most drivers. */
+function signIcon(s: SignSpot): string | null {
+  if (s.kinds.includes("laneClosed")) return "sign-closed";
+  if (s.limitKmh !== null && LIMITS.includes(s.limitKmh)) return `limit-${s.limitKmh}`;
+  if (s.message || s.kinds.some((k) => k !== "slippery" && !k.startsWith("trucks"))) return "sign-warning";
+  return s.kinds.includes("slippery") ? "sign-slippery" : null;
+}
+
+const drawClosed = () =>
+  draw((c) => {
+    c.beginPath();
+    c.roundRect(9, 9, 48, 48, 8);
+    c.fillStyle = "#1b2420";
+    c.fill();
+    c.lineWidth = 8;
+    c.lineCap = "round";
+    c.strokeStyle = "#ff5a4f";
+    c.beginPath();
+    c.moveTo(22, 22);
+    c.lineTo(44, 44);
+    c.moveTo(44, 22);
+    c.lineTo(22, 44);
+    c.stroke();
+  });
+
+const drawTriangle = (glyph: "!" | "drop") =>
+  draw((c) => {
+    c.beginPath();
+    c.moveTo(33, 9);
+    c.lineTo(59, 55);
+    c.lineTo(7, 55);
+    c.closePath();
+    c.fillStyle = "#fff";
+    c.fill();
+    c.lineWidth = 7;
+    c.strokeStyle = "#c8201a";
+    c.stroke();
+    c.fillStyle = "#1b2420";
+    if (glyph === "!") {
+      c.fillRect(30.5, 26, 5, 14);
+      c.fillRect(30.5, 43, 5, 5);
+      return;
+    }
+    c.fillStyle = "#2a6fb0";
+    c.beginPath();
+    c.moveTo(33, 24);
+    c.bezierCurveTo(47, 42, 41, 49, 33, 49);
+    c.bezierCurveTo(25, 49, 19, 42, 33, 24);
+    c.fill();
+  });
+
+const drawCharger = () =>
+  draw((c) => {
+    c.beginPath();
+    c.arc(33, 33, 27, 0, Math.PI * 2);
+    c.fillStyle = "#0b6b45";
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = "#fff";
+    c.stroke();
+    c.beginPath();
+    for (const [x, y] of [[37, 14], [20, 37], [32, 37], [29, 53], [46, 29], [34, 29]] as const) c.lineTo(x, y);
+    c.closePath();
+    c.fillStyle = "#fff";
+    c.fill();
+  });
+
+function screenDistance(m: MlMap, g: GeoJSON.Geometry, x: number, y: number): number {
+  const lines = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+  let best = Infinity;
+  for (const line of lines) {
+    const pts = line.map((c) => m.project([c[0]!, c[1]!]));
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = [pts[i - 1]!, pts[i]!];
+      const len = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+      const k = len === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / len));
+      best = Math.min(best, Math.hypot(x - a.x - k * (b.x - a.x), y - a.y - k * (b.y - a.y)));
+    }
+  }
+  return best;
+}
+
+/** One point per junction name; where motorways meet, both use the same name. */
+function junctions(segments: Segment[]): GeoJSON.Feature[] {
+  const seen = new Map<string, GeoJSON.Feature>();
+  for (const s of segments) {
+    const line = s.geometry.coordinates;
+    for (const [name, at] of [
+      [s.properties.fromJunction, line[0]!],
+      [s.properties.toJunction, line.at(-1)!],
+    ] as const) {
+      if (!seen.has(name)) seen.set(name, { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { name: titleCase(name) } });
+    }
+  }
+  return [...seen.values()];
+}

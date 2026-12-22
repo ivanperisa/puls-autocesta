@@ -24,7 +24,7 @@ export function About() {
           </p>
           <h2>Sources</h2>
           <ul>
-            <li>HAC traffic counters, events and roadworks, travel times, weather stations and rest areas, from the Croatian National Access Point (promet-info.hr), DATEX II.</li>
+            <li>HAC traffic counters, events and roadworks, travel times, signs above the road, weather stations and rest areas, from the Croatian National Access Point (promet-info.hr), DATEX II.</li>
             <li>Toll prices: HAC price list API (data.gov.hr), checked daily.</li>
             <li>Road geometry: © OpenStreetMap contributors (ODbL). Base map: OpenFreeMap.</li>
           </ul>
@@ -53,6 +53,9 @@ export function About() {
           </ul>
           <h2>Limits</h2>
           <ul>
+            <li>Signs show what HAC reports for the electronic signs. Lane closures older than 3 days and warnings older than 60 days are left out, because many were never cleared. The signs on the road always apply.</li>
+            <li>Wind: HAC does not state the unit clearly; the values match metres per second and are converted to km/h.</li>
+            <li>Rest area facilities and chargers come from a HAC list mostly last edited in 2023; whether a charger is free or working is not known.</li>
             <li>Only HAC motorways. The A2, A8 and A9 have other operators; some new stretches (A1 south of Ploče) have no segment yet.</li>
             <li>Counter coordinates and some junction positions in the feed are imprecise; segments follow HAC&apos;s junctions and kilometre posts.</li>
             <li>Statistics need weeks of data; until then the pages say how much is missing.</li>
@@ -66,7 +69,7 @@ export function About() {
           </p>
           <h2>Izvori</h2>
           <ul>
-            <li>HAC brojila prometa, događaji i radovi, vrijeme putovanja, meteo postaje i odmorišta, preko Nacionalne pristupne točke RH (promet-info.hr), DATEX II.</li>
+            <li>HAC brojila prometa, događaji i radovi, vrijeme putovanja, znakovi iznad ceste, meteo postaje i odmorišta, preko Nacionalne pristupne točke RH (promet-info.hr), DATEX II.</li>
             <li>Cijene cestarine: HAC-ov API cjenika (data.gov.hr), provjera jednom dnevno.</li>
             <li>Geometrija cesta: © OpenStreetMap contributors (ODbL). Podloga: OpenFreeMap.</li>
           </ul>
@@ -95,6 +98,9 @@ export function About() {
           </ul>
           <h2>Ograničenja</h2>
           <ul>
+            <li>Znakovi su ono što HAC javlja za elektroničke znakove. Zatvoreni trakovi stariji od 3 dana i upozorenja starija od 60 dana ne prikazuju se jer mnogi nikad nisu poništeni. Uvijek vrijedi znak na cesti.</li>
+            <li>Vjetar: HAC ne navodi jasno jedinicu; vrijednosti odgovaraju metrima u sekundi i preračunate su u km/h.</li>
+            <li>Sadržaji odmorišta i punjači su s HAC-ova popisa koji je uglavnom zadnji put uređen 2023.; ne zna se je li punjač slobodan ni radi li.</li>
             <li>Samo HAC-ove autoceste. A2, A8 i A9 imaju druge upravitelje; neke nove dionice (A1 južno od Ploča) još nemaju dionicu.</li>
             <li>Koordinate brojila i neki čvorovi u izvoru su netočni; dionice slijede HAC-ove čvorove i stacionaže.</li>
             <li>Statistika traži tjedne podataka; do tada stranice pišu koliko još nedostaje.</li>

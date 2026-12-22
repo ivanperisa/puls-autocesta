@@ -14,8 +14,8 @@ Provjereno 21. 12. 2026. na `https://b2b.promet-info.hr/dc/`, uz odobrene dozvol
 | Lokacije brojila i meteo postaja | `b2b.hac.measurementSiteTableData` | `MeasurementSiteTablePublication` | 4,1 MB / 93 kB | statično |
 | Meteo postaje | `b2b.hac.weatherStationsData` | `MeasuredDataPublication` | 559 kB / 13 kB | svake minute |
 | Popunjenost odmorišta | `b2b.hac.parkingStatusData` | `GenericPublication` / `parkingStatusPublication` | 2 kB | mrtav skup: 2 odmorišta, zadnje 2024. i 9/2026. |
-| VMS znakovi, stanje | `b2b.hac.vmsData` | `VmsPublication` | 97 kB gzip | svake minute; još se ne koristi |
-| VMS znakovi, lokacije | `b2b.hac.vmsTablePublicationData` | `VmsTablePublication` | 120 kB gzip | statično; još se ne koristi |
+| VMS znakovi, stanje | `b2b.hac.vmsData` | `VmsPublication` | 97 kB gzip | svake minute; `live/signs.xml` svakih 5 min, bez sirove povijesti |
+| VMS znakovi, lokacije | `b2b.hac.vmsTablePublicationData` | `VmsTablePublication` | 120 kB gzip | statično; jednom dnevno, `signs.json` |
 | Kamere | ? | – | – | – |
 
 Nazivi su pogođeni prema obrascu `b2b.hac.<nešto>Data`; portal ih ne prikazuje uz popis odobrenih skupova.
@@ -67,6 +67,8 @@ Iz jednog snimka (1714 zapisa):
 
 200 postaja (195 ima lokaciju u tablici): brzina i udari vjetra, smjer vjetra, temperatura zraka i kolnika, rosište, vlažnost, vidljivost, oborine, stanje kolnika. Svježe (< 15 min) je 137, a 82 su starije od dana. Brzina 65535 je oznaka greške.
 
+Vjetar je po svemu sudeći u m/s, iako DATEX propisuje km/h: vrijednosti su u koracima od 0,1, a medijan udara 22. 12. 2026. (113 postaja) bio je 2,6 prema 1,7 m/s u modelu GFS. Parser množi s 3,6. Provjeriti pri prvoj buri s HAC-ovim objavama.
+
 ## Događaji
 
 - 180 zapisa: vremenski uvjeti 81, radovi 26, vozilo na cesti 26, prepreka 20, nesreća 17, neuobičajen promet 5, upravljanje trakovima 4, životinja 1.
@@ -99,5 +101,6 @@ Iz jednog snimka (1714 zapisa):
 - 4027 znakova uživo; 4021 se spaja s tablicom lokacija po `vmsUnitIdentifier` (ne po `id`), 2878 ima koordinate.
 - Znakovi koji rade stoje na oko 685 mjesta: ograničenje 80 ili manje na 121, 100 na 157, klizava cesta na 170, zatvoren trak na 90.
 - `timeLastSet` je zadnja promjena, ne vrijeme mjerenja. Zatvoren trak je u zadnja 24 h postavljen na samo 4 mjesta, pa treba provjeriti jesu li ostali stvarni.
+- Prikaz: zatvoren trak samo ako je postavljen u zadnja 3 dana, ostali simboli do 60 dana. Zabrane za kamione su samo u popisu, ne na karti.
 - 1133 znaka javlja da ne radi.
 - Poslužitelj vraća 403 i za nepostojeće ime skupa, pa 403 ne znači da skup postoji.

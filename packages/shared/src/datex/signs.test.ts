@@ -37,3 +37,10 @@ it("reads the road surface and precipitation", () => {
   expect(parseWeatherData(station(wet + rain)).readings[0]).toMatchObject({ roadCondition: "wet", snowDepthM: 0.05, precipitation: "rain", precipitationMmH: 4.3 });
   expect(parseWeatherData(station(block("PrecipitationInformation", "<noPrecipitation>true</noPrecipitation><precipitationDetail/>"))).readings[0]).toMatchObject({ precipitation: "none", roadCondition: null });
 });
+
+it("converts HAC wind from m/s to km/h and drops the 65535 error code", () => {
+  const wind = (speed: number, gust: number) =>
+    parseWeatherData(`<d2LogicalModel><payloadPublication xmlns:xsi="x" xsi:type="MeasuredDataPublication"><publicationTime>2026-12-22T08:00:00+01:00</publicationTime><siteMeasurements><measurementSiteReference id="W1"/><measurementTimeDefault>2026-12-22T08:00:00+01:00</measurementTimeDefault><measuredValue index="1"><measuredValue><basicData xsi:type="WindInformation"><wind><windSpeed><speed>${speed}</speed></windSpeed><maximumWindSpeed><speed>${gust}</speed></maximumWindSpeed></wind></basicData></measuredValue></measuredValue></siteMeasurements></payloadPublication></d2LogicalModel>`).readings[0];
+  expect(wind(10, 20)).toMatchObject({ windSpeedKmh: 36, windGustKmh: 72 });
+  expect(wind(10, 65535)).toMatchObject({ windSpeedKmh: 36, windGustKmh: null });
+});
