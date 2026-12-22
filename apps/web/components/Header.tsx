@@ -3,59 +3,63 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { NowFile, Status } from "@puls/shared";
+import type { NowFile } from "@puls/shared";
 import { load } from "../lib/data";
 import { ago, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
+import { Icon } from "./Icons";
 
-/** Collection runs every 5 minutes; hourly statistics run at :17. */
-const COLLECTION_LATE_MS = 20 * 60_000;
-const STATS_LATE_MS = 2.5 * 3_600_000;
+/** Hourly statistics cover complete hours and can start late; past this something is wrong. */
+const STATS_LATE_MS = 4 * 3_600_000;
 
-export function Header() {
+export function LangButton() {
   const { t, lang, setLang } = useLang();
-  const path = usePathname();
-  const [status, setStatus] = useState<Status | null>(null);
+  const other = lang === "hr" ? "en" : "hr";
+  return (
+    <button className="lang" onClick={() => setLang(other)} lang={other} aria-label={t.langSwitch}>
+      {other.toUpperCase()}
+    </button>
+  );
+}
+
+/** Top bar on wide screens, tab bar at the thumb on phones. The map page hides the top bar on phones. */
+export function Header() {
+  const { t, lang } = useLang();
+  const path = usePathname() ?? "/";
   const [now, setNow] = useState<NowFile | null>(null);
   useEffect(() => {
-    const tick = () => {
-      load.status(true).then(setStatus);
-      load.now(true).then(setNow);
-    };
+    const tick = () => void load.now(true).then(setNow);
     tick();
     const id = setInterval(tick, 5 * 60_000);
     return () => clearInterval(id);
   }, []);
   const links = [
-    ["/", t.navMap],
-    ["/statistika/", t.navStats],
-    ["/cestarina/", t.navTolls],
-    ["/o-podacima/", t.navAbout],
+    ["/", t.navMap, "map"],
+    ["/statistika/", t.navStats, "stats"],
+    ["/cestarina/", t.navTolls, "toll"],
+    ["/o-podacima/", t.navAbout, "about"],
   ] as const;
-  const lastFetch = status?.sources.traffic?.lastSnapshotUtc ?? null;
-  const collectionLate = status && (!lastFetch || Date.now() - Date.parse(lastFetch) > COLLECTION_LATE_MS);
-  const statsLate = now?.hourUtc && Date.now() - Date.parse(now.hourUtc) > STATS_LATE_MS + 3_600_000;
+  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href.slice(0, -1)));
+  const late = now?.hourUtc && Date.now() - Date.parse(now.hourUtc) > STATS_LATE_MS;
   return (
     <>
-      <header className="topbar">
+      <header className={path === "/" ? "topbar on-map" : "topbar"}>
         <Link href="/" className="brand">
-          <span className="pulse" aria-hidden />
-          <span className="brand-name">{t.appName}</span>
+          {t.appName}
         </Link>
-        <nav aria-label="Glavni izbornik">
-          {links.map(([href, label]) => (
-            <Link key={href} href={href} className={path === href || (href !== "/" && path?.startsWith(href)) ? "active" : ""} aria-current={path === href ? "page" : undefined}>
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <button className="lang" onClick={() => setLang(lang === "hr" ? "en" : "hr")} lang={lang === "hr" ? "en" : "hr"}>
-          {t.langSwitch}
-        </button>
+        <LangButton />
       </header>
-      {(collectionLate || statsLate) && (
+      <nav className="tabs" aria-label={t.navLabel}>
+        {links.map(([href, label, icon]) => (
+          <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}>
+            <Icon name={icon} />
+            <span>{label}</span>
+          </Link>
+        ))}
+      </nav>
+      {late && (
         <div className="banner" role="status">
-          {collectionLate ? t.collectionStale(lastFetch ? `${time(lastFetch, lang, true)} (${ago(lastFetch, lang)})` : "–") : t.stale(`${time(now!.hourUtc, lang, true)} (${ago(now!.hourUtc, lang)})`)}
+          {t.stale(`${time(now!.hourUtc, lang, true)} (${ago(now!.hourUtc, lang)})`)}
         </div>
       )}
     </>

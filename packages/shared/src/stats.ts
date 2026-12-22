@@ -136,11 +136,27 @@ export function combineLanes(
   };
 }
 
-/** A segment with several cross-sections takes the median of each measure across them. */
+/** Two cross-sections of one segment see the same traffic; past this one of them is broken. */
+export const DISAGREE = { ratio: 2, minVehiclesPerHour: 200 } as const;
+
+/**
+ * A segment with several cross-sections takes the median of each measure across them.
+ * - HAC lists only one lane for some cross-sections. Those undercount, so they are left out
+ *   when the segment has a cross-section with more lanes.
+ * - When only two are left and their flows contradict each other, nothing tells which one is
+ *   broken, so the segment has no counter values.
+ */
 export function combineSections(
-  sections: readonly Pick<SectionHour, "vehiclesPerHour" | "averageSpeedKmh" | "heavyVehicleShare">[],
+  sections: readonly (Pick<SectionHour, "vehiclesPerHour" | "averageSpeedKmh" | "heavyVehicleShare"> & { lanes?: number })[],
 ): Pick<SectionHour, "vehiclesPerHour" | "averageSpeedKmh" | "heavyVehicleShare"> {
-  const m = (pick: (s: (typeof sections)[number]) => number | null) => median(sections.map(pick).filter(present));
+  const full = sections.filter((s) => (s.lanes ?? 1) > 1);
+  const used = full.length > 0 ? full : sections;
+  const flows = used.map((s) => s.vehiclesPerHour).filter(present);
+  if (flows.length === 2) {
+    const [lo, hi] = [Math.min(...flows), Math.max(...flows)];
+    if (hi > DISAGREE.minVehiclesPerHour && hi > lo * DISAGREE.ratio) return { vehiclesPerHour: null, averageSpeedKmh: null, heavyVehicleShare: null };
+  }
+  const m = (pick: (s: (typeof sections)[number]) => number | null) => median(used.map(pick).filter(present));
   return {
     vehiclesPerHour: m((s) => s.vehiclesPerHour),
     averageSpeedKmh: m((s) => s.averageSpeedKmh),

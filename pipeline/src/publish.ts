@@ -266,6 +266,7 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
   const records = (await getJsonGz<RecordsStore>(raw, "stats/records.json.gz")) ?? { version: 1, segments: {} };
   for (const f of features) {
     const rec = (records.segments[f.id] ??= { busiestHour: null, slowestHour: null });
+    if (rec.busiestHour && rec.busiestHour.h < SPEED_FIX_UTC) rec.busiestHour = null;
     if (rec.slowestHour && rec.slowestHour.h < SPEED_FIX_UTC) rec.slowestHour = null; // rebuilt from the corrected hours below
     for (const r of bySeg.get(f.id)?.values() ?? []) {
       if (r.vehiclesPerHour !== null && (!rec.busiestHour || r.vehiclesPerHour > rec.busiestHour.vph)) rec.busiestHour = { h: r.hourUtc, vph: r.vehiclesPerHour };

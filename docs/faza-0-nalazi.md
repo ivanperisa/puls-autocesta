@@ -87,3 +87,8 @@ Iz jednog snimka (1714 zapisa):
 ## Još treba
 
 - Naziv skupa za HAC kamere (nije pogođen).
+
+## Neispravna i nepotpuna brojila (22. 12. 2026.)
+
+- Neka mjerna mjesta u HAC-ovu popisu imaju samo jedan trak (npr. A3 Novska–Okučani: 11, 55, 313 i 19 voz/h na istoj dionici). Ne ulaze u medijan ako dionica ima mjesto s više trakova.
+- A7 Križišće–Hreljin: jedno mjesto noću šalje do 3.014 voz/h po traku i nasumične brzine, drugo 13 voz/h. Granica po traku je 2.600 voz/h; kad si dva mjesta proturječe više od 2×, dionica nema vrijednost s brojila (brzina dolazi iz vremena putovanja).

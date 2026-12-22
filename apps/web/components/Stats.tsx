@@ -53,6 +53,7 @@ export function Stats() {
         <h2>{t.rankings}</h2>
         {rank === undefined && <p className="muted">{t.loading}</p>}
         {rank === null && <p className="muted">{t.loadFailed}</p>}
+        {rank && rank.busiest.length + rank.slowest.length + rank.heaviest.length + rank.unusual.length === 0 && <p className="muted">{t.rankingsPending}</p>}
         {rank && (
           <div className="rank-grid">
             <RankTable title={t.rankBusiest} note={rank.date ? t.rankFor(date(rank.date, lang)) : t.insufficient} rows={rank.busiest} fmt={(v) => num(v, lang)} name={name} link={link} />
@@ -77,18 +78,15 @@ export function Stats() {
                 "–"
               )}
             </dd>
-            <dt>{t.busiestDay}</dt>
-            <dd>
-              {rank.records.busiestDay ? (
-                <>
+            {rank.records.busiestDay && (
+              <>
+                <dt>{t.busiestDay}</dt>
+                <dd>
                   {num(rank.records.busiestDay.vehicles, lang)}, <a href={link(rank.records.busiestDay.id)}>{name(rank.records.busiestDay.id)}</a>, {date(rank.records.busiestDay.date, lang)}
-                </>
-              ) : (
-                "–"
-              )}
-            </dd>
+                </dd>
+              </>
+            )}
           </dl>
-          {rank.firstDataUtc && <p className="muted small">{t.since(date(rank.firstDataUtc.slice(0, 10), lang))}</p>}
         </section>
       )}
 
@@ -198,22 +196,18 @@ export function Stats() {
 }
 
 function RankTable({ title, note, rows, fmt, name, link }: { title: string; note: string; rows: { id: string; value: number }[]; fmt: (v: number) => string; name: (id: string) => string; link: (id: string) => string }) {
-  const { t } = useLang();
+  if (rows.length === 0) return null;
   return (
     <div className="rank">
       <h3>{title}</h3>
-      {rows.length > 0 && <p className="muted small">{note}</p>}
-      {rows.length === 0 ? (
-        <p className="muted">{t.insufficient}</p>
-      ) : (
-        <ol>
-          {rows.map((r) => (
-            <li key={r.id}>
-              <a href={link(r.id)}>{name(r.id)}</a> <span className="num">{fmt(r.value)}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+      <p className="muted small">{note}</p>
+      <ol>
+        {rows.map((r) => (
+          <li key={r.id}>
+            <a href={link(r.id)}>{name(r.id)}</a> <span className="num">{fmt(r.value)}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

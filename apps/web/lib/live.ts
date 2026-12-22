@@ -1,4 +1,4 @@
-import { median, parseTrafficData } from "@puls/shared";
+import { combineSections, parseTrafficData } from "@puls/shared";
 import type { Segment } from "./data";
 import { getText } from "./data";
 
@@ -11,7 +11,7 @@ const MAX_AGE_MS = 15 * 60_000;
 /**
  * Live state from the latest counter XML (only published when HAC allows it). Mirrors the hourly rules:
  * lanes of a cross-section are summed (all must report), speed is weighted by flow, a segment takes
- * the median of its cross-sections.
+ * the median of its complete cross-sections (combineSections).
  */
 export async function loadLive(segments: Segment[]): Promise<Live | null> {
   const xml = await getText("live/traffic.xml");
@@ -28,8 +28,7 @@ export async function loadLive(segments: Segment[]): Promise<Live | null> {
   const fresh = (iso: string) => Date.parse(newest) - Date.parse(iso) <= MAX_AGE_MS;
   const out = new Map<string, LiveValue>();
   for (const f of segments) {
-    const flows: number[] = [];
-    const speeds: number[] = [];
+    const sections: Parameters<typeof combineSections>[0][number][] = [];
     for (const lanes of f.properties.sections) {
       let sum = 0;
       let w = 0;
@@ -48,12 +47,10 @@ export async function loadLive(segments: Segment[]): Promise<Live | null> {
         }
       }
       if (!ok) continue;
-      flows.push(sum);
-      if (w > 0) speeds.push(ws / w);
+      sections.push({ vehiclesPerHour: sum, averageSpeedKmh: w > 0 ? ws / w : null, heavyVehicleShare: null, lanes: lanes.length });
     }
-    if (flows.length || speeds.length) {
-      const v = median(flows);
-      const s = median(speeds);
+    if (sections.length) {
+      const { vehiclesPerHour: v, averageSpeedKmh: s } = combineSections(sections);
       out.set(f.id, { vph: v === null ? null : Math.round(v), speed: s === null ? null : Math.round(s), atUtc: newest });
     }
   }

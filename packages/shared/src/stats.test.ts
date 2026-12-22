@@ -128,6 +128,21 @@ describe("combineLanes / combineSections", () => {
   });
 });
 
+describe("combineSections with faulty or partial counters", () => {
+  const s = (vph: number | null, speed: number | null, lanes: number) => ({ vehiclesPerHour: vph, averageSpeedKmh: speed, heavyVehicleShare: null, lanes });
+
+  it("leaves out cross-sections with one listed lane when others have more", () => {
+    expect(combineSections([s(11, 60, 1), s(55, 60, 1), s(313, 118, 2), s(19, 60, 1)])).toMatchObject({ vehiclesPerHour: 313, averageSpeedKmh: 118 });
+    expect(combineSections([s(300, 60, 1)]).vehiclesPerHour).toBe(300);
+  });
+
+  it("reports nothing when two cross-sections contradict each other", () => {
+    expect(combineSections([s(4429, 20, 2), s(16, 97, 2)])).toEqual({ vehiclesPerHour: null, averageSpeedKmh: null, heavyVehicleShare: null });
+    expect(combineSections([s(10, 100, 2), s(60, 110, 2)]).vehiclesPerHour).toBe(35);
+    expect(combineSections([s(4429, 20, 2), s(300, 97, 2), s(310, 99, 2)]).vehiclesPerHour).toBe(310);
+  });
+});
+
 describe("typical, deviation, delay", () => {
   it("needs 3 days for a median and 5 for a range", () => {
     expect(typicalValue([1, 2])).toEqual({ median: null, p25: null, p75: null, days: 2 });

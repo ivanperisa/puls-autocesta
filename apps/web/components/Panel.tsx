@@ -8,6 +8,7 @@ import { useLang } from "../lib/i18n";
 import type { LiveValue } from "../lib/live";
 import { colorFor, SCALES } from "../lib/scale";
 import { Heatmap, Plot, PlotFigure } from "./Charts";
+import { Icon } from "./Icons";
 
 type Props = {
   segment: Segment;
@@ -28,6 +29,12 @@ export function segmentName(s: Segment): string {
   return `${p.road} ${titleCase(p.fromJunction)} ${arrow("increasing")} ${titleCase(p.toJunction)}`;
 }
 
+/** "MS5_IVR:5001:Lipovljani - Nova Gradiška:Đakovo" → the stretch; the last part is the maintenance unit. */
+export function stationName(s: Pick<MeteoStation, "id" | "name">): string {
+  const parts = s.name?.split(":") ?? [];
+  return (parts.length >= 4 ? parts[2]! : (parts.at(-1) ?? s.id)).trim();
+}
+
 export function titleCase(s: string): string {
   return s
     .toLowerCase()
@@ -46,91 +53,91 @@ export function Panel({ segment, now, live, hourUtc, events, meteo, onClose, onC
 
   const vph = live?.vph ?? now?.vph ?? null;
   const speed = live?.speed ?? now?.speed ?? null;
+  const speedFromTravel = live?.speed == null && now?.speedFrom === "travelTime";
   const lp = hourUtc ? localParts(hourUtc) : localParts(new Date());
   const todayWd = localParts(new Date()).weekday;
   const maxGust = Math.max(0, ...meteo.map((m) => m.windGustKmh ?? 0));
+  // Several stations share a stretch: show the windiest one.
+  const stations = [...meteo].sort((a, b) => (b.windGustKmh ?? 0) - (a.windGustKmh ?? 0)).filter((m, i, all) => all.findIndex((x) => stationName(x) === stationName(m)) === i);
+  const open = events.filter((e) => e.endedAtUtc === null);
+  const ended = events.filter((e) => e.endedAtUtc !== null);
+  const days = file?.window.days ?? 0;
 
   return (
-    <aside className="panel" aria-labelledby="panel-title">
-      <div className="panel-head">
-        <div>
-          <div className="road-badge">{p.road}</div>
+    <article className="panel" aria-labelledby="panel-title">
+      <div data-peek>
+        <div className="panel-head" data-grab>
+          <button className="icon-btn" onClick={onClose} aria-label={t.back} title={t.back}>
+            <Icon name="back" />
+          </button>
           <h2 id="panel-title">
-            {titleCase(p.fromJunction)} <span aria-hidden>→</span>
+            <span className="shield">{p.road}</span> {titleCase(p.fromJunction)} <span aria-hidden>→</span>
             <span className="sr-only"> – </span> {titleCase(p.toJunction)}
           </h2>
-          <p className="muted">
-            {num(p.lengthKm, lang, 1)} km · {p.sensorIds.length ? t.sensors(p.sensorIds.length, p.sections.length) : t.noSensors}
-          </p>
         </div>
-        <button className="icon-btn" onClick={onClose} aria-label={t.close} title={t.close}>
-          ✕
-        </button>
+        <div className="figures">
+          <Figure value={num(speed, lang)} unit={t.unitKmh} color={colorFor("speed", speed)} label={speedFromTravel ? t.speedFromTravel : t.m_speed} />
+          <Figure value={num(vph, lang)} unit={t.unitVph} color={colorFor("vph", vph)} label={vph === null && p.sensorIds.length > 0 ? t.countersSilent : t.m_vph} />
+        </div>
       </div>
 
-      <section className="now-grid" aria-label={t.current}>
-        <Stat label={t.m_vph} value={num(vph, lang)} unit={t.unitVph} color={colorFor("vph", vph)} />
-        <Stat label={t.m_speed} value={num(speed, lang)} unit={t.unitKmh} color={colorFor("speed", speed)} />
-        <Stat
-          label={t.m_dev}
-          value={pct(now?.dev ?? null, lang, true)}
-          unit=""
-          color={colorFor("dev", now?.dev ?? null)}
-          note={now?.typVph != null ? `${t.typical}: ${num(now.typVph, lang)} ${t.unitVph}` : t.insufficient}
-        />
-        <Stat label={t.heavy} value={pct(now?.heavy ?? null, lang)} unit="" />
-      </section>
+      <dl className="facts">
+        {now?.travelS != null && <Fact label={t.travelTime} value={minutes(now.travelS, lang)} note={now.hacExpectedS != null ? `${t.hacExpected} ${minutes(now.hacExpectedS, lang)}` : undefined} />}
+        {now?.delayS != null && <Fact label={t.delay} value={minutes(now.delayS, lang)} note={`${t.freeFlow} ${minutes(now.freeFlowS, lang)}`} />}
+        {now?.dev != null && <Fact label={t.m_dev} value={pct(now.dev, lang, true)} note={`${t.typical} ${num(now.typVph, lang)} ${t.unitVph}`} />}
+        {now?.heavy != null && <Fact label={t.heavy} value={pct(now.heavy, lang)} />}
+        <Fact label={t.length} value={`${num(p.lengthKm, lang, 1)} km`} note={p.sensorIds.length ? t.sensors(p.sensorIds.length, p.sections.length) : t.noSensors} />
+      </dl>
       <p className="muted small">
-        {live ? (
-          <>
-            <span className="badge live">{t.liveBadge}</span> {t.lastMeasured}: {time(live.atUtc, lang, true)}
-          </>
-        ) : (
-          <>
-            <span className="badge">{t.hourBadge}</span> {hourUtc ? `${time(hourUtc, lang, true)}–${time(new Date(Date.parse(hourUtc) + 3_600_000).toISOString(), lang)}` : t.noData}
-          </>
-        )}
+        {live
+          ? `${t.lastMeasured} ${time(live.atUtc, lang)}.`
+          : hourUtc
+            ? `${t.hourBadge}: ${time(hourUtc, lang, true)}–${time(new Date(Date.parse(hourUtc) + 3_600_000).toISOString(), lang)}.`
+            : t.noData}
+        {file && days < RULES.minDaysForFreeFlow ? ` ${t.collecting(days, RULES.minDaysForFreeFlow)}` : ""}
       </p>
 
-      {meteo.length > 0 && (
-        <section>
-          <h3>{t.layerMeteo}</h3>
-          {meteo.map((m) => (
-            <p key={m.id} className="small">
-              <strong>{titleCase(m.name?.split(":").pop() ?? m.id)}</strong> ({time(m.hourUtc, lang)}): {t.wind} {num(m.windSpeedKmh, lang)} km/h, {t.gust} {num(m.windGustKmh, lang)} km/h · {t.temp}{" "}
-              {num(m.airTemperatureC, lang, 1)} °C · {t.roadTemp} {num(m.roadSurfaceTemperatureC, lang, 1)} °C
-              {m.visibilityM !== null && m.visibilityM < 1000 ? ` · ${t.visibility} ${num(m.visibilityM, lang)} m` : ""}
-            </p>
-          ))}
-          {maxGust >= STRONG_GUST_KMH && <p className="small warn">{t.windWarning}</p>}
-        </section>
-      )}
-
-      {events.length > 0 && (
+      {open.length > 0 && (
         <section>
           <h3>{t.events}</h3>
           <ul className="event-list">
-            {events.map((e) => (
+            {open.map((e) => (
               <EventItem key={e.id} e={e} />
             ))}
           </ul>
         </section>
       )}
 
-      <section>
-        <h3>{t.travelTime}</h3>
-        <div className="now-grid">
-          <Stat label={t.current} value={minutes(now?.travelS, lang)} unit="" />
-          <Stat label={t.freeFlow} value={minutes(now?.freeFlowS ?? null, lang)} unit="" note={now?.freeFlowS == null ? t.notEnoughDays(file?.window.days ?? 0, RULES.minDaysForFreeFlow) : undefined} />
-          <Stat label={t.delay} value={minutes(now?.delayS ?? null, lang)} unit="" color={colorFor("delay", now?.delayS ?? null)} />
-          <Stat label={t.hacExpected} value={minutes(now?.hacExpectedS ?? null, lang)} unit="" />
-        </div>
-        {file && <BestDeparture file={file} weekday={todayWd} />}
-      </section>
+      {meteo.length > 0 && (
+        <section>
+          <h3>{t.layerMeteo}</h3>
+          {maxGust >= STRONG_GUST_KMH && <p className="small warn">{t.windWarning}</p>}
+          {stations.map((m) => (
+            <p key={m.id} className="small">
+              <strong>{stationName(m)}</strong>, {time(m.hourUtc, lang)}. {t.wind} {num(m.windSpeedKmh, lang)} km/h, {t.gust.toLowerCase()} {num(m.windGustKmh, lang)} km/h. {t.temp}{" "}
+              {num(m.airTemperatureC, lang, 1)} °C, {t.roadTemp.toLowerCase()} {num(m.roadSurfaceTemperatureC, lang, 1)} °C
+              {m.visibilityM !== null && m.visibilityM < 1000 ? `. ${t.visibility} ${num(m.visibilityM, lang)} m` : ""}
+            </p>
+          ))}
+        </section>
+      )}
+
+      {file && file.bestDeparture.length > 0 && <BestDeparture file={file} weekday={todayWd} />}
 
       {file === undefined && <p className="muted">{t.loading}</p>}
       {file === null && <p className="muted">{t.loadFailed}</p>}
       {file && <SegmentCharts file={file} segment={segment} weekday={lp.weekday} />}
+
+      {ended.length > 0 && (
+        <details className="more">
+          <summary>{t.endedEvents(ended.length)}</summary>
+          <ul className="event-list">
+            {ended.map((e) => (
+              <EventItem key={e.id} e={e} />
+            ))}
+          </ul>
+        </details>
+      )}
 
       <div className="panel-actions">
         {file && (
@@ -142,21 +149,30 @@ export function Panel({ segment, now, live, hourUtc, events, meteo, onClose, onC
           {t.compare}
         </button>
       </div>
-    </aside>
+    </article>
   );
 }
 
-function Stat({ label, value, unit, color, note }: { label: string; value: string; unit: string; color?: string; note?: string }) {
+function Figure({ value, unit, color, label }: { value: string; unit: string; color: string; label: string }) {
   return (
-    <div className="stat">
-      <div className="stat-label">
-        {color && <span className="swatch" style={{ background: color }} aria-hidden />}
-        {label}
+    <div className="figure">
+      <div className="figure-value">
+        <span className="swatch" style={{ background: color }} aria-hidden />
+        {value} {value !== "–" && <span className="unit">{unit}</span>}
       </div>
-      <div className="stat-value">
-        {value} {value !== "–" && unit && <span className="unit">{unit}</span>}
-      </div>
-      {note && <div className="stat-note">{note}</div>}
+      <div className="muted small">{label}</div>
+    </div>
+  );
+}
+
+function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        {value}
+        {note && <span className="muted small">{note}</span>}
+      </dd>
     </div>
   );
 }
@@ -180,7 +196,7 @@ export function EventItem({ e }: { e: PublicEvent }) {
 function BestDeparture({ file, weekday }: { file: SegmentFile; weekday: number }) {
   const { t, lang } = useLang();
   const day = file.bestDeparture.find((d) => d.weekday === weekday);
-  if (!day) return <p className="muted small">{t.bestDeparture}: {t.notEnoughDays(file.window.days, RULES.minDaysForFreeFlow)}</p>;
+  if (!day) return null;
   return (
     <p className="small">
       <strong>{t.bestDeparture}.</strong> {t.bestDepartureText(t.weekdaysLong[weekday]!)}{" "}

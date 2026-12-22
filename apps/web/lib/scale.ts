@@ -1,7 +1,7 @@
 import type { SegmentNow } from "@puls/shared";
 
 export type Metric = "vph" | "speed" | "dev" | "delay";
-export const METRICS: Metric[] = ["vph", "speed", "dev", "delay"];
+export const METRICS: Metric[] = ["speed", "vph", "delay", "dev"];
 
 type Scale = { stops: number[]; colors: string[]; format: (v: number) => string };
 
@@ -17,7 +17,7 @@ export const SCALES: Record<Metric, Scale> = {
   },
   speed: {
     stops: [40, 60, 80, 100, 120],
-    colors: ["#7f0000", "#c0392b", "#e67e22", "#f1c40f", "#5fb49c", "#1b7f79"],
+    colors: ["#8c1c13", "#cf3f2b", "#ea8a2e", "#ecc53f", "#6fbb8a", "#1a8558"],
     format: (v) => `${v}`,
   },
   dev: {

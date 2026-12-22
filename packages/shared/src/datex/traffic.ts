@@ -17,7 +17,7 @@ export type CounterReading = {
 export const LIMITS = {
   minSpeedKmh: 2, // 0 = no vehicle in the last minute; exactly 1 = the counter does not measure speed (sent all day at 500+ veh/h)
   maxSpeedKmh: 200, // 255 is an error code; anything above 200 is treated as invalid
-  maxLaneFlowPerHour: 4000, // single lanes reported 16 000–18 000 veh/h
+  maxLaneFlowPerHour: 2600, // a lane carries about 2 400 at most; faulty ones reported 3 000 at night and 16 000–18 000
 } as const;
 
 export type TrafficSnapshot = { publishedAtUtc: string | null; readings: CounterReading[] };

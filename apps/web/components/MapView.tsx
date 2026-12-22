@@ -26,7 +26,7 @@ type Props = {
 };
 
 const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE ?? "https://tiles.openfreemap.org/styles/positron";
-const EVENT_COLORS: Record<string, string> = { accident: "#c0392b", closure: "#5c0a1e", roadworks: "#e67e22", weather: "#2980b9", other: "#7f8c8d" };
+const EVENT_COLORS: Record<string, string> = { accident: "#b3261e", closure: "#1b2420", roadworks: "#b45f06", weather: "#2b6cb0", other: "#5f6b66" };
 
 type FC = GeoJSON.FeatureCollection;
 
@@ -56,7 +56,8 @@ export function MapView(p: Props) {
         cooperativeGestures: false,
       });
       map.current = m;
-      m.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+      // Fingers pinch; buttons are for mice.
+      if (matchMedia("(pointer: fine)").matches) m.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       m.addControl(new ml.GeolocateControl({ trackUserLocation: false }), "top-right");
       popup = new ml.Popup({ closeButton: false, closeOnClick: false, maxWidth: "260px", className: "hover-popup" });
 
@@ -105,7 +106,7 @@ export function MapView(p: Props) {
           id: "events",
           type: "circle",
           source: "events",
-          paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3.5, 9, 6, 12, 9], "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 },
+          paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3, 8, 7, 12, 10], "circle-color": "#ffffff", "circle-stroke-color": ["get", "color"], "circle-stroke-width": 2 },
         });
         m.addLayer({
           id: "events-icon",
@@ -113,17 +114,19 @@ export function MapView(p: Props) {
           source: "events",
           minzoom: 8,
           layout: { "text-field": ["get", "icon"], "text-size": 10, "text-allow-overlap": true, "text-font": ["Noto Sans Bold"] },
-          paint: { "text-color": "#fff" },
+          paint: { "text-color": ["get", "color"] },
         });
         ready.current = true;
         sync();
+        // Credits are readable at first, then fold into the (i) button on phones.
+        if (isPhone(m.getContainer())) setTimeout(() => m.getContainer().querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"), 5000);
         if (!latest.current.view.explicit) {
           const el = m.getContainer();
           const all = latest.current.segments.flatMap((x) => x.geometry.coordinates);
           if (all.length) {
             const xs = all.map((c) => c[0]);
             const ys = all.map((c) => c[1]);
-            m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: el.clientWidth < 760 ? { top: 200, bottom: 20, left: 20, right: 20 } : { top: 30, bottom: 30, left: 360, right: 60 }, duration: 0 });
+            m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 84, bottom: 230, left: 16, right: 16 } : 40, duration: 0 });
           }
         }
         setMapReady(true);
@@ -213,8 +216,7 @@ export function MapView(p: Props) {
     const s = p.segments.find((x) => x.id === p.selectedId);
     if (!s) return;
     const el = m.getContainer();
-    const phone = el.clientWidth < 760;
-    const padding = phone ? { top: 40, bottom: el.clientHeight * 0.62 + 20, left: 40, right: 40 } : { top: 60, bottom: 60, left: 360, right: 440 };
+    const padding = isPhone(el) ? { top: 90, bottom: Math.round(el.clientHeight * 0.55), left: 40, right: 40 } : { top: 80, bottom: 80, left: 80, right: 80 };
     const mid = s.geometry.coordinates[Math.floor(s.geometry.coordinates.length / 2)]!;
     const pt = m.project(mid);
     const visible = m.getZoom() >= 8 && pt.x > padding.left && pt.x < el.clientWidth - padding.right && pt.y > padding.top && pt.y < el.clientHeight - padding.bottom;
@@ -227,4 +229,6 @@ export function MapView(p: Props) {
   return <div ref={box} className="map" role="application" aria-label="Karta autocesta" />;
 }
 
+/** The map lies behind the search field and the bottom sheet on phones. */
+const isPhone = (el: HTMLElement) => el.ownerDocument.defaultView!.matchMedia("(max-width: 760px)").matches;
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
