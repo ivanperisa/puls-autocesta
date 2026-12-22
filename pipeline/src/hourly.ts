@@ -6,6 +6,7 @@ import {
   parseMeasurementSites,
   parseParkingSites,
   parsePredefinedLocations,
+  parseSignTable,
   parseSituationData,
   parseTrafficData,
   parseTravelTimeData,
@@ -72,19 +73,20 @@ async function newestSnapshot(raw: Store, source: string): Promise<SnapshotKey |
   return valid.at(-1) ?? null;
 }
 
-type Reference<T> = { sourceKey: string; items: T[] };
+type Reference<T> = { sourceKey: string; parser?: number; items: T[] };
+/** Raise when a table parser changes, so stored tables are parsed again. */
+const PARSER_VERSION = 2;
 
 /** Keep the newest static table (sites, locations, parking) beyond the 48-hour XML lifetime. */
 async function refreshReference<T>(raw: Store, source: string, parse: (xml: string) => T[]): Promise<Reference<T> | null> {
   const refKey = `reference/${source}.json.gz`;
   const current = await getJsonGz<Reference<T>>(raw, refKey);
   const newest = await newestSnapshot(raw, source);
-  // Older tables stored unparsed XML strings: parse those again.
-  const stale = !current || newest?.key !== current.sourceKey || typeof current.items[0] === "string";
+  const stale = !current || newest?.key !== current.sourceKey || current.parser !== PARSER_VERSION;
   if (newest && stale) {
     const xml = await getText(raw, newest.key);
     if (xml) {
-      const ref = { sourceKey: newest.key, items: parse(xml) };
+      const ref = { sourceKey: newest.key, parser: PARSER_VERSION, items: parse(xml) };
       await putJsonGz(raw, refKey, ref);
       return ref;
     }
@@ -222,6 +224,9 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
   });
   await guard("parking", async () => {
     await refreshReference(raw, "parking", parseParkingSites);
+  });
+  await guard("signTable", async () => {
+    await refreshReference(raw, "signTable", parseSignTable);
   });
   const sectionOf = new Map(sites.map((s) => [s.id, s.sectionId]));
   // Lanes each cross-section should have, so a silent lane is noticed instead of undercounting.
@@ -380,7 +385,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
   }
 
   const sources = {} as Status["sources"];
-  for (const id of ["traffic", "situations", "travelTimes", "meteo", "locations", "parking", "sites"] as const) {
+  for (const id of ["traffic", "situations", "travelTimes", "meteo", "locations", "parking", "sites", "signTable"] as const) {
     sources[id] = { lastSnapshotUtc: (await newestSnapshot(raw, id))?.atUtc ?? null, lastError: errors[id] ?? null };
   }
   const status: Status = {

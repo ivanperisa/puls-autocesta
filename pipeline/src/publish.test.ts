@@ -157,6 +157,6 @@ describe("publishStats", () => {
     const meteo = (await getJson<MeteoFile>(pub, "meteo.json"))!;
     expect(meteo.stations).toEqual([expect.objectContaining({ id: "WEATHER:A1:1", windGustKmh: 70, nearestSegmentId: "a1-x-y" })]);
     const rest = (await getJson<RestAreasFile>(pub, "rest-areas.json"))!;
-    expect(rest.areas).toEqual([{ id: "PARKING:A1:1", name: "Odmorište", position: { lat: 45.1, lon: 15.2 }, road: "A1", spaces: 20, facilities: ["toilet"] }]);
+    expect(rest.areas).toEqual([{ id: "PARKING:A1:1", name: "Odmorište", position: { lat: 45.1, lon: 15.2 }, road: "A1", spaces: 20, facilities: ["toilet"], updatedAtUtc: null, nearestSegmentId: expect.toSatisfy((v: unknown) => v === null || typeof v === "string") }]);
   });
 });

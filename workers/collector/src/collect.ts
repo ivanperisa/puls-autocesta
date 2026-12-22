@@ -12,6 +12,8 @@ export type SourceConfig = {
    * Static tables are fetched once a day at 03:00 UTC (1440 would hit only 00:00; see shouldRun).
    */
   everyMinutes?: number;
+  /** Only the latest copy for the map; no 48-hour history in the raw bucket (signs would add 1.2 GB a day). */
+  liveOnly?: boolean;
 };
 
 export const DAILY = 1440;
@@ -29,6 +31,9 @@ export const SOURCES: readonly SourceConfig[] = [
   // Counter and weather station locations: road, km, direction, coordinates.
   { id: "sites", dataset: "b2b.hac.measurementSiteTableData", everyMinutes: DAILY },
   { id: "meteo", dataset: "b2b.hac.weatherStationsData" },
+  // Variable message signs: what they show now, and once a day where they stand.
+  { id: "signs", dataset: "b2b.hac.vmsData", liveOnly: true },
+  { id: "signTable", dataset: "b2b.hac.vmsTablePublicationData", everyMinutes: DAILY },
   // TODO: camera dataset name not known yet.
 ];
 
@@ -111,6 +116,11 @@ export async function collectSource(
 
   const key = rawKey(source.id, at);
   const meta = { httpMetadata: { contentType: "application/xml" } };
+  if (source.liveOnly) {
+    if (env.PUBLISH_LIVE !== "true") return { source: source.id, ok: false, skipped: true, reason: "live publishing is off" };
+    await env.PUBLIC.put(`live/${source.id}.xml`, body, meta);
+    return { source: source.id, ok: true, key: `live/${source.id}.xml`, bytes: body.byteLength };
+  }
   await env.RAW.put(key, body, meta);
   if (env.PUBLISH_LIVE === "true") await env.PUBLIC.put(`live/${source.id}.xml`, body, meta);
   return { source: source.id, ok: true, key, bytes: body.byteLength };

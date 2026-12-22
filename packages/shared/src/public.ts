@@ -151,10 +151,18 @@ export type RestArea = {
   road: string | null;
   spaces: number | null;
   facilities: string[];
+  updatedAtUtc: string | null;
+  nearestSegmentId: string | null;
 };
 
 /** rest-areas.json */
 export type RestAreasFile = { version: 1; generatedAtUtc: string; areas: RestArea[] };
+
+/** Signs on one gantry: [segment id, lon, lat, sign ids without "VMS:"]. */
+export type SignSite = [string, number | null, number | null, string[]];
+
+/** signs.json: where the variable message signs stand. Their state comes from live/signs.xml. */
+export type SignsFile = { version: 1; generatedAtUtc: string; sites: SignSite[] };
 
 /** forecast-accuracy.json: how far yesterday's forecasts were from what happened. */
 export type ForecastAccuracyFile = {

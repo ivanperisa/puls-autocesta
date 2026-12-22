@@ -18,6 +18,7 @@ const ARRAYS = new Set([
   "measurementSiteRecord",
   "measurementSpecificCharacteristics",
   "parkingRecord",
+  "vmsUnitRecord",
   "weatherRelatedRoadConditionType",
 ]);
 

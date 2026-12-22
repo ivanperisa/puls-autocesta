@@ -1,4 +1,4 @@
-import { at, lang, list, num, text, payload, type Node } from "./xml";
+import { at, lang, list, num, text, payload, utc, type Node } from "./xml";
 
 /** A rest area or parking site from b2b.hac.parkingData (static table). */
 export type ParkingSite = {
@@ -10,6 +10,8 @@ export type ParkingSite = {
   freeOfCharge: boolean | null;
   /** Available equipment and services, e.g. "toilet", "petrolStation", "cafe". */
   facilities: string[];
+  /** When HAC last edited the record; most are from 2023. */
+  updatedAtUtc: string | null;
 };
 
 export function parseParkingSites(xml: string): ParkingSite[] {
@@ -35,6 +37,7 @@ export function parseParkingSites(xml: string): ParkingSite[] {
       spaces: num(r.parkingNumberOfSpaces),
       freeOfCharge: free === null ? null : free === "true",
       facilities: [...facilities].sort(),
+      updatedAtUtc: utc(r.parkingRecordVersionTime),
     });
   }
   return out;

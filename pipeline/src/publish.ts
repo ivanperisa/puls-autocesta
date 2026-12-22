@@ -26,6 +26,9 @@ import {
   type PublicEvent,
   type RankingsFile,
   type RestAreasFile,
+  type SignPlace,
+  type SignSite,
+  type SignsFile,
   type RoadEvent,
   type SeasonFile,
   type SegmentFile,
@@ -404,7 +407,8 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
   await putJson(pub, "season.json", season);
 
   await publishMeteo(raw, pub, now, features);
-  await publishRestAreas(raw, pub, now);
+  await publishRestAreas(raw, pub, now, features);
+  await publishSigns(raw, pub, now, features);
   log(`publish: ${features.length} segments, latest hour ${latestHour ?? "none"}, ${events.length} events`);
 }
 
@@ -554,7 +558,7 @@ async function publishMeteo(raw: Store, pub: Store, now: Date, features: Segment
   await putJson(pub, "meteo.json", file);
 }
 
-async function publishRestAreas(raw: Store, pub: Store, now: Date): Promise<void> {
+async function publishRestAreas(raw: Store, pub: Store, now: Date, features: SegmentFeature[]): Promise<void> {
   const parking = (await getJsonGz<{ items: ParkingSite[] }>(raw, "reference/parking.json.gz"))?.items ?? [];
   const locations = (await getJsonGz<{ items: PredefinedLocation[] }>(raw, "reference/locations.json.gz"))?.items ?? [];
   const locById = new Map(locations.map((l) => [l.id, l]));
@@ -563,9 +567,38 @@ async function publishRestAreas(raw: Store, pub: Store, now: Date): Promise<void
     if (typeof p !== "object" || !p || !("id" in p)) continue; // older reference stored raw XML
     const loc = p.locationId ? locById.get(p.locationId) : undefined;
     if (!loc?.position) continue;
-    file.areas.push({ id: p.id, name: p.name, position: loc.position, road: loc.road && /^A\d+$/.test(loc.road) ? loc.road : null, spaces: p.spaces, facilities: p.facilities });
+    file.areas.push({ id: p.id, name: p.name, position: loc.position, road: loc.road && /^A\d+$/.test(loc.road) ? loc.road : null, spaces: p.spaces, facilities: p.facilities, updatedAtUtc: p.updatedAtUtc ?? null, nearestSegmentId: nearestSegment(loc.position, features, 1000) });
   }
   await putJson(pub, "rest-areas.json", file);
+}
+
+/** Signs group into gantries by road, chainage and direction; the browser joins them with live/signs.xml. */
+export function signSites(places: SignPlace[], features: SegmentFeature[]): SignSite[] {
+  const groups = new Map<string, SignPlace[]>();
+  for (const p of places) {
+    const key = p.road && p.distanceAlongM !== null && p.direction ? `${p.road}|${Math.round(p.distanceAlongM)}|${p.direction}` : p.position ? `${p.position.lat}|${p.position.lon}` : null;
+    if (!key) continue;
+    (groups.get(key) ?? groups.set(key, []).get(key)!).push(p);
+  }
+  const out: SignSite[] = [];
+  for (const g of groups.values()) {
+    const { road, distanceAlongM: m, direction } = g[0]!;
+    const position = g.find((p) => p.position)?.position ?? null;
+    const want = direction === "aligned" ? "increasing" : direction === "opposite" ? "decreasing" : null;
+    const onRoad = road && m !== null && want ? features.find(({ properties: p }) => p.road === road && p.direction === want && m >= Math.min(p.fromM, p.toM) && m <= Math.max(p.fromM, p.toM)) : undefined;
+    const segment = onRoad?.id ?? (position ? nearestSegment(position, features, SIGN_MAX_OFFSET_M) : null);
+    if (!segment) continue;
+    out.push([segment, position && round5(position.lon), position && round5(position.lat), g.map((p) => p.id.replace(/^VMS:/, ""))]);
+  }
+  return out;
+}
+const SIGN_MAX_OFFSET_M = 60;
+const round5 = (v: number) => Math.round(v * 1e5) / 1e5;
+
+async function publishSigns(raw: Store, pub: Store, now: Date, features: SegmentFeature[]): Promise<void> {
+  const places = (await getJsonGz<{ items: SignPlace[] }>(raw, "reference/signTable.json.gz"))?.items ?? [];
+  if (places.length === 0) return;
+  await putJson(pub, "signs.json", { version: 1, generatedAtUtc: now.toISOString(), sites: signSites(places, features) } satisfies SignsFile);
 }
 
 export function nearestSegment(p: LatLon, features: SegmentFeature[], maxM: number): string | null {

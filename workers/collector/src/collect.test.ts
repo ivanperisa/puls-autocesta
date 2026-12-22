@@ -77,6 +77,16 @@ describe("collectSource", () => {
   });
 });
 
+describe("live-only sources", () => {
+  it("are published but not kept in the raw bucket", async () => {
+    const e = env();
+    const r = await collectSource({ id: "signs", dataset: "b2b.hac.vmsData", liveOnly: true }, { ...e, PUBLISH_LIVE: "true" }, at, async () => new Response(xml));
+    expect(r).toMatchObject({ ok: true, key: "live/signs.xml" });
+    expect(await e.RAW.head(rawKey("signs", at))).toBeNull();
+    expect(await collectSource({ id: "signs", dataset: "x", liveOnly: true }, { ...e, PUBLISH_LIVE: "false" }, at, async () => new Response(xml))).toMatchObject({ ok: false, skipped: true });
+  });
+});
+
 describe("collectAll", () => {
   it("keeps going when one source throws", async () => {
     const f: typeof fetch = async (input) => {
@@ -118,7 +128,7 @@ describe("shouldRun", () => {
     const f: typeof fetch = async (input) => { urls.push(String(input)); return new Response(xml); };
     await collectAll(env(), new Date("2026-12-21T10:05:00Z"), f, SOURCES);
     expect(urls.map((u) => u.split("/").pop()).sort()).toEqual([
-      "b2b.hac.situationData", "b2b.hac.trafficData", "b2b.hac.travelTimeData", "b2b.hac.weatherStationsData",
+      "b2b.hac.situationData", "b2b.hac.trafficData", "b2b.hac.travelTimeData", "b2b.hac.vmsData", "b2b.hac.weatherStationsData",
     ]);
   });
 });
