@@ -14,7 +14,8 @@ Provjereno 21. 12. 2026. na `https://b2b.promet-info.hr/dc/`, uz odobrene dozvol
 | Lokacije brojila i meteo postaja | `b2b.hac.measurementSiteTableData` | `MeasurementSiteTablePublication` | 4,1 MB / 93 kB | statično |
 | Meteo postaje | `b2b.hac.weatherStationsData` | `MeasuredDataPublication` | 559 kB / 13 kB | svake minute |
 | Popunjenost odmorišta | `b2b.hac.parkingStatusData` | `GenericPublication` / `parkingStatusPublication` | 2 kB | mrtav skup: 2 odmorišta, zadnje 2024. i 9/2026. |
-| VMS znakovi | `b2b.hac.vmsData` | – | 97 kB gzip | ne koristi se |
+| VMS znakovi, stanje | `b2b.hac.vmsData` | `VmsPublication` | 97 kB gzip | svake minute; još se ne koristi |
+| VMS znakovi, lokacije | `b2b.hac.vmsTablePublicationData` | `VmsTablePublication` | 120 kB gzip | statično; još se ne koristi |
 | Kamere | ? | – | – | – |
 
 Nazivi su pogođeni prema obrascu `b2b.hac.<nešto>Data`; portal ih ne prikazuje uz popis odobrenih skupova.
@@ -92,3 +93,11 @@ Iz jednog snimka (1714 zapisa):
 
 - Neka mjerna mjesta u HAC-ovu popisu imaju samo jedan trak (npr. A3 Novska–Okučani: 11, 55, 313 i 19 voz/h na istoj dionici). Ne ulaze u medijan ako dionica ima mjesto s više trakova.
 - A7 Križišće–Hreljin: jedno mjesto noću šalje do 3.014 voz/h po traku i nasumične brzine, drugo 13 voz/h. Granica po traku je 2.600 voz/h; kad si dva mjesta proturječe više od 2×, dionica nema vrijednost s brojila (brzina dolazi iz vremena putovanja).
+
+## Promjenjivi znakovi (22. 12. 2026.)
+
+- 4027 znakova uživo; 4021 se spaja s tablicom lokacija po `vmsUnitIdentifier` (ne po `id`), 2878 ima koordinate.
+- Znakovi koji rade stoje na oko 685 mjesta: ograničenje 80 ili manje na 121, 100 na 157, klizava cesta na 170, zatvoren trak na 90.
+- `timeLastSet` je zadnja promjena, ne vrijeme mjerenja. Zatvoren trak je u zadnja 24 h postavljen na samo 4 mjesta, pa treba provjeriti jesu li ostali stvarni.
+- 1133 znaka javlja da ne radi.
+- Poslužitelj vraća 403 i za nepostojeće ime skupa, pa 403 ne znači da skup postoji.
