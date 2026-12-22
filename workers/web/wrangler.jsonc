@@ -4,15 +4,10 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  "workers_dev": true,
   "preview_urls": false,
-  // The static export of apps/web; the Worker runs first so it can lock the whole site.
-  "assets": {
-    "directory": "../../apps/web/out",
-    "binding": "ASSETS",
-    "run_worker_first": true,
-    "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
-  },
+  // The site (apps/web static export) and the data are both read from puls-public:
+  // site/* is uploaded by the deploy-site workflow, everything else by the hourly pipeline.
   "r2_buckets": [{ "binding": "PUBLIC", "bucket_name": "puls-public" }],
   "vars": {
     // "true" only after HAC / Hrvatske ceste confirm in writing that the site may be public.

@@ -1,5 +1,4 @@
 export interface Env {
-  ASSETS: { fetch(req: Request): Promise<Response> };
   PUBLIC: R2Bucket;
   SITE_PUBLIC: string;
   SITE_PASSWORD?: string;
@@ -13,7 +12,18 @@ export function cacheSeconds(key: string): number {
   return 600;
 }
 
+/** The static export of apps/web lives in the public bucket under this prefix (see the deploy-site workflow). */
+export const SITE_PREFIX = "site/";
+
 export function contentType(key: string): string {
+  if (key.endsWith(".html")) return "text/html; charset=utf-8";
+  if (key.endsWith(".js") || key.endsWith(".mjs")) return "text/javascript; charset=utf-8";
+  if (key.endsWith(".css")) return "text/css; charset=utf-8";
+  if (key.endsWith(".svg")) return "image/svg+xml";
+  if (key.endsWith(".png")) return "image/png";
+  if (key.endsWith(".ico")) return "image/x-icon";
+  if (key.endsWith(".woff2")) return "font/woff2";
+  if (key.endsWith(".txt")) return "text/plain; charset=utf-8";
   if (key.endsWith(".geojson")) return "application/geo+json";
   if (key.endsWith(".json")) return "application/json; charset=utf-8";
   if (key.endsWith(".xml")) return "application/xml; charset=utf-8";
@@ -67,18 +77,40 @@ export function allowed(req: Request, env: Env): boolean {
   return same(password, env.SITE_PASSWORD);
 }
 
-async function serveData(req: Request, env: Env, key: string): Promise<Response> {
-  if (!key || key.includes("..") || key.startsWith("/")) return new Response("Not found", { status: 404 });
-  const obj = await env.PUBLIC.get(key, { onlyIf: req.headers });
-  if (!obj) return new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=60" } });
+function objectResponse(req: Request, key: string, obj: R2Object | R2ObjectBody, cacheControl: string, status = 200): Response {
   const headers = new Headers();
-  obj.writeHttpMetadata(headers);
   headers.set("content-type", contentType(key));
   headers.set("etag", obj.httpEtag);
-  headers.set("cache-control", `public, max-age=${cacheSeconds(key)}`);
-  headers.set("access-control-allow-origin", "*");
+  headers.set("cache-control", cacheControl);
   if (!("body" in obj) || !obj.body) return new Response(null, { status: 304, headers });
-  return new Response(req.method === "HEAD" ? null : obj.body, { headers });
+  return new Response(req.method === "HEAD" ? null : obj.body, { status, headers });
+}
+
+async function serveData(req: Request, env: Env, key: string): Promise<Response> {
+  if (!key || key.includes("..") || key.startsWith("/") || key.startsWith(SITE_PREFIX)) return new Response("Not found", { status: 404 });
+  const obj = await env.PUBLIC.get(key, { onlyIf: req.headers });
+  if (!obj) return new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=60" } });
+  const res = objectResponse(req, key, obj, `public, max-age=${cacheSeconds(key)}`);
+  res.headers.set("access-control-allow-origin", "*");
+  return res;
+}
+
+/** "/" → index.html, "/statistika/" → statistika/index.html, "/statistika" → redirect, assets as they are. */
+async function serveSite(req: Request, env: Env, url: URL): Promise<Response> {
+  let path = decodeURIComponent(url.pathname).replace(/^\/+/, "");
+  if (path.includes("..")) return new Response("Not found", { status: 404 });
+  const lastPart = path.split("/").pop() ?? "";
+  if (path !== "" && !path.endsWith("/") && !lastPart.includes(".")) {
+    if (await env.PUBLIC.head(`${SITE_PREFIX}${path}/index.html`)) return Response.redirect(`${url.origin}/${path}/${url.search}`, 308);
+  }
+  if (path === "" || path.endsWith("/")) path += "index.html";
+  const key = `${SITE_PREFIX}${path}`;
+  const immutable = path.startsWith("_next/static/");
+  const obj = await env.PUBLIC.get(key, { onlyIf: req.headers });
+  if (obj) return objectResponse(req, key, obj, immutable ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate");
+  const notFound = await env.PUBLIC.get(`${SITE_PREFIX}404.html`);
+  if (notFound && "body" in notFound) return new Response(req.method === "HEAD" ? null : notFound.body, { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+  return new Response("Not found", { status: 404 });
 }
 
 export async function handle(req: Request, env: Env): Promise<Response> {
@@ -94,7 +126,6 @@ export async function handle(req: Request, env: Env): Promise<Response> {
     // A locked site must not be cached by shared caches.
     return withHeaders(res, env.SITE_PUBLIC === "true" ? {} : { ...privateExtra, "cache-control": res.headers.get("cache-control")?.replace("public", "private") ?? "private" });
   }
-  const res = await env.ASSETS.fetch(req);
-  const immutable = url.pathname.startsWith("/_next/static/");
-  return withHeaders(res, { ...privateExtra, ...(immutable ? { "cache-control": "public, max-age=31536000, immutable" } : {}) });
+  const res = await serveSite(req, env, url);
+  return withHeaders(res, env.SITE_PUBLIC === "true" ? {} : { ...privateExtra, "cache-control": "private, max-age=0, must-revalidate" });
 }

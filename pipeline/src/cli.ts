@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, type PredefinedLocation } from "@puls/shared";
@@ -20,6 +20,7 @@ const { positionals, values } = parseArgs({
     xml: { type: "string" },
     osm: { type: "string" },
     out: { type: "string" },
+    dir: { type: "string" },
   },
 });
 
@@ -28,6 +29,7 @@ const usage = `Usage:
   tsx src/cli.ts network [--xml DIR] [--local DIR] [--osm FILE] [--out DIR]
   tsx src/cli.ts osm [--local DIR]
   tsx src/cli.ts check [--now ISO] [--local DIR]
+  tsx src/cli.ts site [--dir DIR] [--local DIR]
 
 hourly:
   --now     pretend the current time is this (default: now)
@@ -46,7 +48,9 @@ network (map segments):
 
 osm: download the motorways from Overpass into reference/osm-motorways.json.gz
 
-check: exit 1 when counter data or the published statistics are more than 2 hours old`;
+check: exit 1 when counter data or the published statistics are more than 2 hours old
+
+site: upload the web app's static export (default apps/web/out) to site/ in the public bucket`;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -132,10 +136,40 @@ function loadNetwork(): Network | undefined {
   return JSON.parse(readFileSync(path, "utf8")) as Network;
 }
 
+/** Upload the static site (about 50 small files; old hashed chunks stay, which is harmless). */
+async function uploadSite() {
+  const dir = resolve(values.dir ?? `${ROOT}/apps/web/out`);
+  if (!existsSync(`${dir}/index.html`)) throw new Error(`${dir}/index.html missing: build the web app first`);
+  const pub: Store = values.local ? new FsStore(`${values.local}/public`) : R2Store.fromEnv(process.env.PUBLIC_BUCKET ?? "puls-public");
+  const files = listFiles(dir);
+  let uploaded = 0;
+  for (const rel of files) {
+    const body = readFileSync(`${dir}/${rel}`);
+    await pub.put(`site/${rel}`, new Uint8Array(body), siteType(rel));
+    uploaded++;
+  }
+  console.log(`site: ${uploaded} files uploaded from ${dir}`);
+}
+
+function listFiles(dir: string, base = ""): string[] {
+  return readdirSync(join(dir, base), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? listFiles(dir, join(base, e.name)) : [join(base, e.name).split(sep).join("/")],
+  );
+}
+
+function siteType(path: string): string {
+  const ext = path.slice(path.lastIndexOf(".") + 1);
+  return (
+    { html: "text/html; charset=utf-8", js: "text/javascript", mjs: "text/javascript", css: "text/css", json: "application/json", svg: "image/svg+xml", png: "image/png", ico: "image/x-icon", txt: "text/plain", woff2: "font/woff2" }[ext] ??
+    "application/octet-stream"
+  );
+}
+
 async function main() {
   const [command] = positionals;
   if (command === "network") return network();
   if (command === "osm") return osmDownload();
+  if (command === "site") return uploadSite();
   if (command !== "hourly" && command !== "check") {
     console.error(usage);
     process.exit(2);

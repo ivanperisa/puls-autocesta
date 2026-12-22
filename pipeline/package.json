@@ -8,6 +8,7 @@
     "network": "tsx src/cli.ts network",
     "osm": "tsx src/cli.ts osm",
     "check": "tsx src/cli.ts check",
+    "site": "tsx src/cli.ts site",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
