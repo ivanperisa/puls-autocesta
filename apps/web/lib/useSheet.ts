@@ -12,13 +12,14 @@ const isPhone = () => matchMedia("(max-width: 760px)").matches;
 
 /**
  * Bottom sheet for phones: follows the finger 1:1, can be caught mid-flight, and settles on the snap point
- * the flick was heading for. On wide screens it does nothing. The `[data-peek]` element is what stays visible at "peek".
+ * the flick was heading for. The whole sheet is the handle; only when fully open does its content scroll,
+ * and pulling down from the top of the content moves the sheet again. On wide screens it does nothing. The `[data-peek]` element is what stays visible at "peek".
  */
 export function useSheet(ref: RefObject<HTMLElement | null>, contentKey: unknown) {
   const [snap, setSnap] = useState<Snap>("peek");
   const snapRef = useRef(snap);
   snapRef.current = snap;
-  const drag = useRef<{ id: number; startY: number; from: number; active: boolean; y: number; t: number; v: number } | null>(null);
+  const drag = useRef<{ id: number; startY: number; from: number; active: boolean; fromTop: boolean; y: number; t: number; v: number } | null>(null);
   const dragged = useRef(false);
 
   const offsets = useCallback((): Record<Snap, number> => {
@@ -39,7 +40,7 @@ export function useSheet(ref: RefObject<HTMLElement | null>, contentKey: unknown
         el.style.removeProperty("--hidden");
         return;
       }
-      if (to === "peek") el.querySelector("[data-scroll]")?.scrollTo(0, 0);
+      if (to !== "full") el.querySelector("[data-scroll]")?.scrollTo({ top: 0, behavior: animate ? "smooth" : "instant" });
       const y = offsets()[to];
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       el.style.transition = animate && !still ? "transform 420ms cubic-bezier(0.32, 0.72, 0, 1)" : "none";
@@ -62,21 +63,37 @@ export function useSheet(ref: RefObject<HTMLElement | null>, contentKey: unknown
     return () => ro.disconnect();
   }, [ref, settle, contentKey]);
 
+  // Claim a downward pull at the top of the content before the browser turns it into a scroll.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onTouchMove = (e: TouchEvent) => {
+      const d = drag.current;
+      if (d && e.cancelable && (d.active || (d.fromTop && e.touches[0]!.clientY > d.startY))) e.preventDefault();
+    };
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    return () => el.removeEventListener("touchmove", onTouchMove);
+  }, [ref]);
+
   const onPointerDown = (e: PointerEvent<HTMLElement>) => {
     dragged.current = false;
     if (drag.current || !isPhone() || !e.isPrimary) return;
     const target = e.target as HTMLElement;
     if (target.closest("input[type=range]")) return;
-    // Above peek the content scrolls, so only the grab area moves the sheet.
-    if (snapRef.current !== "peek" && !target.closest("[data-grab]")) return;
     const el = ref.current!;
-    drag.current = { id: e.pointerId, startY: e.clientY, from: new DOMMatrix(getComputedStyle(el).transform).m42, active: false, y: e.clientY, t: e.timeStamp, v: 0 };
+    const inContent = snapRef.current === "full" && !target.closest("[data-grab]");
+    if (inContent && (el.querySelector("[data-scroll]")?.scrollTop ?? 0) > 0) return;
+    drag.current = { id: e.pointerId, startY: e.clientY, from: new DOMMatrix(getComputedStyle(el).transform).m42, active: false, fromTop: inContent, y: e.clientY, t: e.timeStamp, v: 0 };
   };
   const onPointerMove = (e: PointerEvent<HTMLElement>) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     if (!d.active) {
       if (Math.abs(e.clientY - d.startY) < DRAG_START_PX) return;
+      if (d.fromTop && e.clientY < d.startY) {
+        drag.current = null; // upwards at full height is an ordinary scroll
+        return;
+      }
       d.active = dragged.current = true;
       d.startY = e.clientY;
       ref.current!.setPointerCapture(e.pointerId);
@@ -107,7 +124,7 @@ export function useSheet(ref: RefObject<HTMLElement | null>, contentKey: unknown
 
   // Keyboard and screen reader users must not land on something below the edge.
   const onFocus = (e: FocusEvent<HTMLElement>) => {
-    if (snapRef.current === "peek" && isPhone() && !e.target.closest("[data-peek], [data-grab]")) setSnap("half");
+    if (snapRef.current !== "full" && isPhone() && e.target.matches(":focus-visible") && !e.target.closest("[data-peek], [data-grab]")) setSnap("full");
   };
 
   return {

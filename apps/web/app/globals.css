@@ -916,10 +916,10 @@ main,
     transform: translateY(calc(100% - 180px));
     will-change: transform;
   }
-  .side[data-snap="peek"] {
+  .side:not([data-snap="full"]) {
     touch-action: none;
   }
-  .side[data-snap="peek"] .side-scroll {
+  .side:not([data-snap="full"]) .side-scroll {
     overflow: hidden;
   }
   .side-scroll {
