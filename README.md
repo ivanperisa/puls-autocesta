@@ -2,6 +2,19 @@
 
 Karta i statistika prometa na HAC-ovim autocestama, bez servera i baze. Plan: [docs/plan.md](docs/plan.md).
 
+```mermaid
+flowchart LR
+  NAP["promet-info.hr<br/>DATEX II"] -->|svakih 5 min| C["Worker<br/>puls-collector"]
+  C -->|xml/…, 48 h| RAW[("R2<br/>puls-raw")]
+  RAW --> H["GitHub Actions<br/>hourly (:17)"]
+  H -->|measurements/, hourly/, stats/| RAW
+  H -->|now.json, segments/, rankings…| PUB[("R2<br/>puls-public")]
+  OSM["OpenStreetMap<br/>(osm workflow)"] --> N["network<br/>(data/network)"] --> H
+  WEB["apps/web<br/>Next.js export"] -->|deploy-site| PUB
+  PUB --> W["Worker<br/>puls-web"] --> U(("preglednik"))
+  CHK["check (:47)"] -. "kasni > 2 h" .-> RAW
+```
+
 ## Stanje
 
 | Dio | Stanje |
@@ -12,7 +25,10 @@ Karta i statistika prometa na HAC-ovim autocestama, bez servera i baze. Plan: [d
 | `packages/shared/src/datex` | DATEX II parseri za brojila, lokacije, događaje, vrijeme putovanja, dionice i meteo; rade i u pregledniku |
 | `pipeline` | Faza 2: satna obrada zadnja 3 sata (mjerenja, satni agregati po mjernom presjeku i dionici, vrijeme putovanja, meteo, događaji s dionicama, `status.json`, zaštita od 8 GB) |
 | `data/network` | Faza 3: 211 dionica od čvora do čvora po smjeru, s geometrijom iz OSM-a i mjeračima: [docs/faza-3-mreza.md](docs/faza-3-mreza.md) |
-| `apps/web/` | Još nije počelo |
+| `pipeline/src/publish.ts` | Faza 5 i 8: javne datoteke (`now.json`, `segments/{id}.json`, `rankings.json`, `network/day/{datum}.json`, `season.json`, `meteo.json`, `rest-areas.json`, prognoza i njena točnost) |
+| `apps/web` | Faze 4, 5, 7, 8 i 9: karta po smjeru, panel dionice, statistika, usporedba, sezona, o podacima, hrvatski i engleski |
+| `workers/web` | Poslužuje stranicu (`site/`) i podatke (`/data/*`) iz `puls-public`; zaključano lozinkom dok objava nije dopuštena |
+| Cestarina (faza 6) | Čeka pristup API-ju cjenika |
 
 ## Lokalno
 
@@ -20,7 +36,20 @@ Karta i statistika prometa na HAC-ovim autocestama, bez servera i baze. Plan: [d
 pnpm install
 pnpm test
 pnpm typecheck
+# web: podaci s /data (ili NEXT_PUBLIC_DATA_URL), podloga NEXT_PUBLIC_MAP_STYLE (zadano OpenFreeMap positron)
+pnpm --filter @puls/web dev
 ```
+
+## Stranica
+
+- `apps/web` je statički Next.js export (`apps/web/out`). Workflow `deploy-site` ga nakon svakog pusha na `main` (promjene u `apps/web` ili `packages/shared`) gradi i šalje u `puls-public/site/`, istim R2 secretima kao obrada.
+- `workers/web` (Worker `puls-web`) poslužuje `site/*` i `/data/*` iz `puls-public`. Dok je `SITE_PUBLIC` `"false"`, svaki zahtjev traži lozinku iz secreta `SITE_PASSWORD` (korisničko ime je svejedno), uz `noindex`. Kod Workera se rijetko mijenja: `cd workers/web && npx wrangler deploy`.
+- Kad HAC i Hrvatske ceste potvrde objavu: `SITE_PUBLIC` na `"true"`, otkomentirati `routes` za `promet.ivanperisa.com` i ponovno deployati; za stanje uživo i `PUBLISH_LIVE` u collectoru.
+
+## Nadzor
+
+- `check` (svaki sat u :47) pada ako je zadnji snimak brojila ili `now.json` stariji od 2 sata; GitHub tada vlasniku šalje e-mail.
+- `keepalive` (ponedjeljkom) commita `.github/heartbeat` samo ako repozitorij miruje 45 dana, da GitHub ne ugasi zakazane workflowe.
 
 ## Obrada
 

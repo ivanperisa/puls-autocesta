@@ -242,23 +242,23 @@ Prikupljanje ide u rad prije sučelja, jer se propušteni podaci ne mogu nadokna
 
 ### Faza 4: karta i sučelje (14–18 h, nakon faza 2 i 3)
 
-- [ ] Postaviti kartu, dionice, boje i legendu
-- [ ] Dodati izbor mjere, događaje i filtre
-- [ ] Dodati panel dionice i graf zadnja 24 sata
-- [ ] Parsirati stanje uživo u pregledniku
-- [ ] Riješiti stanja: učitavanje, nema podataka, podaci kasne
-- [ ] Dodati URL stanje, mobilni prikaz i navigaciju tipkovnicom
-- [ ] Uz boju koristiti i broj ili oznaku
+- [x] Postaviti kartu, dionice, boje i legendu
+- [x] Dodati izbor mjere, događaje i filtre
+- [x] Dodati panel dionice i graf zadnja 24 sata
+- [x] Parsirati stanje uživo u pregledniku (radi čim se uključi `PUBLISH_LIVE`)
+- [x] Riješiti stanja: učitavanje, nema podataka, podaci kasne
+- [x] Dodati URL stanje, mobilni prikaz i navigaciju tipkovnicom
+- [x] Uz boju koristiti i broj ili oznaku
 
 **Gotovo kada:** na mobitelu se do stanja dionice dolazi u dva dodira.
 
 ### Faza 5: statistika (14–18 h, uz 2–4 tjedna podataka)
 
-- [ ] Dodati heatmap i usporedbu s uobičajenim danom
-- [ ] Dodati klizač kroz dan
-- [ ] Dodati vrijeme putovanja i najbolji polazak
-- [ ] Dodati usporedbu dionica, ljestvice i rekorde
-- [ ] Uz svaku statistiku prikazati razdoblje i broj dana
+- [x] Dodati heatmap i usporedbu s uobičajenim danom
+- [x] Dodati klizač kroz dan
+- [x] Dodati vrijeme putovanja i najbolji polazak
+- [x] Dodati usporedbu dionica, ljestvice i rekorde
+- [x] Uz svaku statistiku prikazati razdoblje i broj dana
 
 **Gotovo kada:** ručni izračun za tri dionice odgovara prikazanim brojkama.
 
@@ -273,31 +273,31 @@ Prikupljanje ide u rad prije sučelja, jer se propušteni podaci ne mogu nadokna
 
 ### Faza 7: dodatni slojevi (14–20 h, nakon faze 4)
 
-- [ ] Dodati sloj vjetra i vremena te ga povezati s brzinom prometa
-- [ ] Dodati odmorišta i parkirališta s popunjenošću
+- [x] Dodati sloj vjetra i vremena te ga povezati s brzinom prometa
+- [ ] Dodati odmorišta i parkirališta s popunjenošću (odmorišta s brojem mjesta i sadržajima su na karti; popunjenost HAC ne šalje)
 - [ ] Dodati kamere uz dionicu, ako uvjeti dopuštaju
-- [ ] Računati odstupanje prometa tijekom nesreća i radova
+- [x] Računati odstupanje prometa tijekom nesreća i radova
 
 **Gotovo kada:** svaki sloj radi neovisno, a kvar jednog izvora ne skriva ostale.
 
 ### Faza 8: sezona i prognoza (14–20 h, nakon faze 5)
 
-- [ ] Dodati kalendar praznika za Hrvatsku i susjedne zemlje
-- [ ] Usporediti praznike i vikende s običnim tjednom
-- [ ] Prikazati omjer smjerova prema moru i natrag
-- [ ] Napraviti osnovnu prognozu: medijan za dan i sat, s rasponom
+- [x] Dodati kalendar praznika za Hrvatsku i susjedne zemlje
+- [x] Usporediti praznike i vikende s običnim tjednom
+- [x] Prikazati omjer smjerova prema moru i natrag
+- [x] Napraviti osnovnu prognozu: medijan za dan i sat, s rasponom
 - [ ] Isprobati složeniji model tek uz 8 tjedana podataka
-- [ ] Svaku noć mjeriti pogrešku prognoze i prikazati je korisniku
+- [x] Svaku noć mjeriti pogrešku prognoze i prikazati je korisniku
 
 **Gotovo kada:** prognoza radi za 7 dana, a složeniji model se koristi samo ako griješi manje od osnovnog.
 
 ### Faza 9: objava (10–14 h, nakon svih faza)
 
 - [ ] Objaviti na `promet.ivanperisa.com`
-- [ ] Dodati engleski jezik, preuzimanje CSV-a i stranicu o podacima, metodama i ograničenjima
-- [ ] Dodati provjeru koja javlja kada podaci kasne više od 2 sata
+- [x] Dodati engleski jezik, preuzimanje CSV-a i stranicu o podacima, metodama i ograničenjima
+- [x] Dodati provjeru koja javlja kada podaci kasne više od 2 sata
 - [ ] Provjeriti performanse, pristupačnost i prikaz na stvarnom mobitelu
-- [ ] Napisati README s dijagramom i uputama za lokalno pokretanje
+- [x] Napisati README s dijagramom i uputama za lokalno pokretanje
 
 **Gotovo kada:** aplikacija tjedan dana radi bez ručne intervencije.
 
