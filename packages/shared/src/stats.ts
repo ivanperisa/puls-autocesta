@@ -115,7 +115,7 @@ export function aggregateLaneHour(
  * Combine the lanes of one cross-section: flows are summed, speed and heavy share are
  * weighted by flow. The flow is only reported if every lane has one, since a missing lane
  * would undercount. Speed counts only from lanes with vehicles, and only when they carry at
- * least half of the known flow: frozen counters keep sending a speed with no traffic.
+ * least half of the known flow and are at least half of the lanes: frozen counters keep sending a speed with no traffic.
  */
 export function combineLanes(
   lanes: readonly LaneHour[],
@@ -123,7 +123,8 @@ export function combineLanes(
   const complete = lanes.length > 0 && lanes.every((l) => present(l.vehiclesPerHour));
   const flowOf = (l: LaneHour) => l.vehiclesPerHour ?? 0;
   const known = lanes.reduce((s, l) => s + flowOf(l), 0);
-  const speedCovers = lanes.reduce((s, l) => s + (present(l.averageSpeedKmh) ? flowOf(l) : 0), 0) >= known / 2;
+  const withSpeed = lanes.filter((l) => present(l.averageSpeedKmh) && l.vehiclesPerHour !== 0);
+  const speedCovers = withSpeed.length >= lanes.length / 2 && withSpeed.reduce((s, l) => s + flowOf(l), 0) >= known / 2;
   const wavg = (pick: (l: LaneHour) => number | null) => {
     const ls = lanes.filter((l) => present(pick(l)));
     if (ls.length === 0) return null;
