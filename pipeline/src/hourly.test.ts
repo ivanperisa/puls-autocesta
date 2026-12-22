@@ -231,6 +231,7 @@ describe("runHourly with the segment map", () => {
       lengthKm: 6,
       composite: false,
       sensorIds,
+      sections: [sensorIds],
       geometrySource: "osm" as const,
       lengthRatio: 1,
       anchors: 2,

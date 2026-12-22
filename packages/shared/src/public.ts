@@ -160,3 +160,29 @@ export type ForecastAccuracyFile = {
   generatedAtUtc: string;
   days: { date: string; mape: number | null; n: number }[];
 };
+
+/** network/segments.geojson */
+export type SegmentProps = {
+  id: string;
+  hacLocationId: string;
+  road: string;
+  fromJunction: string;
+  toJunction: string;
+  direction: "increasing" | "decreasing";
+  fromM: number;
+  toM: number;
+  lengthKm: number;
+  composite: boolean;
+  sensorIds: string[];
+  sections: string[][];
+  geometrySource: "osm" | "routed" | "straight";
+  lengthRatio: number | null;
+  anchors: number;
+};
+
+export type NetworkFile = {
+  type: "FeatureCollection";
+  attribution: string;
+  generatedAtUtc: string;
+  features: { type: "Feature"; id: string; geometry: { type: "LineString"; coordinates: [number, number][] }; properties: SegmentProps }[];
+};

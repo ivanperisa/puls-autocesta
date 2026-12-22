@@ -11,6 +11,8 @@ export type SegmentFeature = {
   geometry: { type: "LineString"; coordinates: Coord[] };
   properties: Omit<SegmentDef, "fromPosition" | "toPosition"> & {
     sensorIds: string[];
+    /** The same counters grouped into measuring cross-sections (lanes that are summed). */
+    sections: string[][];
     /** osm: cut from the calibrated carriageway; routed: junction to junction; straight: no road found. */
     geometrySource: "osm" | "routed" | "straight";
     /** Drawn length divided by HAC's chainage length. */
@@ -162,6 +164,15 @@ export function placeDirection(graph: RoadGraph, segs: SegmentDef[]): Map<string
   return out;
 }
 
+function groupSections(sensorIds: string[], sectionOf: Map<string, string>): string[][] {
+  const groups = new Map<string, string[]>();
+  for (const id of sensorIds) {
+    const k = sectionOf.get(id) ?? id;
+    (groups.get(k) ?? groups.set(k, []).get(k)!).push(id);
+  }
+  return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, ids]) => ids.sort());
+}
+
 function unmatchedReason(site: MeasurementSite, segments: SegmentDef[]): string {
   if (!site.road || site.distanceAlongM === null || !site.direction) return "no road, km or direction in the site table";
   if (!segments.some((s) => s.road === site.road)) return `${site.road} has no HAC travel-time sections (not run by HAC)`;
@@ -194,6 +205,7 @@ export function buildNetwork(input: {
     return g;
   };
 
+  const sectionOf = new Map(input.sites.map((s) => [s.id, s.sectionId]));
   const sensorsOf = new Map<string, string[]>();
   for (const [sensorId, m] of matches) {
     const list = sensorsOf.get(m.segmentId);
@@ -238,7 +250,7 @@ export function buildNetwork(input: {
       type: "Feature",
       id: seg.id,
       geometry: { type: "LineString", coordinates: coords },
-      properties: { ...props, sensorIds, geometrySource: r.source, lengthRatio: r.lengthRatio, anchors: r.anchors },
+      properties: { ...props, sensorIds, sections: groupSections(sensorIds, sectionOf), geometrySource: r.source, lengthRatio: r.lengthRatio, anchors: r.anchors },
     });
     if (seg.composite) report.composite++;
     if (r.source === "osm") report.osm++;

@@ -20,6 +20,7 @@ const feature = (id: string, loc: string, direction: "increasing" | "decreasing"
     lengthKm: 8,
     composite: false,
     sensorIds: ["s"],
+    sections: [["s"]],
     geometrySource: "osm" as const,
     lengthRatio: 1,
     anchors: 2,
