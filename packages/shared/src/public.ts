@@ -13,6 +13,8 @@ export type Grid = Cell[][];
 export type SegmentNow = {
   vph: number | null;
   speed: number | null;
+  /** Counters, or segment length / HAC travel time where counters give no speed. */
+  speedFrom: "counter" | "travelTime" | null;
   heavy: number | null;
   /** Typical vehicles per hour for this weekday and hour. */
   typVph: number | null;

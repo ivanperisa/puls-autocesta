@@ -15,6 +15,7 @@ export type CounterReading = {
 
 /** Values that cannot be real, seen in the feed (phase 0 findings). */
 export const LIMITS = {
+  minSpeedKmh: 2, // 0 = no vehicle in the last minute; exactly 1 = the counter does not measure speed (sent all day at 500+ veh/h)
   maxSpeedKmh: 200, // 255 is an error code; anything above 200 is treated as invalid
   maxLaneFlowPerHour: 4000, // single lanes reported 16 000–18 000 veh/h
 } as const;
@@ -59,8 +60,7 @@ export function parseTrafficData(xml: string): TrafficSnapshot {
         }
         case "TrafficSpeed": {
           const speed = num(at(data, "averageVehicleSpeed", "speed"));
-          // 0 means no vehicle passed in the last minute, not stopped traffic.
-          r.averageSpeedKmh = speed !== null && speed > 0 && speed <= LIMITS.maxSpeedKmh ? speed : null;
+          r.averageSpeedKmh = speed !== null && speed >= LIMITS.minSpeedKmh && speed <= LIMITS.maxSpeedKmh ? speed : null;
           break;
         }
       }

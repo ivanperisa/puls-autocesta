@@ -35,6 +35,7 @@ describe("parseTrafficData", () => {
     expect(byId("COUNTER:A3:IVR:41055")[0]!.vehicleFlowPerHour).toBeNull(); // 18 210 veh/h on one lane
     const speeds = readings.map((r) => r.averageSpeedKmh).filter((s) => s !== null);
     expect(Math.max(...(speeds as number[]))).toBeLessThanOrEqual(200);
+    expect(Math.min(...(speeds as number[]))).toBeGreaterThanOrEqual(2); // 1 km/h is an error code
   });
 
   it("removes duplicate site+time entries", () => {

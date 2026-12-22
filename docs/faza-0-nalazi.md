@@ -56,6 +56,7 @@ Iz jednog snimka (1714 zapisa):
 
 - **Zastarjela mjerenja:** 1114 mlađih od 5 min, 408 starijih od sata, 190 starijih od dana (najstarije iz 2023.). Obrada odbacuje mjerenja starija od zadnjeg dohvata.
 - **Brzina 0** u 599 zapisa, i uz protok > 0: u zadnjoj minuti nije prošlo vozilo. Tretirati kao „nema mjerenja”.
+- **Brzina 1** je također oznaka greške: neka brojila je šalju cijeli dan i uz 500+ voz/h, dok vrijeme putovanja na istoj dionici daje oko 130 km/h. Tretirati kao „nema mjerenja”; brzina se tada računa iz vremena putovanja.
 - **Brzina 255** (3 zapisa) je oznaka greške; brzine > 200 odbaciti.
 - **Protok 18 210 i 16 217 vozila/h** na A3 41055/41056: nemoguće za jedan trak, odbaciti iznad praga.
 - **Duplikati** istog ID-ja i vremena u istoj datoteci (Bina-Istra).

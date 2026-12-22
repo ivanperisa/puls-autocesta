@@ -110,6 +110,16 @@ function push(m: Map<number, number[]>, k: number, v: number | null) {
   (m.get(k) ?? m.set(k, []).get(k)!).push(v);
 }
 
+/** Hours before this were first stored with "1 km/h" error codes counted as speeds. */
+const SPEED_FIX_UTC = "2026-12-22T08:00:00.000Z";
+
+/** Mean speed over a segment from HAC's travel time; null when missing or impossible. */
+export function travelSpeed(lengthKm: number, travelTimeS: number | null): number | null {
+  if (!travelTimeS) return null;
+  const v = lengthKm / (travelTimeS / 3600);
+  return v >= 2 && v <= 160 ? Math.round(v) : null;
+}
+
 export async function publishStats(opts: PublishOptions): Promise<void> {
   const { raw, pub, now, network } = opts;
   const log = opts.log ?? (() => {});
@@ -211,9 +221,12 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
     const ttHour = latestTravel(byLoc.get(f.properties.hacLocationId), nowMs);
     const typVph = latestHour ? cellAt(s.vph, latestHour).m : null;
     const vph = row?.vehiclesPerHour ?? null;
+    const counterSpeed = row?.averageSpeedKmh ?? null;
+    const speed = counterSpeed ?? travelSpeed(f.properties.lengthKm, ttHour?.travelTimeS ?? null);
     segNow[f.id] = {
       vph,
-      speed: row?.averageSpeedKmh ?? null,
+      speed,
+      speedFrom: speed === null ? null : counterSpeed !== null ? "counter" : "travelTime",
       heavy: row?.heavyVehicleShare ?? null,
       typVph,
       dev: r3(deviation(vph, typVph)),
@@ -253,6 +266,7 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
   const records = (await getJsonGz<RecordsStore>(raw, "stats/records.json.gz")) ?? { version: 1, segments: {} };
   for (const f of features) {
     const rec = (records.segments[f.id] ??= { busiestHour: null, slowestHour: null });
+    if (rec.slowestHour && rec.slowestHour.h < SPEED_FIX_UTC) rec.slowestHour = null; // rebuilt from the corrected hours below
     for (const r of bySeg.get(f.id)?.values() ?? []) {
       if (r.vehiclesPerHour !== null && (!rec.busiestHour || r.vehiclesPerHour > rec.busiestHour.vph)) rec.busiestHour = { h: r.hourUtc, vph: r.vehiclesPerHour };
       // Slowest only with real traffic, so a quiet night hour is not a "record".
@@ -361,7 +375,8 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
     for (const f of features) {
       const rows = bySeg.get(f.id);
       const v = hoursUtc.map((h) => rows?.get(h)?.vehiclesPerHour ?? null);
-      const sp = hoursUtc.map((h) => rows?.get(h)?.averageSpeedKmh ?? null);
+      const tt = byLoc.get(f.properties.hacLocationId);
+      const sp = hoursUtc.map((h) => rows?.get(h)?.averageSpeedKmh ?? travelSpeed(f.properties.lengthKm, tt?.get(h)?.travelTimeS ?? null));
       if (v.some((x) => x !== null) || sp.some((x) => x !== null)) any = true;
       day.vph[f.id] = v;
       day.speed[f.id] = sp;

@@ -65,7 +65,7 @@ GitHub Actions (`.github/workflows/hourly.yml`) pokreće obradu u 17. minuti sva
 Pravila obrade:
 
 - **Vozila na sat:** HAC šalje klizni satni protok, pa satna vrijednost traka = zadnje očitanje u zadnjih 10 minuta sata. Trakovi istog mjernog presjeka se zbrajaju; ako neki trak iz tablice lokacija ne šalje, protok presjeka je `null`.
-- **Brzina:** prosjek minutnih brzina ponderiran protokom; brzina 0 znači da u minuti nije prošlo vozilo i ne ulazi u prosjek.
+- **Brzina:** prosjek minutnih brzina ponderiran protokom; brzina 0 (nije prošlo vozilo) i 1 (oznaka greške) ne ulaze u prosjek. Ako brojila dionice ne daju brzinu, objavljuje se duljina / HAC-ovo vrijeme putovanja (`speedFrom: "travelTime"`).
 - **Najmanje 9 od 12 očitanja** u satu po traku, inače su vrijednosti `null`.
 - **Događaji** se prate po ID-ju zapisa; završavaju kad HAC da prošlo vrijeme kraja ili kad zapis nestane iz skupa. Dionice događaja: najbliža dionica iste ceste unutar 300 m, po smjeru ako je poznat.
 - **Dionica:** medijan mjernih presjeka dionice (`hourly/segments/{datum}.json.gz`). Karta dionica se objavljuje u `puls-public/network/segments.geojson` kad se promijeni.
