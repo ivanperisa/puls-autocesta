@@ -57,7 +57,6 @@ a {
   padding: 0.5rem 1rem;
   background: var(--bar);
   color: #fff;
-  flex-wrap: wrap;
 }
 .brand {
   color: #fff;
@@ -93,7 +92,26 @@ a {
   display: flex;
   gap: 0.25rem;
   flex: 1;
+  min-width: 0;
   overflow-x: auto;
+  scrollbar-width: none;
+}
+@media (max-width: 520px) {
+  .topbar {
+    gap: 0.5rem;
+    padding: 0.4rem 0.5rem;
+  }
+  .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .topbar nav a {
+    padding: 0.35rem 0.4rem;
+    font-size: 0.9rem;
+  }
 }
 .topbar nav a {
   color: #cfd8df;
@@ -130,7 +148,8 @@ a {
   min-height: 0;
   display: flex;
 }
-.map {
+.map,
+.map.maplibregl-map {
   position: absolute;
   inset: 0;
 }
@@ -463,6 +482,12 @@ a {
 .records dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+}
+.panel .records {
+  grid-template-columns: 1fr;
+}
+.panel .records dd {
+  margin-bottom: 0.35rem;
 }
 .panel-actions {
   display: flex;

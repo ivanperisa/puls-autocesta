@@ -7,6 +7,7 @@
     "hourly": "tsx src/cli.ts hourly",
     "network": "tsx src/cli.ts network",
     "osm": "tsx src/cli.ts osm",
+    "check": "tsx src/cli.ts check",
     "typecheck": "tsc -p ."
   },
   "dependencies": {

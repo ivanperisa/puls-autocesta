@@ -1,0 +1,16 @@
+{
+  "name": "@puls/web-worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm --filter @puls/web build",
+    "dev": "wrangler dev",
+    "deploy": "pnpm --filter @puls/web build && wrangler deploy",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "wrangler": "^4.50.0"
+  }
+}

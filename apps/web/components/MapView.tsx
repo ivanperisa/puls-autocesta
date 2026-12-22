@@ -1,13 +1,13 @@
 "use client";
 import type * as GeoJSON from "geojson";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Popup as MlPopup } from "maplibre-gl";
 import type { MeteoStation, PublicEvent, RestArea } from "@puls/shared";
 import type { Segment } from "../lib/data";
 
 export type SegmentStyle = { color: string; label: string; title: string };
-export type View = { lon: number; lat: number; zoom: number };
+export type View = { lon: number; lat: number; zoom: number; explicit?: boolean };
 
 type Props = {
   segments: Segment[];
@@ -34,6 +34,7 @@ export function MapView(p: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const ready = useRef(false);
+  const [mapReady, setMapReady] = useState(false);
   const latest = useRef(p);
   latest.current = p;
 
@@ -43,6 +44,7 @@ export function MapView(p: Props) {
     let popup: MlPopup | null = null;
     import("maplibre-gl").then((ml) => {
       if (cancelled || !box.current) return;
+      ml.setWorkerUrl(new URL("/maplibre/maplibre-gl-worker.mjs", location.href).href);
       const m = new ml.Map({
         container: box.current,
         style: STYLE_URL,
@@ -66,15 +68,16 @@ export function MapView(p: Props) {
         m.addSource("rest", { type: "geojson", data: empty });
         // Each direction is drawn on its right-hand side of the road (driving on the right).
         const offset = ["interpolate", ["exponential", 1.5], ["zoom"], 6, 1.2, 10, 3, 14, 7] as unknown as number;
-        const width = ["interpolate", ["exponential", 1.5], ["zoom"], 6, 2, 10, 4, 14, 8] as unknown as number;
-        m.addLayer({ id: "segments-casing", type: "line", source: "segments", layout: { "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": ["+", width, 2] as unknown as number, "line-offset": offset } });
+        const ramp = (extra: number) => ["interpolate", ["exponential", 1.5], ["zoom"], 6, 2 + extra, 10, 4 + extra, 14, 8 + extra] as unknown as number;
+        const width = ramp(0);
+        m.addLayer({ id: "segments-casing", type: "line", source: "segments", layout: { "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": ramp(2), "line-offset": offset } });
         m.addLayer({
           id: "segments-selected",
           type: "line",
           source: "segments",
           filter: ["==", ["get", "id"], ""],
           layout: { "line-cap": "round" },
-          paint: { "line-color": "#111", "line-width": ["+", width, 3] as unknown as number, "line-offset": offset, "line-opacity": 0.85 },
+          paint: { "line-color": "#111", "line-width": ramp(4), "line-offset": offset, "line-opacity": 0.85 },
         });
         m.addLayer({ id: "segments", type: "line", source: "segments", layout: { "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": width, "line-offset": offset } });
         m.addLayer({
@@ -102,17 +105,28 @@ export function MapView(p: Props) {
           id: "events",
           type: "circle",
           source: "events",
-          paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 5, 12, 9], "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 },
+          paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3.5, 9, 6, 12, 9], "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 },
         });
         m.addLayer({
           id: "events-icon",
           type: "symbol",
           source: "events",
+          minzoom: 8,
           layout: { "text-field": ["get", "icon"], "text-size": 10, "text-allow-overlap": true, "text-font": ["Noto Sans Bold"] },
           paint: { "text-color": "#fff" },
         });
         ready.current = true;
         sync();
+        if (!latest.current.view.explicit) {
+          const el = m.getContainer();
+          const all = latest.current.segments.flatMap((x) => x.geometry.coordinates);
+          if (all.length) {
+            const xs = all.map((c) => c[0]);
+            const ys = all.map((c) => c[1]);
+            m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: el.clientWidth < 760 ? { top: 200, bottom: 20, left: 20, right: 20 } : { top: 30, bottom: 30, left: 360, right: 60 }, duration: 0 });
+          }
+        }
+        setMapReady(true);
       });
 
       const hover = (layer: string, title: (props: Record<string, unknown>) => string) => {
@@ -140,7 +154,7 @@ export function MapView(p: Props) {
       });
       m.on("moveend", () => {
         const c = m.getCenter();
-        latest.current.onView({ lon: round(c.lng, 4), lat: round(c.lat, 4), zoom: round(m.getZoom(), 2) });
+        latest.current.onView({ lon: round(c.lng, 4), lat: round(c.lat, 4), zoom: round(m.getZoom(), 2), explicit: true });
       });
     });
     return () => {
@@ -192,20 +206,23 @@ export function MapView(p: Props) {
 
   useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.show, p.selectedId, p.eventTitle, p.meteoTitle, p.restTitle]);
 
-  // Fly to a selected segment that is off screen.
+  // Bring a selected segment into the part of the map the panel does not cover.
   useEffect(() => {
     const m = map.current;
     if (!m || !p.selectedId) return;
     const s = p.segments.find((x) => x.id === p.selectedId);
     if (!s) return;
-    const b = m.getBounds();
-    const inView = s.geometry.coordinates.some(([x, y]) => b.contains([x, y]));
-    if (!inView) {
-      const xs = s.geometry.coordinates.map((c) => c[0]);
-      const ys = s.geometry.coordinates.map((c) => c[1]);
-      m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: 80, maxZoom: 11, duration: 600 });
-    }
-  }, [p.selectedId, p.segments]);
+    const el = m.getContainer();
+    const phone = el.clientWidth < 760;
+    const padding = phone ? { top: 40, bottom: el.clientHeight * 0.62 + 20, left: 40, right: 40 } : { top: 60, bottom: 60, left: 360, right: 440 };
+    const mid = s.geometry.coordinates[Math.floor(s.geometry.coordinates.length / 2)]!;
+    const pt = m.project(mid);
+    const visible = m.getZoom() >= 8 && pt.x > padding.left && pt.x < el.clientWidth - padding.right && pt.y > padding.top && pt.y < el.clientHeight - padding.bottom;
+    if (visible) return;
+    const xs = s.geometry.coordinates.map((c) => c[0]);
+    const ys = s.geometry.coordinates.map((c) => c[1]);
+    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding, maxZoom: 11, duration: 600 });
+  }, [p.selectedId, p.segments, mapReady]);
 
   return <div ref={box} className="map" role="application" aria-label="Karta autocesta" />;
 }

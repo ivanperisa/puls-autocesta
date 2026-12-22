@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, type PredefinedLocation } from "@puls/shared";
 import { OVERPASS_QUERY, type OsmWay } from "./geometry";
 import { runHourly } from "./hourly";
+import { lateness } from "./check";
 import { buildNetwork, type Network } from "./network";
 import type { SensorOverrides } from "./segments";
 import { R2Store } from "./s3";
@@ -26,6 +27,7 @@ const usage = `Usage:
   tsx src/cli.ts hourly [--now ISO] [--hours N] [--local DIR]
   tsx src/cli.ts network [--xml DIR] [--local DIR] [--osm FILE] [--out DIR]
   tsx src/cli.ts osm [--local DIR]
+  tsx src/cli.ts check [--now ISO] [--local DIR]
 
 hourly:
   --now     pretend the current time is this (default: now)
@@ -42,7 +44,9 @@ network (map segments):
             in R2, or in DIR/raw with --local)
   --out     output directory (default data/network)
 
-osm: download the motorways from Overpass into reference/osm-motorways.json.gz`;
+osm: download the motorways from Overpass into reference/osm-motorways.json.gz
+
+check: exit 1 when counter data or the published statistics are more than 2 hours old`;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -132,7 +136,7 @@ async function main() {
   const [command] = positionals;
   if (command === "network") return network();
   if (command === "osm") return osmDownload();
-  if (command !== "hourly") {
+  if (command !== "hourly" && command !== "check") {
     console.error(usage);
     process.exit(2);
   }
@@ -147,6 +151,13 @@ async function main() {
   }
   const now = values.now ? new Date(values.now) : new Date();
   if (Number.isNaN(now.getTime())) throw new Error(`Invalid --now: ${values.now}`);
+  if (command === "check") {
+    const problems = await lateness(raw, pub, now);
+    for (const p of problems) console.error(`LATE ${p}`);
+    if (problems.length) process.exit(1);
+    console.log("on time");
+    return;
+  }
   const status = await runHourly({
     raw,
     pub,

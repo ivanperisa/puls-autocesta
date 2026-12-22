@@ -21,7 +21,7 @@ function readUrl() {
   return {
     selected: q.get("s"),
     metric: (METRICS as string[]).includes(q.get("m") ?? "") ? (q.get("m") as Metric) : "vph",
-    view: v && v.length === 3 && v.every((x) => Number.isFinite(x)) ? { lon: v[0]!, lat: v[1]!, zoom: v[2]! } : DEFAULT_VIEW,
+    view: v && v.length === 3 && v.every((x) => Number.isFinite(x)) ? { lon: v[0]!, lat: v[1]!, zoom: v[2]!, explicit: true } : DEFAULT_VIEW,
   };
 }
 
@@ -67,6 +67,7 @@ export function Home() {
   useEffect(() => {
     if (!view) return;
     const u = new URL(location.href);
+    if (!view.explicit) return;
     selected ? u.searchParams.set("s", selected) : u.searchParams.delete("s");
     metric !== "vph" ? u.searchParams.set("m", metric) : u.searchParams.delete("m");
     u.searchParams.set("v", `${view.lon},${view.lat},${view.zoom}`);

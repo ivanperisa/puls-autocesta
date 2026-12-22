@@ -211,8 +211,8 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
                   width,
                   height: 180,
                   marginLeft: 44,
-                  y: { label: t.unitVph, grid: true, zero: true },
-                  x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleTimeString(lang, { ...tz, hour: "2-digit" }) },
+                  y: { label: t.unitVph, grid: true, zero: true, tickFormat: (v: number) => num(v, lang) },
+                  x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleTimeString(lang === "en" ? "en-GB" : "hr-HR", { ...tz, hour: "2-digit" }) },
                   marks: [
                     Plot.areaY(last24, { x: "x", y1: "lo", y2: "hi", fill: "#9aa3ab", fillOpacity: 0.25 }),
                     Plot.lineY(last24, { x: "x", y: "m", stroke: "#6b7680", strokeDasharray: "4,3" }),
@@ -232,8 +232,8 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
                   width,
                   height: 110,
                   marginLeft: 44,
-                  y: { label: t.unitKmh, grid: true, domain: [0, 140] },
-                  x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleTimeString(lang, { ...tz, hour: "2-digit" }) },
+                  y: { label: t.unitKmh, grid: true, domain: [0, 140], tickFormat: (v: number) => num(v, lang) },
+                  x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleTimeString(lang === "en" ? "en-GB" : "hr-HR", { ...tz, hour: "2-digit" }) },
                   marks: [
                     Plot.ruleY([SCALES.speed.stops[2]!], { stroke: "#e67e22", strokeDasharray: "2,3" }),
                     Plot.lineY(last24, { x: "x", y: "speed", stroke: "#1b7f79", strokeWidth: 2 }),
@@ -275,8 +275,8 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
                     width,
                     height: 160,
                     marginLeft: 44,
-                    y: { label: t.unitVph, grid: true, zero: true },
-                    x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleDateString(lang, { weekday: "short", day: "numeric" }) },
+                    y: { label: t.unitVph, grid: true, zero: true, tickFormat: (v: number) => num(v, lang) },
+                    x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleDateString(lang === "en" ? "en-GB" : "hr-HR", { weekday: "short", day: "numeric" }) },
                     marks: [
                       Plot.areaY(forecast, { x: "x", y1: "lo", y2: "hi", fill: "#6fb0cf", fillOpacity: 0.3 }),
                       Plot.lineY(forecast, { x: "x", y: "m", stroke: "#2a5f9e" }),
@@ -314,7 +314,7 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
                 width,
                 height: 130,
                 marginLeft: 50,
-                y: { label: null, grid: true },
+                y: { label: null, grid: true, tickFormat: (v: number) => num(v, lang) },
                 x: { type: "band", label: null, tickFormat: (d: string) => d.slice(8), ticks: daily.filter((_, i) => i % 7 === 0).map((d) => d.date) },
                 marks: [Plot.barY(daily, { x: "date", y: "vehicles", fill: "#3d88b8", title: (d: (typeof daily)[number]) => `${date(d.date, lang, true)}: ${num(d.vehicles, lang)}` })],
               })

@@ -126,8 +126,8 @@ export function Stats() {
                 width,
                 height: 240,
                 marginLeft: 50,
-                y: { label: t.unitVph, grid: true, zero: true },
-                x: { type: "time", label: null },
+                y: { label: t.unitVph, grid: true, zero: true, tickFormat: (v: number) => num(v, lang) },
+                x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleString(lang === "en" ? "en-GB" : "hr-HR", { timeZone: "Europe/Zagreb", day: "numeric", month: "numeric", hour: "2-digit" }) },
                 color: { domain: compare.map(name), range: COMPARE_COLORS.slice(0, compare.length), legend: true },
                 marks: [Plot.lineY(series, { x: "x", y: "vph", stroke: "name", strokeWidth: 2 }), Plot.tip(series, Plot.pointerX({ x: "x", y: "vph", stroke: "name" }))],
               })
@@ -156,7 +156,7 @@ export function Stats() {
                       width,
                       height: 160,
                       marginLeft: 56,
-                      y: { label: null, grid: true, zero: true },
+                      y: { label: null, grid: true, zero: true, tickFormat: (v: number) => num(v, lang) },
                       x: { type: "time", label: null },
                       color: { domain: [t.toSea, t.fromSea], range: ["#1b7f79", "#d8613c"], legend: true },
                       marks: [Plot.lineY(rows, { x: "x", y: "v", stroke: "dir", strokeWidth: 2 }), Plot.dot(rows, { x: "x", y: "v", fill: "dir", r: 2 })],
@@ -202,7 +202,7 @@ function RankTable({ title, note, rows, fmt, name, link }: { title: string; note
   return (
     <div className="rank">
       <h3>{title}</h3>
-      <p className="muted small">{note}</p>
+      {rows.length > 0 && <p className="muted small">{note}</p>}
       {rows.length === 0 ? (
         <p className="muted">{t.insufficient}</p>
       ) : (

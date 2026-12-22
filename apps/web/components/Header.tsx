@@ -40,7 +40,7 @@ export function Header() {
       <header className="topbar">
         <Link href="/" className="brand">
           <span className="pulse" aria-hidden />
-          {t.appName}
+          <span className="brand-name">{t.appName}</span>
         </Link>
         <nav aria-label="Glavni izbornik">
           {links.map(([href, label]) => (
