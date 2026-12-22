@@ -549,11 +549,13 @@ main,
   content: "";
   position: absolute;
   z-index: 1;
-  left: 1px;
+  /* Centre of the two lanes: 1px margin + half of 6 + 2 + 6. */
+  left: 8px;
   top: 50%;
-  width: 14px;
-  height: 14px;
-  margin-top: -7px;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
   background: var(--card);
   border: 2.5px solid var(--ink);
