@@ -4,6 +4,7 @@ import {
   combineSections,
   median,
   parseMeasurementSites,
+  parseParkingSites,
   parsePredefinedLocations,
   parseSituationData,
   parseTrafficData,
@@ -22,6 +23,7 @@ import {
 } from "@puls/shared";
 import { eventMonth, mergeEvents, type Snapshot } from "./events";
 import { locateEvent } from "./locate";
+import { publishStats } from "./publish";
 import type { Network } from "./network";
 import { getJsonGz, getText, putJson, putJsonGz, putJsonlGz, type Store } from "./store";
 
@@ -77,7 +79,9 @@ async function refreshReference<T>(raw: Store, source: string, parse: (xml: stri
   const refKey = `reference/${source}.json.gz`;
   const current = await getJsonGz<Reference<T>>(raw, refKey);
   const newest = await newestSnapshot(raw, source);
-  if (newest && newest.key !== current?.sourceKey) {
+  // Older tables stored unparsed XML strings: parse those again.
+  const stale = !current || newest?.key !== current.sourceKey || typeof current.items[0] === "string";
+  if (newest && stale) {
     const xml = await getText(raw, newest.key);
     if (xml) {
       const ref = { sourceKey: newest.key, items: parse(xml) };
@@ -217,8 +221,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
     await refreshReference<PredefinedLocation>(raw, "locations", parsePredefinedLocations);
   });
   await guard("parking", async () => {
-    // Kept as raw XML for phase 7; a parser follows with the rest-area layer.
-    await refreshReference(raw, "parking", (xml) => [xml]);
+    await refreshReference(raw, "parking", parseParkingSites);
   });
   const sectionOf = new Map(sites.map((s) => [s.id, s.sectionId]));
   // Lanes each cross-section should have, so a silent lane is noticed instead of undercounting.
@@ -391,8 +394,9 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
   if (opts.network) {
     try {
       await publishNetwork(pub, opts.network);
+      await publishStats({ raw, pub, now, network: opts.network, log });
     } catch (err) {
-      log(`network publish failed: ${(err as Error).message}`);
+      log(`publish failed: ${(err as Error).stack ?? err}`);
     }
   }
   return status;

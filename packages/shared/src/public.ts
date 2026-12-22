@@ -1,0 +1,162 @@
+/**
+ * Files in the public bucket (served under /data/ by the web Worker). Shared by the pipeline,
+ * which writes them, and the web app, which reads them. Short keys keep the files small.
+ */
+import type { LatLon } from "./datex/xml";
+
+/** Median and 25th–75th percentile of one weekday + local hour; n = days behind it. */
+export type Cell = { m: number | null; lo: number | null; hi: number | null; n: number };
+
+/** 7 weekdays (0 = Monday) × 24 local hours. */
+export type Grid = Cell[][];
+
+export type SegmentNow = {
+  vph: number | null;
+  speed: number | null;
+  heavy: number | null;
+  /** Typical vehicles per hour for this weekday and hour. */
+  typVph: number | null;
+  /** (vph − typical) / typical. */
+  dev: number | null;
+  travelS: number | null;
+  freeFlowS: number | null;
+  delayS: number | null;
+  /** HAC's own "normally expected" travel time, as a fallback while our free-flow value builds up. */
+  hacExpectedS: number | null;
+};
+
+export type PublicEvent = {
+  id: string;
+  type: "accident" | "roadworks" | "closure" | "weather" | "other";
+  severity: string | null;
+  road: string | null;
+  direction: "aligned" | "opposite" | null;
+  position: LatLon | null;
+  segmentIds: string[];
+  startedAtUtc: string;
+  endedAtUtc: string | null;
+  plannedEndUtc: string | null;
+  description: { hr: string | null; en: string | null };
+  /** Traffic on the event's segments compared with typical, while it lasted (not proof of cause). */
+  impact: { dev: number | null; hours: number } | null;
+};
+
+/** now.json: the latest complete hour for every segment, plus current events. */
+export type NowFile = {
+  version: 1;
+  generatedAtUtc: string;
+  hourUtc: string | null;
+  firstDataUtc: string | null;
+  segments: Record<string, SegmentNow>;
+  events: PublicEvent[];
+};
+
+export type RecentHour = {
+  h: string;
+  vph: number | null;
+  speed: number | null;
+  heavy: number | null;
+  travelS: number | null;
+};
+
+export type DayTotal = { date: string; vehicles: number | null; speed: number | null; heavy: number | null; hours: number };
+
+export type ForecastDay = {
+  date: string;
+  weekday: number;
+  /** Public holidays that day (all countries in the calendar), as "HR: Božić". */
+  holidays: string[];
+  /** Expected vehicles per hour for local hours 0–23 (median and range). */
+  hours: Cell[];
+};
+
+/** segments/{id}.json */
+export type SegmentFile = {
+  version: 1;
+  id: string;
+  generatedAtUtc: string;
+  firstDataUtc: string | null;
+  /** Local dates the typical values come from. */
+  window: { from: string; to: string; days: number };
+  recent: RecentHour[];
+  typical: { vph: Grid; speed: Grid; travelS: Grid; delayS: Grid };
+  freeFlowS: number | null;
+  /** Per weekday, the three local hours with the smallest median delay. */
+  bestDeparture: { weekday: number; hours: { hour: number; delayS: number }[] }[];
+  daily: DayTotal[];
+  records: {
+    busiestHour: { h: string; vph: number } | null;
+    busiestDay: { date: string; vehicles: number } | null;
+    slowestHour: { h: string; speed: number } | null;
+  };
+  forecast: ForecastDay[];
+};
+
+export type RankRow = { id: string; value: number };
+
+/** rankings.json */
+export type RankingsFile = {
+  version: 1;
+  generatedAtUtc: string;
+  firstDataUtc: string | null;
+  /** Last complete local day. */
+  date: string | null;
+  busiest: RankRow[];
+  slowest: RankRow[];
+  heaviest: RankRow[];
+  /** Latest hour, biggest deviation from typical (both directions). */
+  unusual: RankRow[];
+  hourUtc: string | null;
+  records: { busiestHour: { id: string; h: string; vph: number } | null; busiestDay: { id: string; date: string; vehicles: number } | null };
+};
+
+/** network/day/{date}.json: every segment by local hour, for the time slider. */
+export type DayFile = {
+  version: 1;
+  date: string;
+  hoursUtc: string[];
+  vph: Record<string, (number | null)[]>;
+  speed: Record<string, (number | null)[]>;
+};
+
+/** season.json: share of traffic heading to the coast, per day, on the coastal motorways. */
+export type SeasonFile = {
+  version: 1;
+  generatedAtUtc: string;
+  roads: { road: string; toSea: "increasing" | "decreasing"; days: { date: string; toSea: number | null; fromSea: number | null }[] }[];
+};
+
+export type MeteoStation = {
+  id: string;
+  name: string | null;
+  position: LatLon;
+  hourUtc: string;
+  windSpeedKmh: number | null;
+  windGustKmh: number | null;
+  airTemperatureC: number | null;
+  roadSurfaceTemperatureC: number | null;
+  visibilityM: number | null;
+  nearestSegmentId: string | null;
+};
+
+/** meteo.json */
+export type MeteoFile = { version: 1; generatedAtUtc: string; stations: MeteoStation[] };
+
+export type RestArea = {
+  id: string;
+  name: string | null;
+  position: LatLon;
+  road: string | null;
+  spaces: number | null;
+  facilities: string[];
+};
+
+/** rest-areas.json */
+export type RestAreasFile = { version: 1; generatedAtUtc: string; areas: RestArea[] };
+
+/** forecast-accuracy.json: how far yesterday's forecasts were from what happened. */
+export type ForecastAccuracyFile = {
+  version: 1;
+  generatedAtUtc: string;
+  days: { date: string; mape: number | null; n: number }[];
+};

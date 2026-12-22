@@ -91,7 +91,7 @@ export async function getJson<T>(store: Store, key: string): Promise<T | null> {
 }
 
 export async function putJson(store: Store, key: string, value: unknown): Promise<void> {
-  await store.put(key, new TextEncoder().encode(JSON.stringify(value, null, 1)), "application/json");
+  await store.put(key, new TextEncoder().encode(JSON.stringify(value)), "application/json");
 }
 
 export async function putJsonlGz(store: Store, key: string, rows: readonly unknown[]): Promise<void> {
