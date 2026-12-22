@@ -2,7 +2,7 @@ name: check
 # Fails (and GitHub emails the repository owner) when collection or hourly processing falls behind.
 on:
   schedule:
-    - cron: "47 * * * *"
+    - cron: "52 */3 * * *"
   workflow_dispatch:
 permissions:
   contents: read

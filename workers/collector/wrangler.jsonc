@@ -18,4 +18,5 @@
     "BASE_URL": "https://b2b.promet-info.hr/dc/"
   }
   // Secrets (wrangler secret put): PROMET_USERNAME, PROMET_PASSWORD
+  // Optional: GITHUB_DISPATCH_TOKEN (fine-grained, this repo, Actions: read and write) starts hourly.yml at :20
 }
