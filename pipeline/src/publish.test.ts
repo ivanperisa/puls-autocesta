@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { localParts, type ForecastAccuracyFile, type MeteoFile, type NowFile, type RankingsFile, type RestAreasFile, type RoadEvent, type SegmentFile } from "@puls/shared";
+import { localParts, type ForecastAccuracyFile, type MeteoFile, type NowFile, type RankingsFile, type RestAreasFile, type RevenueFile, type RoadEvent, type SegmentFile } from "@puls/shared";
 import type { Network } from "./network";
 import { publishStats } from "./publish";
-import { getJson, MemoryStore, putJsonGz } from "./store";
+import { getJson, MemoryStore, putJson, putJsonGz } from "./store";
 
 const feature = (id: string, loc: string, direction: "increasing" | "decreasing", lat: number) => ({
   type: "Feature" as const,
@@ -158,5 +158,22 @@ describe("publishStats", () => {
     expect(meteo.stations).toEqual([expect.objectContaining({ id: "WEATHER:A1:1", windGustKmh: 70, nearestSegmentId: "a1-x-y" })]);
     const rest = (await getJson<RestAreasFile>(pub, "rest-areas.json"))!;
     expect(rest.areas).toEqual([{ id: "PARKING:A1:1", name: "Odmorište", position: { lat: 45.1, lon: 15.2 }, road: "A1", spaces: 20, facilities: ["toilet"], updatedAtUtc: null, nearestSegmentId: expect.toSatisfy((v: unknown) => v === null || typeof v === "string") }]);
+  });
+
+  it("publishes toll revenue and keeps the prices of past days", async () => {
+    const list = (eur: number) => ({ version: 1, checkedAtUtc: "", changedAtUtc: "", stations: ["X", "Y"], rows: [[0, 1, [eur, eur, eur, eur, eur], 8], [1, 0, [eur, eur, eur, eur, eur], 8]] });
+    const named = { ...network, features: network.features.map((f, i) => (i ? { ...f, properties: { ...f.properties, fromJunction: "Y", toJunction: "X" } } : f)) };
+    await putJson(pub, "tolls.json", list(1.25));
+    await publishStats({ raw, pub, now: NOW, network: named });
+    const a = (await getJson<RevenueFile>(pub, "revenue.json"))!;
+    const day = (24 * 1000 + 10 * 276) * 2 - 24 * 500;
+    expect(a.date).toBe("2026-03-09");
+    expect(a.days.at(-1)).toMatchObject({ eur: day, heavyEur: Math.round(day * 0.2), filledEur: 0, km: 16 });
+    expect(a.today).toMatchObject({ date: "2026-03-10", throughUtc: "2026-03-10T12:00:00.000Z" });
+    await putJson(pub, "tolls.json", list(2.5));
+    await publishStats({ raw, pub, now: NOW, network: named });
+    const b = (await getJson<RevenueFile>(pub, "revenue.json"))!;
+    expect(b.days.at(-1)!.eur).toBe(2 * day);
+    expect(b.days.find((d) => d.date === "2026-03-01")!.eur).toBe(day);
   });
 });

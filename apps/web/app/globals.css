@@ -1004,6 +1004,72 @@ main,
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.revenue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 2rem 2.5rem;
+  margin-top: 1.5rem;
+}
+.revenue-grid h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.revenue-by {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.revenue-by button {
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.revenue-by [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.bars {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1rem;
+}
+.bars li {
+  padding: 0.5rem 0;
+}
+.bar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.bar-head a {
+  color: inherit;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+.bar-head .num {
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  height: 6px;
+  margin-top: 0.35rem;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.bar > .faint {
+  opacity: 0.5;
+}
 .compare-pick {
   display: flex;
   flex-wrap: wrap;
@@ -1435,4 +1501,14 @@ a.btn {
   ::before {
     transition-duration: 0s !important;
   }
+}
+.revenue .figures {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: end;
+}
+.revenue .figure:first-child {
+  grid-column: 1 / -1;
+}
+.revenue .figure:first-child .figure-value {
+  font-size: 3rem;
 }

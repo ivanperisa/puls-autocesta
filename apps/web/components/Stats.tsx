@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { ForecastAccuracyFile, RankingsFile, SeasonFile, SegmentFile } from "@puls/shared";
+import type { ForecastAccuracyFile, RankingsFile, RevenueFile, SeasonFile, SegmentFile } from "@puls/shared";
 import { load, type Segment } from "../lib/data";
 import { date, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { Plot, PlotFigure } from "./Charts";
 import { buildRoads } from "../lib/roads";
 import { segmentName, titleCase } from "./Panel";
+import { Revenue } from "./Revenue";
 
 const COMPARE_COLORS = ["#2a5f9e", "#d8613c", "#1b7f79"];
 
@@ -15,6 +16,7 @@ export function Stats() {
   const { t, lang } = useLang();
   const [network, setNetwork] = useState<Segment[]>([]);
   const [rank, setRank] = useState<RankingsFile | null | undefined>(undefined);
+  const [revenue, setRevenue] = useState<RevenueFile | null>(null);
   const [season, setSeason] = useState<SeasonFile | null>(null);
   const [acc, setAcc] = useState<ForecastAccuracyFile | null>(null);
   const [compare, setCompare] = useState<string[]>([]);
@@ -23,6 +25,7 @@ export function Stats() {
   useEffect(() => {
     load.network().then((n) => setNetwork(n?.features.filter((f) => !f.properties.composite) ?? []));
     load.rankings().then(setRank);
+    load.revenue().then(setRevenue);
     load.season().then(setSeason);
     load.accuracy().then(setAcc);
     const c = new URLSearchParams(location.search).get("c");
@@ -50,6 +53,8 @@ export function Stats() {
     <main className="page">
       <h1>{t.navStats}</h1>
       {rank?.firstDataUtc && <p className="muted">{t.since(date(rank.firstDataUtc.slice(0, 10), lang))}</p>}
+
+      {revenue && network.length > 0 && <Revenue file={revenue} network={network} />}
 
       <section>
         <h2>{t.rankings}</h2>

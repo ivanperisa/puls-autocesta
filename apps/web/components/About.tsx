@@ -48,6 +48,11 @@ export function About() {
               <strong>Forecast:</strong> the usual value for each hour of the next 7 days; holidays use Sunday. Its error is measured every day and shown under Statistics.
             </li>
             <li>
+              <strong>Toll revenue:</strong> vehicles counted on a stretch times its part of the HAC price list, without 25 % VAT. Counters only separate long vehicles, so those are priced as the mean
+              of classes III and IV and all others as class I. Discounts are not known and not deducted. A stretch without a full day of counts takes its traffic from its neighbours; longer
+              gaps are left out and named.
+            </li>
+            <li>
               <strong>Event impact</strong> describes how traffic differed while an event lasted; it does not prove the event caused it.
             </li>
           </ul>
@@ -91,6 +96,11 @@ export function About() {
             </li>
             <li>
               <strong>Prognoza:</strong> uobičajena vrijednost za svaki sat idućih 7 dana; praznik se računa kao nedjelja. Pogreška se mjeri svaki dan i prikazuje u Statistici.
+            </li>
+            <li>
+              <strong>Zarada od cestarine:</strong> broj vozila na dionici puta njezin dio cijene iz HAC-ova cjenika, bez 25 % PDV-a. Brojila razlikuju samo duga vozila, pa se ona računaju po
+              prosjeku skupina III i IV, a sva ostala po skupini I. Popusti nisu poznati i nisu oduzeti. Dionica bez cijelog dana podataka uzima promet susjednih; dulje praznine
+              ne ulaze u iznos i navedene su.
             </li>
             <li>
               <strong>Učinak događaja</strong> opisuje koliko je promet odstupao dok je događaj trajao, ali ne dokazuje uzrok.

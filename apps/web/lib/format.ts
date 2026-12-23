@@ -28,6 +28,9 @@ export function duration(seconds: number, lang: Lang): string {
 
 export const eur = (v: number, lang: Lang) => v.toLocaleString(loc(lang), { style: "currency", currency: "EUR" });
 
+/** Estimated sums: three digits are as exact as they get. */
+export const euros = (v: number, lang: Lang) => v.toLocaleString(loc(lang), { style: "currency", currency: "EUR", maximumFractionDigits: 0, maximumSignificantDigits: 3 });
+
 export function time(iso: string | null | undefined, lang: Lang, withDate = false): string {
   if (!iso) return "–";
   return new Date(iso).toLocaleString(loc(lang), {

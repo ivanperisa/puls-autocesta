@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { RULES, isCroatianHoliday, localParts, median, type MeteoStation, type PublicEvent, type RestArea, type SegmentFile, type SegmentNow } from "@puls/shared";
+import { RULES, isCroatianHoliday, localParts, median, type MeteoStation, type PublicEvent, type RestArea, type RevenueFile, type SegmentFile, type SegmentNow } from "@puls/shared";
 import { load, type Segment } from "../lib/data";
-import { arrow, date, minutes, num, pct, time } from "../lib/format";
+import { arrow, date, euros, minutes, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import type { LiveValue } from "../lib/live";
 import { colorFor } from "../lib/scale";
@@ -53,7 +53,12 @@ export function titleCase(s: string): string {
 export function Panel({ segment, now, live, hourUtc, events, weather, signs, restAreas, opposite, onSelect, onClose, onCompare }: Props) {
   const { t, lang } = useLang();
   const [file, setFile] = useState<SegmentFile | null | undefined>(undefined);
+  const [revenue, setRevenue] = useState<RevenueFile | null>(null);
   const p = segment.properties;
+  const earned = revenue?.segments.find((s) => s.id === segment.id);
+  useEffect(() => {
+    load.revenue().then(setRevenue);
+  }, []);
   useEffect(() => {
     setFile(undefined);
     load.segment(segment.id).then(setFile);
@@ -104,6 +109,7 @@ export function Panel({ segment, now, live, hourUtc, events, weather, signs, res
         {now?.delayS != null && <Fact label={t.delay} value={minutes(now.delayS, lang)} note={`${t.freeFlow} ${minutes(now.freeFlowS, lang)}`} />}
         {now?.dev != null && <Fact label={t.m_dev} value={pct(now.dev, lang, true)} note={`${t.typical} ${num(now.typVph, lang)} ${t.unitVph}`} />}
         {now?.heavy != null && <Fact label={t.heavy} value={pct(now.heavy, lang)} />}
+        {earned && revenue?.date && <Fact label={t.revenue} value={`${earned.filled ? "≈ " : ""}${euros(earned.eur, lang)}`} note={t.revenueFact(date(revenue.date, lang))} />}
         <Fact label={t.length} value={`${num(p.lengthKm, lang, 1)} km`} note={p.sensorIds.length ? t.sensors(p.sensorIds.length, p.sections.length) : t.noSensors} />
       </dl>
       <p className="muted small">

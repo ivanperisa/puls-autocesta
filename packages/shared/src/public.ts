@@ -219,3 +219,29 @@ export type TollHistoryFile = {
   sinceUtc: string;
   changes: { atUtc: string; rows: { from: string; to: string; before: TollPrices | null; after: TollPrices | null }[] }[];
 };
+
+/** revenue.json: list-price value of the traffic on HAC motorways, in EUR without VAT. An estimate, not HAC's accounts. */
+export type RevenueDay = {
+  date: string;
+  eur: number;
+  /** Part of eur from long vehicles. */
+  heavyEur: number;
+  /** Part of eur on stretches without their own counts, taken from the neighbouring ones. */
+  filledEur: number;
+  /** Tolled km (both directions) included in eur. */
+  km: number;
+};
+export type RevenueSegment = { id: string; eur: number; vehicles: number | null; filled: boolean };
+export type RevenueFile = {
+  version: 1;
+  generatedAtUtc: string;
+  /** All tolled km, both directions. */
+  tollKm: number;
+  /** Last complete local day with values; segments and roads are for that day. */
+  date: string | null;
+  segments: RevenueSegment[];
+  roads: { road: string; eur: number; km: number; tollKm: number }[];
+  days: RevenueDay[];
+  /** Today up to the last processed hour; missing stretches are not filled in. */
+  today: { date: string; eur: number; throughUtc: string } | null;
+};

@@ -33,11 +33,13 @@ import {
   type SeasonFile,
   type SegmentFile,
   type SegmentNow,
+  type TollFile,
 } from "@puls/shared";
 import { pointToLineM } from "./geometry";
 import type { TravelTimeHour, WeatherHour } from "./hourly";
 import type { Network, SegmentFeature } from "./network";
-import { getJsonGz, putJson, putJsonGz, type Store } from "./store";
+import { MIN_HOURS, revenueFile, segmentRevenue, segmentTolls, type RevenueStore } from "./revenue";
+import { getJson, getJsonGz, putJson, putJsonGz, type Store } from "./store";
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -406,6 +408,7 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
   }
   await putJson(pub, "season.json", season);
 
+  await publishRevenue(raw, pub, now, features, bySeg, touched, today);
   await publishMeteo(raw, pub, now, features);
   await publishRestAreas(raw, pub, now, features);
   await publishSigns(raw, pub, now, features);
@@ -529,6 +532,47 @@ async function publishAccuracy(
   file.generatedAtUtc = now.toISOString();
   await putJsonGz(raw, "stats/forecast-accuracy.json.gz", file);
   await putJson(pub, "forecast-accuracy.json", file);
+}
+
+/** Recent days can still get late hours; older ones keep the prices they were computed with. */
+const REVENUE_REDO_DAYS = 3;
+
+async function publishRevenue(raw: Store, pub: Store, now: Date, features: SegmentFeature[], bySeg: Map<string, Map<string, SegRow>>, days: Set<string>, today: string): Promise<void> {
+  const prices = await getJson<TollFile>(pub, "tolls.json");
+  if (!prices) return;
+  const tolls = segmentTolls(features, prices);
+  const store = (await getJsonGz<RevenueStore>(raw, "stats/revenue.json.gz")) ?? { version: 1, days: {} };
+  const hoursOf = (id: string, date: string) =>
+    utcHoursOfLocalDate(date)
+      .map((h) => bySeg.get(id)?.get(h))
+      .filter((r): r is SegRow => !!r && r.vehiclesPerHour !== null);
+  const usualHeavy = (date: string) => quantile(features.flatMap((f) => hoursOf(f.id, date).flatMap((r) => r.heavyVehicleShare ?? [])), 0.5) ?? 0;
+
+  for (const date of days) {
+    if (store.days[date] && date < addDays(today, -REVENUE_REDO_DAYS)) continue;
+    const heavy = usualHeavy(date);
+    const expected = utcHoursOfLocalDate(date).length;
+    const day: RevenueStore["days"][string] = {};
+    for (const [id, toll] of tolls) {
+      const hours = hoursOf(id, date);
+      if (hours.length < MIN_HOURS) continue;
+      const [eur, heavyEur, vehicles] = segmentRevenue(hours, toll, heavy).map((v) => (v * expected) / hours.length) as [number, number, number];
+      day[id] = [Math.round(eur * 100) / 100, Math.round(heavyEur * 100) / 100, Math.round(vehicles)];
+    }
+    if (Object.keys(day).length) store.days[date] = day;
+  }
+  await putJsonGz(raw, "stats/revenue.json.gz", store);
+
+  const heavy = usualHeavy(today);
+  let eur = 0;
+  let through = "";
+  for (const [id, toll] of tolls) {
+    const hours = hoursOf(id, today);
+    eur += segmentRevenue(hours, toll, heavy)[0];
+    for (const h of hours) if (h.hourUtc > through) through = h.hourUtc;
+  }
+  const soFar = through ? { date: today, eur: Math.round(eur), throughUtc: new Date(Date.parse(through) + HOUR_MS).toISOString() } : null;
+  await putJson(pub, "revenue.json", revenueFile({ now, store, features, tolls, today: soFar }));
 }
 
 async function publishMeteo(raw: Store, pub: Store, now: Date, features: SegmentFeature[]): Promise<void> {
