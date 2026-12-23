@@ -1,4 +1,4 @@
-import { parseTravelTimeData, type SegmentNow, type TollFile } from "@puls/shared";
+import { isFreeRoad, parseTravelTimeData, type SegmentNow, type TollFile } from "@puls/shared";
 import { getText, type Segment } from "./data";
 import { distanceKm } from "./conditions";
 import { plain } from "./roads";
@@ -162,7 +162,8 @@ const STATIONS: Record<string, string> = {
 export type Toll = { from: string; to: string; eur: number };
 
 /** Tolls along the way for one class: each closed system from its first to its last station, plus the single plazas. */
-export function routeTolls(legs: Segment[], file: TollFile, classIndex: number): Toll[] {
+export function routeTolls(all: Segment[], file: TollFile, classIndex: number): Toll[] {
+  const legs = all.filter((l) => !isFreeRoad(l.properties.road));
   const key = (s: string) => plain(s).replace(/[^a-z0-9]/g, "");
   const index = new Map(file.stations.map((s, i) => [key(s), i]));
   const price = new Map(file.rows.map(([f, x, prices]) => [`${f}|${x}`, prices[classIndex]!]));

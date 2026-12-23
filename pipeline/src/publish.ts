@@ -540,7 +540,7 @@ const REVENUE_REDO_DAYS = 3;
 async function publishRevenue(raw: Store, pub: Store, now: Date, features: SegmentFeature[], bySeg: Map<string, Map<string, SegRow>>, days: Set<string>, today: string): Promise<void> {
   const prices = await getJson<TollFile>(pub, "tolls.json");
   if (!prices) return;
-  const tolls = segmentTolls(features, prices);
+  const tolls = segmentTolls(features, prices, now);
   const store = (await getJsonGz<RevenueStore>(raw, "stats/revenue.json.gz")) ?? { version: 1, days: {} };
   const hoursOf = (id: string, date: string) =>
     utcHoursOfLocalDate(date)

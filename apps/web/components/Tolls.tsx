@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { TOLL_CLASSES, type TollClass, type TollFile, type TollHistoryFile } from "@puls/shared";
+import { FREE_ROAD, TOLL_CLASSES, isFreeRoad, type TollClass, type TollFile, type TollHistoryFile } from "@puls/shared";
 import { getData, load, type Segment } from "../lib/data";
 import { date, eur } from "../lib/format";
 import { useLang, type Lang } from "../lib/i18n";
@@ -64,6 +64,7 @@ export function Tolls() {
   const a = placeNamed(places, placeOfStation(from));
   const b = placeNamed(places, placeOfStation(to));
   const onMap = a && b && findRoute(network, a, b);
+  const free = isFreeRoad(FREE_ROAD.road) && [from, to].every((s) => FREE_ROAD.stations.includes(s));
   const total = hit?.prices[ci] ?? 0;
   const stops = hit ? [{ name: from, eur: 0 }, ...exitsOnWay.map((x) => ({ name: x.name, eur: x.fare.prices[ci]! })), { name: to, eur: total }] : [];
 
@@ -105,6 +106,7 @@ export function Tolls() {
         ) : (
           <p className="toll-sub">{t.tollNoDirect}</p>
         )}
+        {free && <p className="toll-sub">{t.tollFree(date(FREE_ROAD.until, lang))}</p>}
       </div>
 
       <fieldset className="vehicles">

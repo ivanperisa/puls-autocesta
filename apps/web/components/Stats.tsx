@@ -8,6 +8,7 @@ import { useLang } from "../lib/i18n";
 import { Plot, PlotFigure } from "./Charts";
 import { buildRoads } from "../lib/roads";
 import { segmentName, titleCase } from "./Panel";
+import { RevenueYears } from "./RevenueYears";
 import { Revenue } from "./Revenue";
 
 const COMPARE_COLORS = ["#2a5f9e", "#d8613c", "#1b7f79"];
@@ -55,6 +56,7 @@ export function Stats() {
       {rank?.firstDataUtc && <p className="muted">{t.since(date(rank.firstDataUtc.slice(0, 10), lang))}</p>}
 
       {revenue && network.length > 0 && <Revenue file={revenue} network={network} />}
+      <RevenueYears />
 
       <section>
         <h2>{t.rankings}</h2>

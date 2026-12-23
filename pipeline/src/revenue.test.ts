@@ -35,6 +35,11 @@ describe("segmentTolls", () => {
     expect(t.get("Q-FORK")!.light).toBeCloseTo(1.5);
     expect(t.get("FORK-S")!.light).toBeCloseTo(0.5);
   });
+  it("counts the A11 only once its toll is back", () => {
+    const a11 = [seg("P", "Q", 0, 10, "A11")];
+    expect(segmentTolls(a11, tolls, new Date("2027-06-30T12:00:00Z")).size).toBe(0);
+    expect(segmentTolls(a11, tolls, new Date("2027-07-01T12:00:00Z")).size).toBe(1);
+  });
   it("leaves out free stretches and puts barrier prices on their stretch", () => {
     expect(t.has("Z-P")).toBe(false);
     expect(t.get("SLOVENIJA-RUPA")!.light).toBe(1);

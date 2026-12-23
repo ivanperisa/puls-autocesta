@@ -220,6 +220,10 @@ export type TollHistoryFile = {
   changes: { atUtc: string; rows: { from: string; to: string; before: TollPrices | null; after: TollPrices | null }[] }[];
 };
 
+/** The A11 has been free since the 2020 earthquake, though the price list still has it. The government extends this twice a year. */
+export const FREE_ROAD = { road: "A11", stations: ["Mraclin", "Buševec", "Lekenik"] as readonly string[], until: "2027-06-30" };
+export const isFreeRoad = (road: string, now: Date = new Date()) => road === FREE_ROAD.road && now.toISOString().slice(0, 10) <= FREE_ROAD.until;
+
 /** revenue.json: list-price value of the traffic on HAC motorways, in EUR without VAT. An estimate, not HAC's accounts. */
 export type RevenueDay = {
   date: string;

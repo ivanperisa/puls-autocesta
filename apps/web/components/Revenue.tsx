@@ -145,7 +145,7 @@ export function Revenue({ file, network }: { file: RevenueFile; network: Segment
   );
 }
 
-function Bar({ share, faint = false }: { share: number; faint?: boolean }) {
+export function Bar({ share, faint = false }: { share: number; faint?: boolean }) {
   return (
     <div className="bar" aria-hidden>
       <span className={faint ? "faint" : undefined} style={{ width: `${Math.max(1, share * 100)}%` }} />

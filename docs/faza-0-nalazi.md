@@ -104,3 +104,11 @@ Vjetar je po svemu sudeći u m/s, iako DATEX propisuje km/h: vrijednosti su u ko
 - Prikaz: zatvoren trak samo ako je postavljen u zadnja 3 dana, ostali simboli do 60 dana. Zabrane za kamione su samo u popisu, ne na karti.
 - 1133 znaka javlja da ne radi.
 - Poslužitelj vraća 403 i za nepostojeće ime skupa, pa 403 ne znači da skup postoji.
+
+## Zarada od cestarine
+
+- Službeni iznosi (bez PDV-a) prepisani su iz HAC-ovih izvještaja u `apps/web/lib/official.ts`. Svake godine dodati novu godinu s
+  [hac.hr](https://www.hac.hr/hr/cestarina/izvjestaj-o-naplacenim-cestarinama).
+- Naša dnevna procjena (`pipeline/src/revenue.ts`): vozila × cijena dionice iz cjenika, bez PDV-a i bez ENC popusta.
+- A11 je bez naplate od 29. 12. 2020.; trenutno do 30. 6. 2027. (`FREE_ROAD` u `packages/shared/src/public.ts`). Kad Vlada produlji mjeru, promijeniti datum.
+- HAC objavljuje i mjesečni promet po autocestama s udjelom teških vozila (PDF, od 2015.).

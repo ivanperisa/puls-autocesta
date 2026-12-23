@@ -1,4 +1,4 @@
-import type { RevenueDay, RevenueFile, TollFile } from "@puls/shared";
+import { isFreeRoad, type RevenueDay, type RevenueFile, type TollFile } from "@puls/shared";
 import type { SegmentFeature } from "./network";
 
 /** Prices include 25 % VAT, which is not HAC's income. */
@@ -36,7 +36,7 @@ const key = (s: string) =>
  * Share of the toll that belongs to each stretch. HAC's prices add up along the road, so a stretch is worth
  * what a trip gets dearer by including it. Stretches without a toll are left out.
  */
-export function segmentTolls(features: readonly SegmentFeature[], tolls: TollFile): Map<string, SegmentToll> {
+export function segmentTolls(features: readonly SegmentFeature[], tolls: TollFile, now: Date = new Date()): Map<string, SegmentToll> {
   const stationIndex = new Map(tolls.stations.map((s, i) => [key(s), i]));
   const station = (junction: string) => stationIndex.get(key(STATIONS[junction] ?? junction));
   const price = new Map<number, Map<number, SegmentToll>>();
@@ -95,6 +95,7 @@ export function segmentTolls(features: readonly SegmentFeature[], tolls: TollFil
   const result = new Map<string, SegmentToll>();
   for (const f of list) {
     const { fromJunction: from, toJunction: to, lengthKm } = f.properties;
+    if (isFreeRoad(f.properties.road, now)) continue;
     const barrier = BARRIERS[`${from}|${to}`] ?? BARRIERS[`${to}|${from}`];
     if (barrier) {
       const i = stationIndex.get(key(barrier));
