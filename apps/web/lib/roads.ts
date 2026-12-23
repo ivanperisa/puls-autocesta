@@ -37,7 +37,7 @@ export function opposite(roads: Road[], s: Segment): Segment | null {
   return null;
 }
 
-const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
+export const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
 
 /** Stretches matching every word of the query; junctions that start with it come first. Works without diacritics. */
 export function searchStretches(roads: Road[], query: string): { road: string; stretch: Stretch }[] {

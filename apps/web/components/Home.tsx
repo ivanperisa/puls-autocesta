@@ -7,13 +7,15 @@ import { date, minutes, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { loadLive, type Live } from "../lib/live";
 import { icy, loadSigns, loadWeather, weatherFor, type Signs, type SignSpot, type Weather } from "../lib/conditions";
-import { buildRoads, opposite, searchStretches, type Stretch } from "../lib/roads";
+import { buildRoads, opposite } from "../lib/roads";
+import { buildPlaces, findRoute, loadTravel, placeNamed, type Place, type Travel } from "../lib/route";
 import { colorFor, METRICS, NO_DATA, SCALES, valueOf, type Metric } from "../lib/scale";
 import { useSheet } from "../lib/useSheet";
-import { LangButton } from "./Header";
 import { Icon } from "./Icons";
 import { MapView, type SegmentStyle, type View } from "./MapView";
 import { facilityList, Panel, segmentName, stationName, titleCase } from "./Panel";
+import { RoutePanel } from "./RoutePanel";
+import { RoutePlanner } from "./RoutePlanner";
 import { RoadPicker, RoadStrip } from "./RoadPicker";
 
 const DEFAULT_VIEW: View = { lon: 16.0, lat: 44.6, zoom: 6.4 };
@@ -46,22 +48,25 @@ export function Home() {
   const [road, setRoad] = useState<string | null>(null);
   const [signs, setSigns] = useState<Signs | null>(null);
   const [weather, setWeather] = useState<Weather[]>([]);
+  const [from, setFrom] = useState<Place | null>(null);
+  const [to, setTo] = useState<Place | null>(null);
+  const [travel, setTravel] = useState<Map<string, Travel>>(new Map());
+  const trip = from !== null && to !== null;
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [show, setShow] = useState({ events: true, signs: true, chargers: false, meteo: false, rest: false, labels: true });
   const [types, setTypes] = useState<Set<string>>(new Set(["accident", "closure", "roadworks"]));
   const [slider, setSlider] = useState<Slider>(null);
   const [day, setDay] = useState<DayFile | null>(null);
-  const [query, setQuery] = useState("");
   const [allEvents, setAllEvents] = useState(false);
   const side = useRef<HTMLElement>(null);
-  const sheet = useSheet(side, selected);
+  const sheet = useSheet(side, `${selected}|${trip}`);
   const select = useCallback(
     (id: string | null) => {
       setSelected(id);
-      sheet.setSnap(id || road ? "half" : "peek");
+      sheet.setSnap(id || road || trip ? "half" : "peek");
     },
-    [sheet.setSnap, road],
+    [sheet.setSnap, road, trip],
   );
 
   useEffect(() => {
@@ -82,6 +87,7 @@ export function Home() {
       load.now(true).then(setNow);
       loadLive(network).then(setLive);
       loadSigns().then(setSigns);
+      loadTravel(network).then(setTravel);
       load.meteo().then((m) => loadWeather(m?.stations ?? [])).then(setWeather);
     };
     tick();
@@ -96,10 +102,12 @@ export function Home() {
     if (!view.explicit) return;
     selected ? u.searchParams.set("s", selected) : u.searchParams.delete("s");
     road ? u.searchParams.set("r", road) : u.searchParams.delete("r");
+    trip ? u.searchParams.set("od", from.name) : u.searchParams.delete("od");
+    trip ? u.searchParams.set("do", to.name) : u.searchParams.delete("do");
     metric !== "speed" ? u.searchParams.set("m", metric) : u.searchParams.delete("m");
     u.searchParams.set("v", `${view.lon},${view.lat},${view.zoom}`);
     history.replaceState(null, "", u);
-  }, [selected, road, metric, view]);
+  }, [selected, road, trip, from, to, metric, view]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -203,10 +211,41 @@ export function Home() {
   );
 
   const roads = useMemo(() => buildRoads(network ?? []), [network]);
+  const places = useMemo(() => buildPlaces(network ?? [], titleCase), [network]);
+  const legs = useMemo(() => (network && from && to ? findRoute(network, from, to) : null), [network, from, to]);
+  const onRoute = useMemo(() => (legs ? new Set(legs.map((s) => s.id)) : null), [legs]);
+  const chooseTrip = useCallback(
+    (a: Place | null, b: Place | null) => {
+      setFrom(a);
+      setTo(b);
+      setSelected(null);
+      if (a && b) {
+        setRoad(null);
+        setSlider(null);
+        sheet.setSnap("half");
+      } else if (!a && !b) sheet.setSnap("peek");
+    },
+    [sheet.setSnap],
+  );
+  // A shared link names both ends of the trip.
+  const tripRead = useRef(false);
+  useEffect(() => {
+    if (tripRead.current || places.length === 0) return;
+    tripRead.current = true;
+    const q = new URLSearchParams(location.search);
+    const a = placeNamed(places, q.get("od"));
+    const b = placeNamed(places, q.get("do"));
+    if (!a || !b) return;
+    setFrom(a);
+    setTo(b);
+    setRoad(null);
+    sheet.setSnap("half");
+  }, [places, sheet.setSnap]);
   const roadShown = roads.find((r) => r.road === road) ?? null;
   const other = selectedSeg ? opposite(roads, selectedSeg) : null;
   const selectedWeather = useMemo(() => (selectedSeg ? weatherFor(weather, selectedSeg, other) : null), [weather, selectedSeg, other]);
   const chargers = useMemo(() => (rest?.areas ?? []).filter((a) => a.facilities.includes("electricChargingStation")), [rest]);
+  const spots = useMemo(() => (onRoute ? (signs?.spots ?? NO_SPOTS).filter((s) => onRoute.has(s.segmentId)) : (signs?.spots ?? NO_SPOTS)), [signs, onRoute]);
   const signTitle = useCallback(
     (s: SignSpot) => {
       const seg = network?.find((x) => x.id === s.segmentId);
@@ -244,26 +283,25 @@ export function Home() {
     };
   }, [weather]);
 
-  const matches = useMemo(() => searchStretches(roads, query).slice(0, 8), [roads, query]);
-
   const today = localParts(new Date()).date;
 
   if (network === null) return <main className="center-msg">{t.loadFailed}</main>;
 
   return (
-    <main className={`home ${selectedSeg ? "has-panel" : ""}`}>
+    <main className={`home ${trip ? "on-trip" : ""}`}>
       {view && network && (
         <MapView
           segments={network}
           styles={styles}
           selectedId={selected}
           onSelect={select}
-          events={events}
+          events={onRoute ? events.filter((e) => e.segmentIds.some((id) => onRoute.has(id))) : events}
           eventTitle={eventTitle}
           road={road}
-          signs={signs?.spots ?? NO_SPOTS}
+          route={onRoute}
+          signs={spots}
           signTitle={signTitle}
-          chargers={chargers}
+          chargers={onRoute ? chargers.filter((c) => c.nearestSegmentId && onRoute.has(c.nearestSegmentId)) : chargers}
           meteo={weather}
           meteoTitle={meteoTitle}
           restAreas={rest?.areas ?? []}
@@ -275,46 +313,8 @@ export function Home() {
       )}
       {network === undefined && <div className="center-msg">{t.loading}</div>}
 
-      <RoadPicker roads={roads} road={road} onRoad={chooseRoad} />
-      <div className="search">
-        <label htmlFor="seg-search" className="sr-only">
-          {t.search}
-        </label>
-        <span className="search-icon">
-          <Icon name="search" size={20} />
-        </span>
-        <input
-          id="seg-search"
-          type="search"
-          placeholder={t.searchPlaceholder}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter" || !matches[0]) return;
-            pick(matches[0].stretch);
-            e.currentTarget.blur();
-          }}
-          autoComplete="off"
-          enterKeyHint="search"
-        />
-        <LangButton />
-        {matches.length > 0 && (
-          <ul className="search-results">
-            {matches.map(({ road: r, stretch }) => (
-              <li key={stretch.key}>
-                <button onClick={() => pick(stretch)}>
-                  <span className="seg-label">
-                    <span className="shield">{r}</span>
-                    <span>
-                      {titleCase(stretch.from)} – {titleCase(stretch.to)}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {!trip && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} />}
+      <RoutePlanner places={places} roads={roads} network={network ?? []} from={from} to={to} onChange={chooseTrip} onStretch={(st) => select((st.down ?? st.up)!.id)} />
 
       <aside className="side" ref={side} data-snap={sheet.snap} {...sheet.handlers}>
         <button className="grab" data-grab onClick={sheet.toggle} aria-label={t.sheetSize} />
@@ -336,6 +336,20 @@ export function Home() {
               onCompare={(id) => {
                 location.href = `/statistika/?c=${encodeURIComponent(id)}${lang === "en" ? "&lang=en" : ""}#usporedba`;
               }}
+            />
+          ) : trip ? (
+            <RoutePanel
+              from={from}
+              to={to}
+              legs={legs}
+              now={now}
+              travel={travel}
+              weather={weather}
+              signs={signs}
+              restAreas={rest?.areas ?? []}
+              colour={(id) => styles.get(id)?.color ?? NO_DATA}
+              label={(id) => styles.get(id)?.label ?? ""}
+              onSelect={select}
             />
           ) : (
             <>
@@ -509,11 +523,6 @@ export function Home() {
       </aside>
     </main>
   );
-
-  function pick(st: Stretch) {
-    select((st.down ?? st.up)!.id);
-    setQuery("");
-  }
 
   function labelOf(m: Metric, v: number): string {
     switch (m) {

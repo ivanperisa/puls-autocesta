@@ -20,6 +20,14 @@ export function minutes(seconds: number | null | undefined, lang: Lang): string 
   return `${m.toLocaleString(loc(lang), { maximumFractionDigits: m < 10 ? 1 : 0 })} min`;
 }
 
+/** "3 h 25 min" for whole trips. */
+export function duration(seconds: number, lang: Lang): string {
+  const m = Math.round(seconds / 60);
+  return m < 60 ? `${num(m, lang)} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
+export const eur = (v: number, lang: Lang) => v.toLocaleString(loc(lang), { style: "currency", currency: "EUR" });
+
 export function time(iso: string | null | undefined, lang: Lang, withDate = false): string {
   if (!iso) return "–";
   return new Date(iso).toLocaleString(loc(lang), {

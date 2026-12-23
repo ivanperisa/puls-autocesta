@@ -1,0 +1,186 @@
+import { parseTravelTimeData, type SegmentNow, type TollFile } from "@puls/shared";
+import { getText, type Segment } from "./data";
+import { distanceKm } from "./conditions";
+import { plain } from "./roads";
+
+/** Something a person types: a junction, or a town with the junctions that serve it. */
+export type Place = { name: string; nodes: string[]; roads: string[]; /** The town is off the motorway: the trip ends at an exit. */ off: boolean };
+
+/** Towns whose name is not a junction. Dubrovnik, Istria etc. use the last HAC exit on the usual way there. */
+const TOWNS: [name: string, nodes: string[], off?: boolean][] = [
+  ["Zagreb", ["ZAGREB ZAPAD", "LUČKO", "BUZIN", "JAKUŠEVEC", "KOSNICA", "ZAGREB ISTOK"]],
+  ["Rijeka", ["RIJEKA ZAPAD", "RUJEVICA", "ŠKURINJE", "OREHOVICA", "RIJEKA ISTOK"]],
+  ["Split", ["SPLIT"]],
+  ["Zadar", ["ZADAR CENTAR", "ZADAR ISTOK"]],
+  ["Slavonski Brod", ["SL.BROD ZAPAD", "SL.BROD ISTOK"]],
+  ["Dubrovnik", ["PLOČE"], true],
+  ["Makarska", ["ZAGVOZD"], true],
+  ["Omiš", ["BLATO NA CETINI"], true],
+  ["Trogir", ["PRGOMET"], true],
+  ["Senj", ["ŽUTA LOKVA"], true],
+  ["Krk", ["OŠTROVICA", "KRIŽIŠĆE"], true],
+  ["Crikvenica", ["KRIŽIŠĆE"], true],
+  ["Opatija", ["UČKA"], true],
+  ["Pula", ["UČKA"], true],
+  ["Plitvička jezera", ["KARLOVAC", "OTOČAC"], true],
+  ["Sisak", ["LEKENIK"], true],
+  ["Požega", ["NOVA GRADIŠKA", "LUŽANI"], true],
+  ["Vinkovci", ["ŽUPANJA"], true],
+  ["Vukovar", ["ŽUPANJA"], true],
+  ["Ljubljana", ["BREGANA"], true],
+  ["Budimpešta", ["GORIČAN"], true],
+  ["Beograd", ["LIPOVAC"], true],
+];
+
+export function buildPlaces(network: Segment[], titleCase: (s: string) => string): Place[] {
+  const roads = new Map<string, Set<string>>();
+  for (const { properties: p } of network)
+    for (const j of [p.fromJunction, p.toJunction]) (roads.get(j) ?? roads.set(j, new Set()).get(j)!).add(p.road);
+  const towns = TOWNS.flatMap(([name, all, off = false]) => {
+    const nodes = all.filter((n) => roads.has(n));
+    return nodes.length ? [{ name, nodes, roads: [...new Set(nodes.flatMap((n) => [...roads.get(n)!]))], off }] : [];
+  });
+  const taken = new Set(towns.map((p) => plain(p.name)));
+  const junctions = [...roads].map(([j, r]) => ({ name: titleCase(j), nodes: [j], roads: [...r], off: false })).filter((p) => !taken.has(plain(p.name)));
+  return [...towns, ...junctions.sort((a, b) => a.name.localeCompare(b.name, "hr"))];
+}
+
+export function searchPlaces(places: Place[], query: string): Place[] {
+  const q = plain(query).trim();
+  if (!q) return [];
+  const rank = (p: Place) => {
+    const n = plain(p.name);
+    return n === q ? 0 : n.startsWith(q) ? 1 : n.split(/[\s.\-]+/).some((w) => w.startsWith(q)) ? 2 : 3;
+  };
+  return places
+    .map((p) => ({ p, r: rank(p) }))
+    .filter((x) => x.r < 3)
+    .sort((a, b) => a.r - b.r)
+    .map((x) => x.p);
+}
+
+export const placeNamed = (places: Place[], name: string | null) => (name ? (places.find((p) => plain(p.name) === plain(name)) ?? null) : null);
+
+/** Junction closest to a position, for "my location". */
+export function nearestPlace(places: Place[], network: Segment[], at: { lat: number; lon: number }): Place | null {
+  let best: { name: string; km: number } | null = null;
+  for (const s of network) {
+    const [lon, lat] = s.geometry.coordinates[0]! as [number, number];
+    const km = distanceKm(at, { lat, lon });
+    if (!best || km < best.km) best = { name: s.properties.fromJunction, km };
+  }
+  const name = best?.name;
+  return name ? (places.find((p) => p.nodes.length === 1 && p.nodes[0] === name && !p.off) ?? places.find((p) => p.nodes.includes(name)) ?? null) : null;
+}
+
+/** Shortest way along the motorways. Roads meet where a junction has the same name on both. */
+export function findRoute(network: Segment[], from: Place, to: Place): Segment[] | null {
+  const out = new Map<string, Segment[]>();
+  for (const s of network) (out.get(s.properties.fromJunction) ?? out.set(s.properties.fromJunction, []).get(s.properties.fromJunction)!).push(s);
+  const goal = new Set(to.nodes);
+  if (from.nodes.some((n) => goal.has(n))) return null;
+  const km = new Map<string, number>(from.nodes.map((n) => [n, 0]));
+  const via = new Map<string, Segment>();
+  const open = new Set(from.nodes);
+  while (open.size) {
+    let node = "";
+    for (const n of open) if (node === "" || km.get(n)! < km.get(node)!) node = n;
+    open.delete(node);
+    if (goal.has(node)) {
+      const legs: Segment[] = [];
+      for (let s = via.get(node); s; s = via.get(s.properties.fromJunction)) legs.unshift(s);
+      return legs;
+    }
+    for (const s of out.get(node) ?? []) {
+      const next = s.properties.toJunction;
+      const d = km.get(node)! + s.properties.lengthKm;
+      if (d < (km.get(next) ?? Infinity)) {
+        km.set(next, d);
+        via.set(next, s);
+        open.add(next);
+      }
+    }
+  }
+  return null;
+}
+
+export type Travel = { s: number; expectedS: number | null };
+
+const MAX_AGE_MS = 30 * 60_000;
+
+/** HAC's current travel time per segment. */
+export async function loadTravel(network: Segment[]): Promise<Map<string, Travel>> {
+  const out = new Map<string, Travel>();
+  const xml = await getText("live/travelTimes.xml");
+  if (!xml) return out;
+  try {
+    const byLocation = new Map(parseTravelTimeData(xml).readings.map((r) => [r.locationId, r]));
+    for (const s of network) {
+      const r = byLocation.get(s.properties.hacLocationId);
+      if (r?.travelTimeS && Date.now() - Date.parse(r.measuredAtUtc) <= MAX_AGE_MS) out.set(s.id, { s: r.travelTimeS, expectedS: r.normallyExpectedS });
+    }
+  } catch {
+    // The hourly values take over.
+  }
+  return out;
+}
+
+/** Used where HAC sends no travel time. */
+const ASSUMED_KMH = 110;
+
+export type RouteTime = { totalS: number; delayS: number; km: number; assumed: number };
+
+export function routeTime(legs: Segment[], live: Map<string, Travel>, now: Record<string, SegmentNow>): RouteTime {
+  const r: RouteTime = { totalS: 0, delayS: 0, km: 0, assumed: 0 };
+  for (const { id, properties: p } of legs) {
+    r.km += p.lengthKm;
+    const l = live.get(id);
+    const h = now[id];
+    const s = l?.s ?? h?.travelS ?? null;
+    const expected = l ? l.expectedS : (h?.hacExpectedS ?? null);
+    if (s === null) r.assumed++;
+    r.totalS += s ?? (p.lengthKm / ASSUMED_KMH) * 3600;
+    if (s !== null && expected !== null) r.delayS += Math.max(0, s - expected);
+  }
+  return r;
+}
+
+/** Price list names that differ from the junction on the map. */
+const STATIONS: Record<string, string> = {
+  LUČKO: "Zagreb",
+  "DONJA ZDENČINA": "Zdenčina",
+  "BOSILJEVO 1": "Bosiljevo",
+  KIKOVICA: "Rijeka (Grobnik)",
+  ČAVLE: "Rijeka (Grobnik)",
+  PLOČE: "Karamatići",
+  RUGVICA: "Zagreb istok",
+  "OTOK SVIBOVSKI": "Zagreb istok",
+  SVILAJ: "ČCP Svilaj",
+  "VELIKA GORICA": "Mraclin",
+};
+
+export type Toll = { from: string; to: string; eur: number };
+
+/** Tolls along the way for one class: each closed system from its first to its last station, plus the single plazas. */
+export function routeTolls(legs: Segment[], file: TollFile, classIndex: number): Toll[] {
+  const key = (s: string) => plain(s).replace(/[^a-z0-9]/g, "");
+  const index = new Map(file.stations.map((s, i) => [key(s), i]));
+  const price = new Map(file.rows.map(([f, x, prices]) => [`${f}|${x}`, prices[classIndex]!]));
+  const nodes = legs.length ? [legs[0]!.properties.fromJunction, ...legs.map((l) => l.properties.toJunction)] : [];
+  const stops = nodes.flatMap((n) => index.get(key(STATIONS[n] ?? n)) ?? []).filter((s, i, all) => s !== all[i - 1]);
+  const out: Toll[] = [];
+  for (let i = 0; i < stops.length; i++) {
+    const a = stops[i]!;
+    const single = price.get(`${a}|${a}`);
+    if (single !== undefined) {
+      out.push({ from: file.stations[a]!, to: file.stations[a]!, eur: single });
+      continue;
+    }
+    let j = stops.length - 1;
+    while (j > i && !price.has(`${a}|${stops[j]}`)) j--;
+    if (j === i) continue;
+    out.push({ from: file.stations[a]!, to: file.stations[stops[j]!]!, eur: price.get(`${a}|${stops[j]}`)! });
+    i = j;
+  }
+  return out;
+}

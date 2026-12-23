@@ -149,3 +149,9 @@ describe("parseWeatherData", () => {
 it("rejects the wrong publication type", () => {
   expect(() => parseTrafficData(fixture("situationData.xml"))).toThrow(/Expected MeasuredDataPublication/);
 });
+
+it("drops counters whose clock runs ahead of the publication", () => {
+  const site = (id: string, at: string) => `<siteMeasurements><measurementSiteReference id="${id}"/><measurementTimeDefault>${at}</measurementTimeDefault></siteMeasurements>`;
+  const xml = `<d2LogicalModel><payloadPublication xmlns:xsi="x" xsi:type="MeasuredDataPublication"><publicationTime>2026-12-23T01:00:18+01:00</publicationTime>${site("ok", "2026-12-23T00:59:00+01:00")}${site("ahead", "2026-12-23T05:48:00+01:00")}</payloadPublication></d2LogicalModel>`;
+  expect(parseTrafficData(xml).readings.map((r) => r.siteId)).toEqual(["ok"]);
+});

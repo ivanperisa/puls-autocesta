@@ -20,6 +20,8 @@ type Props = {
   eventTitle: (e: PublicEvent) => string;
   /** Motorway being browsed: the others fade and the map moves to it. */
   road: string | null;
+  /** Segments of the entered trip: everything else fades. */
+  route: Set<string> | null;
   signs: SignSpot[];
   signTitle: (s: SignSpot) => string;
   chargers: RestArea[];
@@ -74,7 +76,7 @@ export function MapView(p: Props) {
         m.addSource("events", { type: "geojson", data: empty });
         m.addSource("meteo", { type: "geojson", data: empty });
         m.addSource("rest", { type: "geojson", data: empty });
-        for (const id of ["signs", "chargers", "junctions"]) m.addSource(id, { type: "geojson", data: empty });
+        for (const id of ["signs", "chargers", "junctions", "ends"]) m.addSource(id, { type: "geojson", data: empty });
         for (const kmh of LIMITS) m.addImage(`limit-${kmh}`, drawLimit(kmh), { pixelRatio: 3 });
         m.addImage("sign-warning", drawTriangle("!"), { pixelRatio: 3 });
         m.addImage("sign-slippery", drawTriangle("drop"), { pixelRatio: 3 });
@@ -141,6 +143,7 @@ export function MapView(p: Props) {
         // Colliding signs give way to the lower limit.
         m.addLayer({ id: "signs", type: "symbol", source: "signs", minzoom: 8, filter: [">=", ["zoom"], ["get", "from"]], layout: { "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 8, 0.7, 12, 1.1], "symbol-sort-key": ["get", "rank"], "icon-padding": 1 } });
         m.addLayer({ id: "chargers", type: "symbol", source: "chargers", layout: { "icon-image": "charger", "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.7, 11, 1.1], "icon-allow-overlap": true } });
+        m.addLayer({ id: "ends", type: "circle", source: "ends", paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
         ready.current = true;
         sync();
         // Credits are readable at first, then fold into the (i) button on phones.
@@ -213,7 +216,7 @@ export function MapView(p: Props) {
       type: "FeatureCollection",
       features: q.segments.map((s) => {
         const st = q.styles.get(s.id);
-        return { type: "Feature", geometry: s.geometry, properties: { id: s.id, color: st?.color ?? "#9aa3ab", label: st?.label ?? "", title: st?.title ?? s.id, opacity: q.road && q.road !== s.properties.road ? 0.25 : 1 } };
+        return { type: "Feature", geometry: s.geometry, properties: { id: s.id, color: st?.color ?? "#9aa3ab", label: st?.label ?? "", title: st?.title ?? s.id, opacity: (q.route ? !q.route.has(s.id) : q.road && q.road !== s.properties.road) ? 0.25 : 1 } };
       }),
     });
     (m.getSource("events") as GeoJSONSource).setData({
@@ -240,6 +243,9 @@ export function MapView(p: Props) {
     });
     const points = (id: string, features: GeoJSON.Feature[]) => (m.getSource(id) as GeoJSONSource).setData({ type: "FeatureCollection", features });
     points("junctions", junctions(q.segments));
+    const legs = q.route ? [...q.route].flatMap((id) => q.segments.find((s) => s.id === id) ?? []) : [];
+    const end = (at: GeoJSON.Position | undefined, color: string): GeoJSON.Feature[] => (at ? [{ type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { color } }] : []);
+    points("ends", [...end(legs[0]?.geometry.coordinates[0], "#0b6b45"), ...end(legs.at(-1)?.geometry.coordinates.at(-1), "#1b2420")]);
     points(
       "signs",
       q.show.signs
@@ -257,7 +263,7 @@ export function MapView(p: Props) {
     m.setFilter("segments-selected", ["==", ["get", "id"], q.selectedId ?? ""]);
   };
 
-  useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.road, p.show, p.selectedId, p.eventTitle, p.meteoTitle, p.restTitle]);
+  useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.road, p.route, p.show, p.selectedId, p.eventTitle, p.meteoTitle, p.restTitle]);
 
   // Bring a selected segment into the part of the map the panel does not cover.
   useEffect(() => {
@@ -276,17 +282,17 @@ export function MapView(p: Props) {
     m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding, maxZoom: 11, duration: 600 });
   }, [p.selectedId, p.segments, mapReady]);
 
-  // Move to the chosen motorway, unless a segment on it is already in focus.
+  // Move to the chosen motorway or trip, unless a segment on it is already in focus.
   useEffect(() => {
     const m = map.current;
-    if (!m || !p.road || latest.current.selectedId) return;
-    const all = p.segments.filter((x) => x.properties.road === p.road).flatMap((x) => x.geometry.coordinates);
+    if (!m || (!p.road && !p.route) || latest.current.selectedId) return;
+    const all = p.segments.filter((x) => (p.route ? p.route.has(x.id) : x.properties.road === p.road)).flatMap((x) => x.geometry.coordinates);
     if (!all.length) return;
     const el = m.getContainer();
     const xs = all.map((c) => c[0]);
     const ys = all.map((c) => c[1]);
-    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 80, bottom: Math.round(el.clientHeight * 0.55), left: 30, right: 30 } : 60, duration: 600 });
-  }, [p.road, p.segments, mapReady]);
+    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 84, bottom: Math.round(el.clientHeight * 0.55), left: 30, right: 30 } : 60, duration: 600 });
+  }, [p.road, p.route, p.segments, mapReady]);
 
   return <div ref={box} className="map" role="application" aria-label="Karta autocesta" />;
 }

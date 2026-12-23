@@ -15,7 +15,7 @@ const SITUATIONS = fixture("situationData.xml");
 
 /** Every reading in the snapshot is stamped with the snapshot time, and flows are set per counter. */
 function trafficAt(iso: string, flows: Record<string, number> = {}): string {
-  let xml = TRAFFIC.replace(/<measurementTimeDefault>[^<]+</g, `<measurementTimeDefault>${iso}<`);
+  let xml = TRAFFIC.replace(/<measurementTimeDefault>[^<]+</g, `<measurementTimeDefault>${iso}<`).replace(/<publicationTime>[^<]+</, `<publicationTime>${iso}<`);
   for (const [site, flow] of Object.entries(flows)) {
     const re = new RegExp(`(id="${site}"[\\s\\S]*?<vehicleFlowRate>)\\d+(<)`);
     xml = xml.replace(re, `$1${flow}$2`);

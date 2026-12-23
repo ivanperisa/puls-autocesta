@@ -204,10 +204,16 @@ main,
   top: 0.75rem;
   left: 1.25rem;
   width: calc(var(--side) - 2.5rem);
-  display: flex;
-  align-items: center;
   background: var(--bg);
   border-radius: var(--radius);
+}
+.search-row {
+  display: flex;
+  align-items: center;
+  height: var(--row);
+}
+.search-row + .search-row {
+  border-top: 1px solid var(--line);
 }
 .search:focus-within {
   outline: 2px solid var(--accent);
@@ -215,15 +221,68 @@ main,
 .search .lang {
   display: none;
 }
-.search-icon {
+.search .icon-btn:disabled {
+  opacity: 0.35;
+}
+.end {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-left: 1rem;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.end-to {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.folded {
   display: flex;
-  padding-left: 0.75rem;
-  color: var(--muted);
+  align-items: center;
+  height: var(--row);
+}
+.trip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 0 0 0 0.85rem;
+  border: 0;
+  background: none;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: left;
+}
+.trip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trip svg {
+  flex: none;
+  color: var(--accent);
+}
+.search-none {
+  padding: 0.7rem 0.5rem;
+}
+.route-none {
+  margin: 0;
+  padding: 0.75rem 0;
+}
+.route-figures {
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+}
+.leg-km {
+  margin-left: auto;
 }
 .search input {
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: 100%;
   padding: 0 0.6rem;
   border: 0;
   outline: 0;
@@ -260,7 +319,7 @@ main,
   width: var(--side);
   background: var(--card);
   border-right: 1px solid var(--line);
-  padding-top: 118px;
+  padding-top: calc(0.75rem + var(--find) + var(--chips) + 0.5rem);
 }
 .side-scroll {
   height: 100%;
@@ -499,11 +558,22 @@ main,
   display: block;
 }
 
+/* Height of what floats at the top: the trip fields and the motorway buttons. */
+.home {
+  --row: 46px;
+  --find: calc(2 * var(--row) + 1px);
+  --chips: 52px;
+}
+.home.on-trip {
+  --find: var(--row);
+  --chips: 0px;
+}
+
 /* Motorways */
 .roads {
   position: absolute;
   z-index: 3;
-  top: calc(0.75rem + 44px + 0.5rem);
+  top: calc(0.75rem + var(--find) + 0.5rem);
   left: 1.25rem;
   width: calc(var(--side) - 2.5rem);
   display: grid;
@@ -565,6 +635,9 @@ main,
   grid-template-columns: 6px 6px 1fr 1fr;
   gap: 0 2px;
   margin-left: 1px;
+}
+.one-way .stretch {
+  grid-template-columns: 14px 1fr;
 }
 .stretch button {
   display: flex;
@@ -952,8 +1025,7 @@ main,
   min-width: 36px;
   height: 36px;
 }
-.compare-pick select,
-.toll-form select {
+.compare-pick select {
   height: 44px;
   padding: 0 0.6rem;
   border: 1px solid var(--line);
@@ -962,39 +1034,225 @@ main,
   font-size: 1rem;
   max-width: 100%;
 }
-.toll-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem;
+/* Toll: laid out like a motorway sign, with the amount as on a booth display. */
+.tolls {
+  max-width: 640px;
+}
+.toll-sign {
   margin-top: 1rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+  border-radius: 14px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 5px #fff;
 }
-.toll-form label {
+.toll-ends {
   display: grid;
-  gap: 0.25rem;
-  font-size: 0.9rem;
-  color: var(--muted);
-  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+  align-items: end;
+  gap: 0.5rem;
 }
-.toll-form select {
-  color: var(--ink);
-}
-.toll-price {
-  margin: 1.75rem 0 1rem;
-}
-.toll-price strong {
+.toll-ends label > span {
   display: block;
-  font-size: 3rem;
+  font-size: 0.9rem;
+}
+.toll-ends select {
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid rgb(255 255 255 / 0.45);
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.toll-ends option {
+  color: var(--ink);
+  background: var(--card);
+  font-size: 1rem;
+}
+.toll-ends button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  transition: transform 120ms var(--ease-out);
+}
+.toll-ends button svg {
+  transform: rotate(90deg);
+}
+.toll-ends button:active {
+  transform: scale(0.94);
+}
+.toll-ends button:disabled {
+  opacity: 0.4;
+}
+.toll-ends :is(select, button):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.odometer {
+  display: flex;
+  margin: 1.1rem 0 0;
+  height: 1.1em;
+  overflow: hidden;
+  font-size: clamp(3.4rem, 17vw, 5rem);
   font-weight: 600;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
+  white-space: pre;
 }
-.toll-table {
-  max-width: 560px;
+.digit > span {
+  display: block;
+  transition: transform 500ms var(--ease-out);
 }
-.toll-table thead th:first-child {
+.digit > span > span {
+  display: block;
+  height: 1.1em;
+}
+.toll-sub {
+  margin: 0.35rem 0 0;
+}
+.vehicles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.vehicles legend {
+  padding: 0 0 0.5rem;
+  font-weight: 600;
+}
+.vehicles label {
+  --vehicle-bg: var(--card);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.7rem 0.2rem 0.5rem;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out);
+}
+.vehicles label:active {
+  transform: scale(0.97);
+}
+.vehicles label:has(:checked) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.vehicles label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.vehicles input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.vehicle {
+  max-width: 100%;
+}
+.vehicle-price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vehicle-name {
+  margin: 0.5rem 0 1rem;
+}
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+}
+.toll-line {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.toll-line button {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30% 4.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0 0 30px;
+  border: 0;
+  background: none;
+  color: var(--ink);
   text-align: left;
-  padding-left: 0;
+}
+.toll-line button:not(:disabled):active {
+  background: var(--bg);
+}
+/* The road, with an exit at every row. */
+.toll-line button::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: var(--accent);
+}
+.toll-line li:first-child button::before {
+  top: 50%;
+}
+.toll-line li:last-child button::before {
+  bottom: 50%;
+}
+.toll-line button::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--card);
+}
+.toll-line li:is(:first-child, :last-child) button {
+  font-weight: 600;
+}
+.toll-line li:is(:first-child, :last-child) button::after {
+  width: 18px;
+  height: 18px;
+}
+.toll-line .row-value {
+  text-align: right;
+}
+.toll-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.toll-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 400ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1087,16 +1345,13 @@ main,
   .banner ~ .home .search {
     top: 0.6rem;
   }
-  .search input {
-    height: 48px;
-  }
   .roads {
-    top: calc(0.6rem + 48px + 0.5rem + var(--safe-top));
+    top: calc(0.6rem + var(--find) + 0.5rem + var(--safe-top));
     left: 0.75rem;
     width: calc(100% - 1.5rem);
   }
   .banner ~ .home .roads {
-    top: calc(0.6rem + 48px + 0.5rem);
+    top: calc(0.6rem + var(--find) + 0.5rem);
   }
   .roads button {
     box-shadow: 0 1px 4px rgb(20 40 30 / 0.22);
@@ -1108,7 +1363,7 @@ main,
     display: block;
   }
   .home .maplibregl-ctrl-top-right {
-    top: calc(116px + var(--safe-top));
+    top: calc(0.6rem + var(--find) + var(--chips) + var(--safe-top));
   }
   .home .maplibregl-ctrl-bottom-right,
   .home .maplibregl-ctrl-bottom-left {
@@ -1119,7 +1374,7 @@ main,
     z-index: 3;
     inset: auto 0 0;
     width: auto;
-    height: calc(100% - 122px - var(--safe-top));
+    height: calc(100% - 1.2rem - var(--find) - var(--chips) - var(--safe-top));
     display: flex;
     flex-direction: column;
     padding: 0;
@@ -1172,24 +1427,6 @@ main,
   }
   .records dd {
     margin-bottom: 0.6rem;
-  }
-  .toll-form {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
-    align-items: center;
-  }
-  .toll-form label {
-    grid-column: 1;
-  }
-  .toll-form .btn {
-    grid-area: 1 / 2 / span 2;
-    padding: 0;
-  }
-  .toll-form label:last-child {
-    grid-column: 1 / -1;
-  }
-  .toll-form select {
-    width: 100%;
   }
 }
 

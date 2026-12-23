@@ -20,17 +20,22 @@ export const LIMITS = {
   maxLaneFlowPerHour: 2600, // a lane carries about 2 400 at most; faulty ones reported 3 000 at night and 16 000–18 000
 } as const;
 
+/** A counter with a wrong clock would otherwise be the "newest" and make all the others look stale. */
+const MAX_AHEAD_MS = 5 * 60_000;
+
 export type TrafficSnapshot = { publishedAtUtc: string | null; readings: CounterReading[] };
 
 export function parseTrafficData(xml: string): TrafficSnapshot {
   const pub = payload(xml, "MeasuredDataPublication");
+  const publishedAtUtc = utc(pub.publicationTime);
+  const latest = publishedAtUtc ? Date.parse(publishedAtUtc) + MAX_AHEAD_MS : Infinity;
   const readings: CounterReading[] = [];
   const seen = new Set<string>();
 
   for (const sm of list<Node>(pub.siteMeasurements)) {
     const siteId = text(at(sm, "measurementSiteReference", "@id"));
     const measuredAtUtc = utc(sm.measurementTimeDefault);
-    if (!siteId || !measuredAtUtc) continue;
+    if (!siteId || !measuredAtUtc || Date.parse(measuredAtUtc) > latest) continue;
     const key = `${siteId}|${measuredAtUtc}`;
     if (seen.has(key)) continue; // the feed repeats some sites within one file
     seen.add(key);
@@ -68,5 +73,5 @@ export function parseTrafficData(xml: string): TrafficSnapshot {
     readings.push(r);
   }
 
-  return { publishedAtUtc: utc(pub.publicationTime), readings };
+  return { publishedAtUtc, readings };
 }
