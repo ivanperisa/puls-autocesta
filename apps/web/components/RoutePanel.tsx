@@ -29,6 +29,7 @@ type Props = {
   signs: Signs | null;
   restAreas: RestArea[];
   cameras: Camera[];
+  onCamera: (id: string) => void;
   trucks: TruckPark[];
   oldRoad: OldTrip | null | undefined;
   colour: (id: string) => string;
@@ -36,7 +37,7 @@ type Props = {
   onSelect: (id: string) => void;
 };
 
-export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAreas, cameras, trucks, oldRoad, colour, label, onSelect }: Props) {
+export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAreas, cameras, onCamera, trucks, oldRoad, colour, label, onSelect }: Props) {
   const { t, lang } = useLang();
   const [tolls, setTolls] = useState<TollFile | null>(null);
   useEffect(() => void getData<TollFile>("tolls.json").then(setTolls), []);
@@ -145,7 +146,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
 
       {tolls && <OldRoad old={oldRoad} km={km} s={totalS} toll={paid.reduce((a, p) => a + p.eur, 0)} roads={[...new Set(legs.map((s) => s.properties.road))]} />}
 
-      <Cameras cameras={camerasOn(cameras, legs)} title={t.camerasRoute} />
+      <Cameras cameras={camerasOn(cameras, legs)} title={t.camerasRoute} onOpen={onCamera} />
 
       {here.length > 0 && (
         <section>

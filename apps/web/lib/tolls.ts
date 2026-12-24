@@ -1,3 +1,5 @@
+import { plain } from "./roads";
+import type { Place } from "./route";
 import type { TollFile, TollPrices } from "@puls/shared";
 
 export type Fare = { prices: TollPrices; km: number | null };
@@ -44,3 +46,15 @@ const PLACES: Record<string, string> = {
 };
 /** Name of a toll station on the map screen. */
 export const placeOfStation = (station: string) => PLACES[station] ?? station;
+
+/** Everything one can type for a station: its name, its junction on the map and towns next to it. */
+export function stationOptions(stations: readonly string[], places: readonly Place[], titleCase: (s: string) => string): (Place & { station: string })[] {
+  const byPlace = new Map(stations.map((s) => [plain(placeOfStation(s)), s]));
+  const own = stations.map((s) => ({ name: s, nodes: [], roads: [], off: false, station: s })).sort((a, b) => a.name.localeCompare(b.name, "hr"));
+  const names = new Set(stations.map(plain));
+  const near = places.flatMap((p) => {
+    const station = byPlace.get(plain(p.name)) ?? p.nodes.map((n) => byPlace.get(plain(titleCase(n)))).find(Boolean);
+    return station && !names.has(plain(p.name)) ? [{ ...p, station }] : [];
+  });
+  return [...own, ...near];
+}

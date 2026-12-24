@@ -23,6 +23,7 @@ type Props = {
   signs: SegmentSigns | undefined;
   restAreas: RestArea[];
   cameras: Camera[];
+  onCamera: (id: string) => void;
   trucks: TruckPark[];
   opposite: Segment | null;
   onSelect: (id: string) => void;
@@ -53,7 +54,7 @@ export function titleCase(s: string): string {
     .replace(/\bGp\b/, "GP");
 }
 
-export function Panel({ segment, now, live, hourUtc, events, weather, signs, restAreas, cameras, trucks, opposite, onSelect, onClose, onCompare }: Props) {
+export function Panel({ segment, now, live, hourUtc, events, weather, signs, restAreas, cameras, onCamera, trucks, opposite, onSelect, onClose, onCompare }: Props) {
   const { t, lang } = useLang();
   const [file, setFile] = useState<SegmentFile | null | undefined>(undefined);
   const [revenue, setRevenue] = useState<RevenueFile | null>(null);
@@ -135,7 +136,7 @@ export function Panel({ segment, now, live, hourUtc, events, weather, signs, res
         </section>
       )}
 
-      <Cameras cameras={cameras} title={t.cameras} />
+      <Cameras cameras={cameras} title={t.cameras} onOpen={onCamera} />
 
       {weather && <WeatherTiles {...weather} />}
 

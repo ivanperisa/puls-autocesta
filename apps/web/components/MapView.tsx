@@ -31,6 +31,8 @@ type Props = {
   restTitle: (r: RestArea) => string;
   cameras: Camera[];
   onCamera: (id: string) => void;
+  /** The camera being watched: marked and kept in sight beside its picture. */
+  watching: Camera | null;
   trucks: TruckPark[];
   truckTitle: (p: TruckPark) => string;
   tolls: TollStation[];
@@ -75,6 +77,8 @@ export function MapView(p: Props) {
         cooperativeGestures: false,
       });
       map.current = m;
+      m.jumpTo({ center: [p.view.lon, p.view.lat], padding: covered(box.current) });
+      m.on("resize", () => keepClear(m));
       // Fingers pinch; buttons are for mice.
       if (matchMedia("(pointer: fine)").matches) m.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       m.addControl(new ml.GeolocateControl({ trackUserLocation: false }), "top-right");
@@ -86,7 +90,7 @@ export function MapView(p: Props) {
         m.addSource("events", { type: "geojson", data: empty });
         m.addSource("meteo", { type: "geojson", data: empty });
         m.addSource("rest", { type: "geojson", data: empty });
-        for (const id of ["signs", "chargers", "junctions", "ends", "cameras", "trucks", "tolls", "oldroad"]) m.addSource(id, { type: "geojson", data: empty });
+        for (const id of ["signs", "chargers", "junctions", "ends", "watching", "cameras", "trucks", "tolls", "oldroad"]) m.addSource(id, { type: "geojson", data: empty });
         for (const kmh of LIMITS) m.addImage(`limit-${kmh}`, drawLimit(kmh), { pixelRatio: 3 });
         m.addImage("sign-warning", drawTriangle("!"), { pixelRatio: 3 });
         m.addImage("sign-slippery", drawTriangle("drop"), { pixelRatio: 3 });
@@ -161,7 +165,9 @@ export function MapView(p: Props) {
         const size = ["interpolate", ["linear"], ["zoom"], 7, 0.7, 12, 1.1] as unknown as number;
         m.addLayer({ id: "tolls", type: "symbol", source: "tolls", minzoom: 7, layout: { "icon-image": "toll", "icon-size": size, "icon-padding": 0 } });
         m.addLayer({ id: "trucks", type: "symbol", source: "trucks", minzoom: 6.5, layout: { "icon-image": "truck", "icon-size": size, "icon-padding": 0 } });
+        m.addLayer({ id: "watching", type: "circle", source: "watching", paint: { "circle-radius": 17, "circle-color": "#ffffff", "circle-stroke-color": "#0b6b45", "circle-stroke-width": 4 } });
         m.addLayer({ id: "cameras", type: "symbol", source: "cameras", minzoom: 8.5, layout: { "icon-image": "camera", "icon-size": size, "icon-padding": 0 } });
+        m.addLayer({ id: "watching-icon", type: "symbol", source: "watching", layout: { "icon-image": "camera", "icon-size": 1.2, "icon-allow-overlap": true } });
         m.addLayer({ id: "ends", type: "circle", source: "ends", paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
         ready.current = true;
         sync();
@@ -173,7 +179,7 @@ export function MapView(p: Props) {
           if (all.length) {
             const xs = all.map((c) => c[0]);
             const ys = all.map((c) => c[1]);
-            m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 170, bottom: 230, left: 16, right: 16 } : 40, duration: 0 });
+            m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? 16 : 40, duration: 0 });
           }
         }
         setMapReady(true);
@@ -285,6 +291,7 @@ export function MapView(p: Props) {
     points("chargers", q.show.chargers ? q.chargers.map((c) => ({ type: "Feature", geometry: { type: "Point", coordinates: [c.position.lon, c.position.lat] }, properties: { title: q.restTitle(c) } })) : []);
     const point = (at: { lon: number; lat: number }, properties: GeoJSON.GeoJsonProperties): GeoJSON.Feature => ({ type: "Feature", geometry: { type: "Point", coordinates: [at.lon, at.lat] }, properties });
     points("cameras", q.show.cameras ? q.cameras.map((c) => point(c, { title: c.title, camera: c.id })) : []);
+    points("watching", q.watching ? [point(q.watching, {})] : []);
     points("trucks", q.show.trucks ? q.trucks.map((c) => point(c, { title: q.truckTitle(c) })) : []);
     points("tolls", q.show.tolls ? q.tolls.map((c) => ((l) => point(c, { title: q.tollTitle(c), href: l?.href, link: l?.text }))(q.tollLink(c))) : []);
     points("oldroad", q.oldRoad.map((coordinates) => ({ type: "Feature", geometry: { type: "LineString", coordinates }, properties: {} })));
@@ -292,7 +299,7 @@ export function MapView(p: Props) {
     m.setFilter("segments-selected", ["==", ["get", "id"], q.selectedId ?? ""]);
   };
 
-  useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.cameras, p.trucks, p.truckTitle, p.tolls, p.tollTitle, p.tollLink, p.oldRoad, p.road, p.route, p.show, p.selectedId, p.eventTitle, p.meteoTitle, p.restTitle]);
+  useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.cameras, p.trucks, p.truckTitle, p.tolls, p.tollTitle, p.tollLink, p.oldRoad, p.road, p.route, p.show, p.selectedId, p.watching, p.eventTitle, p.meteoTitle, p.restTitle]);
 
   // Bring a selected segment into the part of the map the panel does not cover.
   useEffect(() => {
@@ -301,14 +308,17 @@ export function MapView(p: Props) {
     const s = p.segments.find((x) => x.id === p.selectedId);
     if (!s) return;
     const el = m.getContainer();
-    const padding = isPhone(el) ? { top: 90, bottom: Math.round(el.clientHeight * 0.55), left: 40, right: 40 } : { top: 80, bottom: 80, left: 80, right: 80 };
+    keepClear(m);
+    const pad = covered(el);
+    const extra = isPhone(el) ? { top: 24, bottom: sheetRise(el) + 24, left: 40, right: 40 } : { top: 80, bottom: 80, left: 80, right: 80 };
+    const padding = { top: pad.top + extra.top, bottom: pad.bottom + extra.bottom, left: pad.left + extra.left, right: pad.right + extra.right };
     const mid = s.geometry.coordinates[Math.floor(s.geometry.coordinates.length / 2)]!;
     const pt = m.project(mid);
     const visible = m.getZoom() >= 8 && pt.x > padding.left && pt.x < el.clientWidth - padding.right && pt.y > padding.top && pt.y < el.clientHeight - padding.bottom;
     if (visible) return;
     const xs = s.geometry.coordinates.map((c) => c[0]);
     const ys = s.geometry.coordinates.map((c) => c[1]);
-    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding, maxZoom: 11, duration: 600 });
+    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: extra, maxZoom: 11, duration: 600 });
   }, [p.selectedId, p.segments, mapReady]);
 
   // Move to the chosen motorway or trip, unless a segment on it is already in focus.
@@ -318,16 +328,54 @@ export function MapView(p: Props) {
     const all = p.segments.filter((x) => (p.route ? p.route.has(x.id) : x.properties.road === p.road)).flatMap((x) => x.geometry.coordinates);
     if (!all.length) return;
     const el = m.getContainer();
+    keepClear(m);
     const xs = all.map((c) => c[0]);
     const ys = all.map((c) => c[1]);
-    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 110, bottom: Math.round(el.clientHeight * 0.55), left: 30, right: 30 } : 60, duration: 600 });
+    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 20, bottom: sheetRise(el) + 20, left: 30, right: 30 } : 60, duration: 600 });
   }, [p.road, p.route, p.segments, mapReady]);
+
+  // The picture takes a corner of the map; the camera moves to the middle of what is left.
+  const watchingId = p.watching?.id ?? null;
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapReady) return;
+    keepClear(m);
+    const c = latest.current.watching;
+    if (c) m.easeTo({ center: [c.lon, c.lat], zoom: Math.max(m.getZoom(), WATCH_ZOOM), duration: 600 });
+  }, [watchingId, mapReady]);
 
   return <div ref={box} className="map" role="application" aria-label="Karta autocesta" />;
 }
 
+const WATCH_ZOOM = 11.5;
 /** The map lies behind the search field and the bottom sheet on phones. */
 const isPhone = (el: HTMLElement) => el.ownerDocument.defaultView!.matchMedia("(max-width: 760px)").matches;
+
+type Insets = { top: number; bottom: number; left: number; right: number };
+/** Parts of the map under the search field, the sheet at its lowest and the camera picture. */
+function covered(el: HTMLElement): Insets {
+  const box = el.getBoundingClientRect();
+  const home = el.parentElement!;
+  const camera = document.querySelector(".viewer.docked")?.getBoundingClientRect();
+  if (!isPhone(el)) return { top: 0, bottom: 0, left: 0, right: camera ? Math.max(0, Math.round(box.right - camera.left)) : 0 };
+  const top = Math.max(0, ...[...home.querySelectorAll(":scope > .search, :scope > .roads")].map((x) => x.getBoundingClientRect().bottom - box.top));
+  const bottom = camera ? box.bottom - camera.top : parseFloat(home.style.getPropertyValue("--peek")) || 200;
+  return { top: Math.round(top), bottom: Math.round(bottom), left: 0, right: 0 };
+}
+/** How much higher than at its lowest the half-open sheet stands (useSheet hides 42 % of it). */
+function sheetRise(el: HTMLElement): number {
+  const sheet = el.parentElement!.querySelector<HTMLElement>(".side");
+  return sheet ? Math.max(0, Math.round(sheet.offsetHeight * 0.58) - covered(el).bottom) : 0;
+}
+/** Makes the uncovered part the map's own middle (zoom, location, links) without moving the picture. */
+function keepClear(m: MlMap) {
+  const el = m.getContainer();
+  const next = covered(el);
+  const old = m.getPadding();
+  if ((["top", "bottom", "left", "right"] as const).every((k) => Math.abs((old[k] ?? 0) - next[k]) < 1)) return;
+  const center = m.unproject([(next.left + el.clientWidth - next.right) / 2, (next.top + el.clientHeight - next.bottom) / 2]);
+  m.jumpTo({ center, padding: next });
+}
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
 
 /** What a tapped point says; toll stations bring a link. */

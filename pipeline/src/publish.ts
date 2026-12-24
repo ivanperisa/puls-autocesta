@@ -27,6 +27,7 @@ import {
   type CameraPlace,
   type CamerasFile,
   type RankingsFile,
+  type RevenueDayFile,
   type RevenueFile,
   type RestAreasFile,
   type SignPlace,
@@ -381,10 +382,10 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
   };
   await putJson(pub, "rankings.json", rankings);
 
-  // network/day/{date}.json for today and yesterday (time slider).
-  for (const date of [lastDay, today]) {
+  // network/day/{date}.json for the days that can still change; older ones stay as they are.
+  for (const date of [addDays(today, -2), lastDay, today]) {
     const hoursUtc = utcHoursOfLocalDate(date);
-    const day: DayFile = { version: 1, date, hoursUtc, vph: {}, speed: {} };
+    const day: DayFile = { version: 1, date, hoursUtc, vph: {}, speed: {}, heavy: {} };
     let any = false;
     for (const f of features) {
       const rows = bySeg.get(f.id);
@@ -394,6 +395,8 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
       if (v.some((x) => x !== null) || sp.some((x) => x !== null)) any = true;
       day.vph[f.id] = v;
       day.speed[f.id] = sp;
+      const heavy = daily.segments[f.id]?.[date]?.heavy;
+      if (heavy != null) day.heavy![f.id] = heavy;
     }
     if (any) await putJson(pub, `network/day/${date}.json`, day);
   }
@@ -589,12 +592,16 @@ async function publishRevenue(raw: Store, pub: Store, now: Date, features: Segme
     const soFar = through ? { date: today, eur: Math.round(eur), throughUtc: new Date(Date.parse(through) + HOUR_MS).toISOString() } : null;
     return revenueFile({ now, store, features: own, tolls, today: soFar });
   };
-  const other = file(a2);
-  const last = other.days.at(-1);
-  await putJson(pub, "revenue.json", {
-    ...file(hac),
-    a2: { date: other.date, eur: last?.eur ?? 0, km: last?.km ?? 0, tollKm: other.tollKm, today: other.today && { eur: other.today.eur, throughUtc: other.today.throughUtc } },
-  } satisfies RevenueFile);
+  const a2Part = (f: RevenueFile): RevenueFile["a2"] => ({ date: f.date, eur: f.days.at(-1)?.eur ?? 0, km: f.days.at(-1)?.km ?? 0, tollKm: f.tollKm, today: f.today && { eur: f.today.eur, throughUtc: f.today.throughUtc } });
+  await putJson(pub, "revenue.json", { ...file(hac), a2: a2Part(file(a2)) } satisfies RevenueFile);
+
+  // One file per day, for the date picker.
+  for (const date of Object.keys(store.days)) {
+    if (date < addDays(today, -REVENUE_REDO_DAYS)) continue;
+    const one = (own: SegmentFeature[]) => revenueFile({ now, store: { version: 1, days: { [date]: store.days[date]! } }, features: own, tolls, today: null });
+    const { version, segments, roads } = one(hac);
+    await putJson(pub, `revenue/${date}.json`, { version, date, segments, roads, a2: a2Part(one(a2)) } satisfies RevenueDayFile);
+  }
 }
 
 async function publishMeteo(raw: Store, pub: Store, now: Date, features: SegmentFeature[], extraSites: readonly MeasurementSite[]): Promise<void> {

@@ -37,7 +37,7 @@ export function Revenue({ file, network, road }: { file: RevenueFile; network: S
     );
   }, [file, network]);
 
-  const day = file.days.at(-1);
+  const day = file.days.find((d) => d.date === file.date);
   if (!day || !file.date) return null;
   const sorted = rows.filter((r) => !road || r.road === road).sort((a, b) => b[by] - a[by]);
   const shown = all ? sorted : sorted.slice(0, TOP);
@@ -79,7 +79,7 @@ export function Revenue({ file, network, road }: { file: RevenueFile; network: S
                 Plot.barY(file.days.slice(-42), {
                   x: "date",
                   y: "eur",
-                  fill: "#0b6b45",
+                  fill: (d: RevenueFile["days"][number]) => (d.date === file.date ? "#0b6b45" : "#9cc4b1"),
                   title: (d: RevenueFile["days"][number]) => `${date(d.date, lang, true)}: ${euros(d.eur, lang)} (${pct(d.km / file.tollKm, lang)} ${t.revenueCovered})`,
                 }),
               ],

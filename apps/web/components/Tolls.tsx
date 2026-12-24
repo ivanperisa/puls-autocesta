@@ -6,13 +6,14 @@ import { getData, load, type Segment } from "../lib/data";
 import type { NowFile } from "@puls/shared";
 import { date, eur } from "../lib/format";
 import { useLang, type Lang } from "../lib/i18n";
-import { buildPlaces, findRoute, loadTravel, placeNamed, routeTime, type Travel } from "../lib/route";
-import { buildFares, exitsBetween, placeOfStation } from "../lib/tolls";
+import { buildPlaces, findRoute, loadTravel, placeNamed, routeTime, routeTolls, type Travel } from "../lib/route";
+import { buildFares, exitsBetween, placeOfStation, stationOptions } from "../lib/tolls";
 import { Board, Odometer } from "./Board";
 import { LangButton } from "./Header";
 import { Icon } from "./Icons";
 import { OldRoad, useOldRoad } from "./OldRoad";
 import { titleCase } from "./Panel";
+import { StationField } from "./StationField";
 import { Vehicle } from "./Vehicle";
 
 const perKm = (price: number, km: number, lang: Lang) => `${((price / km) * 100).toLocaleString(lang === "en" ? "en-GB" : "hr-HR", { maximumFractionDigits: 1 })} c/km`;
@@ -59,6 +60,8 @@ export function Tolls() {
   const exitsOnWay = useMemo(() => exitsBetween(byEntry, from, to), [byEntry, from, to]);
   const places = useMemo(() => buildPlaces(network, titleCase), [network]);
 
+  const options = useMemo(() => stationOptions(file?.stations ?? [], places, titleCase), [file, places]);
+
   const a = placeNamed(places, placeOfStation(from));
   const b = placeNamed(places, placeOfStation(to));
   const legs = useMemo(() => (a && b && a !== b ? findRoute(network, a, b) : null), [network, a, b]);
@@ -75,15 +78,21 @@ export function Tolls() {
       </main>
     );
 
-  const exits = byEntry.get(from);
-  const hit = exits?.get(to);
+  const hit = byEntry.get(from)?.get(to);
   const ci = TOLL_CLASSES.indexOf(cls);
   const changes = (history?.changes ?? []).flatMap((c) => c.rows.filter((r) => r.from === from && r.to === to).map((r) => ({ at: c.atUtc, ...r })));
 
   const onMap = a && b && legs;
   const drive = legs && routeTime(legs, travel, now?.segments ?? {});
   const free = isFreeRoad(FREE_ROAD.road) && [from, to].every((s) => FREE_ROAD.stations.includes(s));
-  const total = hit?.prices[ci] ?? 0;
+  // No single price: the trip crosses several toll systems and each is paid on its own.
+  const parts = (i: number) => {
+    const p = !hit && legs ? routeTolls(legs, file, i) : [];
+    return p[0]?.from === from && p.at(-1)?.to === to ? p : [];
+  };
+  const priceOf = (i: number) => (hit ? hit.prices[i]! : parts(i).reduce((s, p) => s + p.eur, 0) || null);
+  const paid = parts(ci);
+  const total = priceOf(ci) ?? 0;
   const stops = hit ? [{ name: from, eur: 0 }, ...exitsOnWay.map((x) => ({ name: x.name, eur: x.fare.prices[ci]! })), { name: to, eur: total }] : [];
 
   return (
@@ -92,33 +101,17 @@ export function Tolls() {
         <Board className="toll-sign">
           <h1 className="sr-only">{t.tollsTitle}</h1>
           <div className="toll-ends">
-            <label>
-              <span>{t.tollFrom}</span>
-              <select value={exits ? from : ""} onChange={(e) => setFrom(e.target.value)}>
-                {!exits && <option value="">–</option>}
-                {[...byEntry.keys()].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
+            <StationField label={t.tollFrom} value={from} options={options} onChange={setFrom} />
             <LangButton />
-            <label>
-              <span>{t.tollTo}</span>
-              <select value={hit ? to : ""} onChange={(e) => setTo(e.target.value)}>
-                {!hit && <option value="">{t.tollPickExit}</option>}
-                {[...(exits?.keys() ?? [])].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-            <button className="icon-btn" onClick={() => (setFrom(to), setTo(from))} disabled={!byEntry.has(to)} aria-label={t.tollSwap} title={t.tollSwap}>
+            <StationField label={t.tollTo} value={to} options={options} onChange={setTo} />
+            <button className="icon-btn" onClick={() => (setFrom(to), setTo(from))} aria-label={t.tollSwap} title={t.tollSwap}>
               <Icon name="swap" size={20} />
             </button>
           </div>
-          {hit ? (
+          {hit || paid.length > 0 ? (
             <>
               <Odometer text={eur(total, lang)} />
-              <p className="board-sub">{hit.km !== null ? `${Math.round(hit.km)} km, ${perKm(total, hit.km, lang)}` : drive ? `${Math.round(drive.km)} km, ${perKm(total, drive.km, lang)}` : t.tollClasses[cls]}</p>
+              <p className="board-sub">{hit && hit.km !== null ? `${Math.round(hit.km)} km, ${perKm(total, hit.km, lang)}` : drive ? `${Math.round(drive.km)} km, ${perKm(total, drive.km, lang)}` : t.tollClasses[cls]}</p>
             </>
           ) : (
             <p className="board-sub">{t.tollNoDirect}</p>
@@ -132,7 +125,7 @@ export function Tolls() {
             <label key={c} title={t.tollClasses[c]}>
               <input type="radio" name="toll-class" value={c} checked={c === cls} onChange={() => setCls(c)} />
               <Vehicle kind={c} />
-              <span className="vehicle-price">{hit ? eur(hit.prices[i]!, lang) : "–"}</span>
+              <span className="vehicle-price">{((v) => (v === null ? "–" : eur(v, lang)))(priceOf(i))}</span>
               <span className="small">{c}</span>
             </label>
           ))}
@@ -148,7 +141,21 @@ export function Tolls() {
       </div>
 
       <div className="stage narrow">
-      {hit && drive && <OldRoad old={oldRoad} km={drive.km} s={drive.totalS} toll={free ? 0 : total} roads={[...new Set(legs!.map((l) => l.properties.road))]} />}
+      {paid.length > 0 && (
+        <section>
+          <h3>{t.tollParts}</h3>
+          <dl className="facts">
+            {paid.map((p) => (
+              <div key={`${p.from}${p.to}`}>
+                <dt>{p.from === p.to ? p.from : `${p.from} – ${p.to}`}</dt>
+                <dd>{eur(p.eur, lang)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      {total > 0 && drive && <OldRoad old={oldRoad} km={drive.km} s={drive.totalS} toll={free ? 0 : total} roads={[...new Set(legs!.map((l) => l.properties.road))]} />}
 
       {stops.length > 2 && (
         <section>
@@ -170,7 +177,7 @@ export function Tolls() {
         </section>
       )}
 
-      <section>
+      {hit && <section>
         <h3>{t.tollHistory}</h3>
         {changes.length === 0 ? (
           <p className="muted">{t.tollNoChanges(date((history?.sinceUtc ?? file.changedAtUtc).slice(0, 10), lang))}</p>
@@ -183,7 +190,7 @@ export function Tolls() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
       <p className="muted small">
         {t.tollNote} {t.tollChecked(date(file.checkedAtUtc.slice(0, 10), lang))}
       </p>

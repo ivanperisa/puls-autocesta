@@ -119,6 +119,8 @@ export type DayFile = {
   hoursUtc: string[];
   vph: Record<string, (number | null)[]>;
   speed: Record<string, (number | null)[]>;
+  /** Share of long vehicles over the day; since 24 Dec 2026. */
+  heavy?: Record<string, number>;
 };
 
 /** season.json: share of traffic heading to the coast, per day, on the coastal motorways. */
@@ -251,6 +253,9 @@ export type RevenueFile = {
   /** The A2 is run and tolled by AZM, so it stays out of the numbers above. */
   a2?: { date: string | null; eur: number; km: number; tollKm: number; today: { eur: number; throughUtc: string } | null };
 };
+
+/** revenue/{date}.json: the same split for one past day. */
+export type RevenueDayFile = Pick<RevenueFile, "version" | "date" | "segments" | "roads" | "a2">;
 
 /** cameras.json: working cameras along the motorways. The browser loads the pictures from their owners. */
 export type Camera = { id: string; url: string; title: string; segmentId: string; lon: number; lat: number };

@@ -63,6 +63,7 @@ export function Home() {
   const [cameras, setCameras] = useState<Camera[]>([]);
   const [viewing, setViewing] = useState<Camera[] | null>(null);
   const [viewingId, setViewingId] = useState("");
+  const watching = useMemo(() => (viewing ? (cameras.find((c) => c.id === viewingId) ?? null) : null), [viewing, viewingId, cameras]);
   const [fixed, setFixed] = useState<Places>({ trucks: [], tolls: [] });
   const [needs, setNeeds] = useState<Set<string>>(new Set());
   const [types, setTypes] = useState<Set<string>>(new Set(["accident", "closure", "roadworks"]));
@@ -74,6 +75,8 @@ export function Home() {
   const select = useCallback(
     (id: string | null) => {
       setSelected(id);
+      // On phones the picture stands where the panel opens.
+      if (id && matchMedia("(max-width: 760px)").matches) setViewing(null);
       sheet.setSnap(id || road || trip ? "half" : "peek");
     },
     [sheet.setSnap, road, trip],
@@ -123,11 +126,13 @@ export function Home() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") select(null);
+      if (e.key !== "Escape") return;
+      if (viewing) setViewing(null);
+      else select(null);
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [select]);
+  }, [select, viewing]);
 
   // Time slider: load the chosen day and animate.
   useEffect(() => {
@@ -229,8 +234,9 @@ export function Home() {
   const oldRoad = useOldRoad(legs);
   const oldLines = trip && oldRoad ? oldRoad.lines : NO_LINES;
   const mapCameras = useMemo(() => (onRoute ? cameras.filter((c) => onRoute.has(c.segmentId)) : cameras), [cameras, onRoute]);
-  // From the map: the rest of the trip, or of the same motorway, in order.
+  // The rest of the trip, or of the same motorway, in order.
   const openCamera = (id: string) => {
+    if (viewing?.some((c) => c.id === id)) return setViewingId(id);
     const segmentId = cameras.find((c) => c.id === id)?.segmentId;
     const way = legs?.some((s) => s.id === segmentId) ? legs : (roads.find((r) => r.stretches.some((st) => st.down?.id === segmentId || st.up?.id === segmentId))?.stretches.flatMap((st) => [st.down, st.up]) ?? []);
     setViewingId(id);
@@ -314,7 +320,7 @@ export function Home() {
   if (network === null) return <main className="center-msg">{t.loadFailed}</main>;
 
   return (
-    <main className={`home ${trip ? "on-trip" : ""}`}>
+    <main className={`home ${trip ? "on-trip" : ""} ${viewing ? "with-camera" : ""}`}>
       {view && network && (
         <MapView
           segments={network}
@@ -334,6 +340,7 @@ export function Home() {
           restTitle={restTitle}
           cameras={mapCameras}
           onCamera={openCamera}
+          watching={watching}
           trucks={mapTrucks}
           truckTitle={truckTitle}
           tolls={fixed.tolls}
@@ -345,7 +352,7 @@ export function Home() {
           onView={setView}
         />
       )}
-      {viewing && <CameraViewer cameras={viewing} startId={viewingId} onClose={() => setViewing(null)} />}
+      {viewing && <CameraViewer cameras={viewing} id={viewingId} onShow={setViewingId} onClose={() => setViewing(null)} />}
       {network === undefined && <div className="center-msg">{t.loading}</div>}
 
       {!trip && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} />}
@@ -366,6 +373,7 @@ export function Home() {
               signs={signs?.bySegment.get(selectedSeg.id)}
               restAreas={(rest?.areas ?? []).filter((a) => a.nearestSegmentId && (a.nearestSegmentId === selectedSeg.id || a.nearestSegmentId === other?.id))}
               cameras={camerasOn(cameras, [selectedSeg, other])}
+              onCamera={openCamera}
               trucks={fixed.trucks.filter((p) => p.segmentId === selectedSeg.id || p.segmentId === other?.id)}
               opposite={other}
               onSelect={select}
@@ -385,6 +393,7 @@ export function Home() {
               signs={signs}
               restAreas={rest?.areas ?? []}
               cameras={cameras}
+              onCamera={openCamera}
               trucks={fixed.trucks}
               oldRoad={oldRoad}
               colour={(id) => styles.get(id)?.color ?? NO_DATA}
