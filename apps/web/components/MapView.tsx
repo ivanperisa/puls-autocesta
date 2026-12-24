@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Popup as MlPopup } from "maplibre-gl";
 import type { Camera, PublicEvent, RestArea } from "@puls/shared";
 import { icy, type SignSpot, type Weather } from "../lib/conditions";
-import { pictureUrl } from "./Cameras";
 import { titleCase } from "./Panel";
 import type { Segment, TollStation, TruckPark } from "../lib/data";
 
@@ -31,6 +30,7 @@ type Props = {
   restAreas: RestArea[];
   restTitle: (r: RestArea) => string;
   cameras: Camera[];
+  onCamera: (id: string) => void;
   trucks: TruckPark[];
   truckTitle: (p: TruckPark) => string;
   tolls: TollStation[];
@@ -179,15 +179,17 @@ export function MapView(p: Props) {
         setMapReady(true);
       });
 
+      // A clicked point keeps its popup until the next click, so its link can be reached.
+      let pinned = false;
       const hover = (layer: string, title: (props: Record<string, unknown>) => string) => {
         m.on("mousemove", layer, (e: MapMouseEvent & { features?: GeoJSON.Feature[] }) => {
           m.getCanvas().style.cursor = "pointer";
           const f = e.features?.[0];
-          if (f) popup!.setLngLat(e.lngLat).setText(title(f.properties ?? {})).addTo(m);
+          if (f && !pinned) popup!.setLngLat(e.lngLat).setText(title(f.properties ?? {})).addTo(m);
         });
         m.on("mouseleave", layer, () => {
           m.getCanvas().style.cursor = "";
-          popup!.remove();
+          if (!pinned) popup!.remove();
         });
       };
       hover("segments", (pr) => String(pr.title ?? ""));
@@ -197,13 +199,16 @@ export function MapView(p: Props) {
       hover("signs", (pr) => String(pr.title ?? ""));
       for (const id of ["chargers", "cameras", "trucks", "tolls"]) hover(id, (pr) => String(pr.title ?? ""));
       m.on("click", (e) => {
+        pinned = false;
         popup!.remove();
         const { x, y } = e.point;
         const around = (d: number): [[number, number], [number, number]] => [[x - d, y - d], [x + d, y + d]];
         // Points lie on top of the road and are small: they win, with room for a finger.
         const point = m.queryRenderedFeatures(around(6), { layers: ["cameras", "tolls", "trucks", "chargers", "signs", "events", "rest", "meteo"] })[0];
         if (point?.layer.id === "events" && point.properties.segment) return latest.current.onSelect(String(point.properties.segment));
+        if (point?.layer.id === "cameras") return latest.current.onCamera(String(point.properties.camera));
         if (point) {
+          pinned = true;
           popup!.setLngLat(e.lngLat).setDOMContent(card(point.properties)).addTo(m);
           return;
         }
@@ -279,7 +284,7 @@ export function MapView(p: Props) {
     );
     points("chargers", q.show.chargers ? q.chargers.map((c) => ({ type: "Feature", geometry: { type: "Point", coordinates: [c.position.lon, c.position.lat] }, properties: { title: q.restTitle(c) } })) : []);
     const point = (at: { lon: number; lat: number }, properties: GeoJSON.GeoJsonProperties): GeoJSON.Feature => ({ type: "Feature", geometry: { type: "Point", coordinates: [at.lon, at.lat] }, properties });
-    points("cameras", q.show.cameras ? q.cameras.map((c) => point(c, { title: c.title, img: c.url })) : []);
+    points("cameras", q.show.cameras ? q.cameras.map((c) => point(c, { title: c.title, camera: c.id })) : []);
     points("trucks", q.show.trucks ? q.trucks.map((c) => point(c, { title: q.truckTitle(c) })) : []);
     points("tolls", q.show.tolls ? q.tolls.map((c) => ((l) => point(c, { title: q.tollTitle(c), href: l?.href, link: l?.text }))(q.tollLink(c))) : []);
     points("oldroad", q.oldRoad.map((coordinates) => ({ type: "Feature", geometry: { type: "LineString", coordinates }, properties: {} })));
@@ -325,18 +330,10 @@ export function MapView(p: Props) {
 const isPhone = (el: HTMLElement) => el.ownerDocument.defaultView!.matchMedia("(max-width: 760px)").matches;
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
 
-/** What a tapped point says; cameras bring their picture, toll stations a link. */
+/** What a tapped point says; toll stations bring a link. */
 function card(p: GeoJSON.GeoJsonProperties): HTMLElement {
   const el = document.createElement("div");
   el.append(String(p?.title ?? ""));
-  if (p?.img) {
-    const img = document.createElement("img");
-    img.src = pictureUrl(String(p.img));
-    img.alt = "";
-    img.referrerPolicy = "no-referrer";
-    img.onerror = () => img.remove();
-    el.append(img);
-  }
   if (p?.href) {
     const a = document.createElement("a");
     a.href = String(p.href);

@@ -1435,21 +1435,118 @@ a.btn {
   border-radius: 8px;
   background: var(--line);
 }
+.cams button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: zoom-in;
+}
+.viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.viewer {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+}
+.viewer :focus-visible {
+  outline-color: #fff;
+}
+.viewer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: calc(0.4rem + var(--safe-top)) calc(0.5rem + env(safe-area-inset-right, 0px)) 0.4rem calc(1rem + env(safe-area-inset-left, 0px));
+}
+.viewer-head p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.viewer-head .icon-btn {
+  margin: 0;
+}
+.viewer-track {
+  display: flex;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x pinch-zoom;
+}
+.viewer-track li {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  min-width: 0;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.viewer-track img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.viewer-step {
+  position: absolute;
+  bottom: calc(1.25rem + var(--safe-bottom));
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(40 40 40 / 0.8);
+  color: #fff;
+  transition: transform 120ms var(--ease-out);
+}
+.viewer-step:active {
+  transform: scale(0.94);
+}
+.viewer-step:disabled {
+  opacity: 0.3;
+}
+.prev {
+  left: calc(1.25rem + env(safe-area-inset-left, 0px));
+}
+.next {
+  right: calc(1.25rem + env(safe-area-inset-right, 0px));
+}
+.next svg {
+  transform: scaleX(-1);
+}
+@media (min-width: 761px), (orientation: landscape) {
+  .viewer-step {
+    bottom: calc(50% - 28px);
+  }
+}
 .cams figcaption {
   padding: 0.25rem 0 0.35rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.hover-popup img {
-  display: block;
-  width: 240px;
-  max-width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  margin-top: 0.4rem;
-  border-radius: 4px;
-  background: var(--line);
 }
 .hover-popup .maplibregl-popup-content a {
   display: block;
@@ -1488,7 +1585,7 @@ a.btn {
     color: var(--ink);
   }
   .btn:hover:not(:disabled),
-  .icon-btn:hover,
+  .icon-btn:hover:not(.board *, .viewer *),
   .lang:hover,
   .when button:hover,
   .search-results button:hover {

@@ -12,6 +12,7 @@ import { buildPlaces, findRoute, loadTravel, placeNamed, type Place, type Travel
 import { colorFor, METRICS, NO_DATA, SCALES, valueOf, type Metric } from "../lib/scale";
 import { useSheet } from "../lib/useSheet";
 import { Choice } from "./Board";
+import { CameraViewer } from "./CameraViewer";
 import { Icon } from "./Icons";
 import { MapView, type SegmentStyle, type View } from "./MapView";
 import { useOldRoad } from "./OldRoad";
@@ -60,6 +61,8 @@ export function Home() {
   const [view, setView] = useState<View | null>(null);
   const [show, setShow] = useState({ cameras: true, trucks: false, tolls: false, events: true, signs: true, chargers: false, meteo: false, rest: false, labels: true });
   const [cameras, setCameras] = useState<Camera[]>([]);
+  const [viewing, setViewing] = useState<Camera[] | null>(null);
+  const [viewingId, setViewingId] = useState("");
   const [fixed, setFixed] = useState<Places>({ trucks: [], tolls: [] });
   const [needs, setNeeds] = useState<Set<string>>(new Set());
   const [types, setTypes] = useState<Set<string>>(new Set(["accident", "closure", "roadworks"]));
@@ -226,6 +229,13 @@ export function Home() {
   const oldRoad = useOldRoad(legs);
   const oldLines = trip && oldRoad ? oldRoad.lines : NO_LINES;
   const mapCameras = useMemo(() => (onRoute ? cameras.filter((c) => onRoute.has(c.segmentId)) : cameras), [cameras, onRoute]);
+  // From the map: the rest of the trip, or of the same motorway, in order.
+  const openCamera = (id: string) => {
+    const segmentId = cameras.find((c) => c.id === id)?.segmentId;
+    const way = legs?.some((s) => s.id === segmentId) ? legs : (roads.find((r) => r.stretches.some((st) => st.down?.id === segmentId || st.up?.id === segmentId))?.stretches.flatMap((st) => [st.down, st.up]) ?? []);
+    setViewingId(id);
+    setViewing(camerasOn(cameras, way));
+  };
   const mapTrucks = useMemo(() => fixed.trucks.filter((p) => (!onRoute || onRoute.has(p.segmentId)) && [...needs].every((n) => p.has.includes(n))), [fixed, onRoute, needs]);
   const truckTitle = useCallback((p: TruckPark) => [p.name, t.truckSpaces(p.spaces), truckFacilities(p, t.truckHas), t.truckSource].filter(Boolean).join("\n"), [t]);
   const tollTitle = useCallback((s: TollStation) => t.tollStation(s.name, s.road), [t]);
@@ -323,6 +333,7 @@ export function Home() {
           restAreas={rest?.areas ?? []}
           restTitle={restTitle}
           cameras={mapCameras}
+          onCamera={openCamera}
           trucks={mapTrucks}
           truckTitle={truckTitle}
           tolls={fixed.tolls}
@@ -334,6 +345,7 @@ export function Home() {
           onView={setView}
         />
       )}
+      {viewing && <CameraViewer cameras={viewing} startId={viewingId} onClose={() => setViewing(null)} />}
       {network === undefined && <div className="center-msg">{t.loading}</div>}
 
       {!trip && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} />}
