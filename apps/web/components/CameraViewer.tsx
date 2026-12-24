@@ -9,7 +9,13 @@ import { Icon } from "./Icons";
 
 const REFRESH_MS = 60_000;
 
-/** One camera beside the map or over the whole screen; swipe, arrows or arrow keys go to the next one along the road. */
+/** How far a finger pulls before letting go changes the size. */
+const PULL_PX = 60;
+
+/**
+ * One camera beside the map or over the whole screen; swipe, arrows or arrow keys go to the next one along the road.
+ * On touch screens pulling up enlarges it, pulling down makes it small again and then closes it.
+ */
 export function CameraViewer({ cameras, id, onShow, onClose }: { cameras: Camera[]; id: string; onShow: (id: string) => void; onClose: () => void }) {
   const { t } = useLang();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -76,6 +82,39 @@ export function CameraViewer({ cameras, id, onShow, onClose }: { cameras: Camera
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const current = cameras[index];
+  const pull = useRef<{ x: number; y: number; dy: number } | null>(null);
+  const follow = (dy: number | null) => {
+    const s = dialog.current!.style;
+    s.transition = dy === null ? "" : "none";
+    s.transform = dy ? `translateY(${dy}px)` : "";
+  };
+  const pullStart = (e: React.PointerEvent) => {
+    // A second finger zooms, and a zoomed picture is moved around.
+    const alone = e.isPrimary && e.pointerType === "touch" && (window.visualViewport?.scale ?? 1) < 1.05;
+    pull.current = alone ? { x: e.clientX, y: e.clientY, dy: 0 } : null;
+    if (!alone) follow(null);
+  };
+  const pullMove = (e: React.PointerEvent) => {
+    const p = pull.current;
+    if (!p || !e.isPrimary) return;
+    const dy = e.clientY - p.y;
+    if (!p.dy && (Math.abs(dy) < 10 || Math.abs(dy) < Math.abs(e.clientX - p.x) * 1.5)) return;
+    p.dy = dy;
+    // Upwards there is nothing more to pull than the change to full screen.
+    follow(dy > 0 ? dy : full ? 0 : dy / 4);
+  };
+  const pullEnd = (e: React.PointerEvent) => {
+    const dy = e.type === "pointerup" ? (pull.current?.dy ?? 0) : 0;
+    pull.current = null;
+    follow(null);
+    if (dy > PULL_PX) return full ? setFull(false) : onClose();
+    if (dy < -PULL_PX && !full) setFull(true);
+  };
+  /** A mouse click enlarges; a tap does not, because a phone held upright gains nothing by it. Both go back. */
+  const press = () => {
+    if (full) setFull(false);
+    else if (matchMedia("(hover: hover)").matches) setFull(true);
+  };
   // Events would otherwise reach the sheet and the page behind.
   const keep = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
@@ -91,9 +130,19 @@ export function CameraViewer({ cameras, id, onShow, onClose }: { cameras: Camera
         e.preventDefault();
         setFull(false);
       }}
-      onPointerDown={keep}
-      onPointerMove={keep}
-      onPointerUp={keep}
+      onPointerDown={(e) => {
+        keep(e);
+        pullStart(e);
+      }}
+      onPointerMove={(e) => {
+        keep(e);
+        pullMove(e);
+      }}
+      onPointerUp={(e) => {
+        keep(e);
+        pullEnd(e);
+      }}
+      onPointerCancel={pullEnd}
       onFocus={keep}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -137,7 +186,7 @@ export function CameraViewer({ cameras, id, onShow, onClose }: { cameras: Camera
               (broken.has(c.id) ? (
                 <p>{t.cameraOff}</p>
               ) : (
-                <img src={pictureUrl(c.url)} alt={t.cameraAlt(c.title)} referrerPolicy="no-referrer" draggable={false} onClick={() => !full && setFull(true)} onError={() => setBroken((b) => new Set(b).add(c.id))} />
+                <img src={pictureUrl(c.url)} alt={t.cameraAlt(c.title)} referrerPolicy="no-referrer" draggable={false} onClick={press} onError={() => setBroken((b) => new Set(b).add(c.id))} />
               ))}
           </li>
         ))}
