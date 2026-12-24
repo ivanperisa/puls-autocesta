@@ -121,7 +121,7 @@ export function Panel({ segment, now, live, hourUtc, events, weather, signs, res
           : hourUtc
             ? `${t.hourBadge}: ${time(hourUtc, lang, true)}–${time(new Date(Date.parse(hourUtc) + 3_600_000).toISOString(), lang)}.`
             : t.noData}
-        {file && days < RULES.minDaysForFreeFlow ? ` ${t.collecting(days, RULES.minDaysForFreeFlow)}` : ""}
+        {file && (p.sensorIds.length > 0 || now?.travelS != null) && days < RULES.minDaysForFreeFlow ? ` ${t.collecting(days, RULES.minDaysForFreeFlow)}` : ""}
       </p>
 
       {open.length > 0 && (
