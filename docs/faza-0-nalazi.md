@@ -112,3 +112,25 @@ Vjetar je po svemu sudeći u m/s, iako DATEX propisuje km/h: vrijednosti su u ko
 - Naša dnevna procjena (`pipeline/src/revenue.ts`): vozila × cijena dionice iz cjenika, bez PDV-a i bez ENC popusta.
 - A11 je bez naplate od 29. 12. 2020.; trenutno do 30. 6. 2027. (`FREE_ROAD` u `packages/shared/src/public.ts`). Kad Vlada produlji mjeru, promijeniti datum.
 - HAC objavljuje i mjesečni promet po autocestama s udjelom teških vozila (PDF, od 2015.).
+
+## Svi odobreni skupovi (24. 12. 2026.)
+
+Točan naziv svakog skupa piše na njegovoj stranici u katalogu `https://www.promet-info.hr/hr/datasets` (`datasets_details?id=…`). Od 141 naziva 137 vraća `200`. Ne rade: `b2b.hc.roadworks.datex` (401, nije odobren), `b2b.siri.service` (403), `b2b.hc.roadnetwork.wfs` i `b2b.ojp.openapi` (404 na osnovnoj adresi).
+
+| Skup | Sadržaj |
+| --- | --- |
+| `b2b.azm.counters.datex` | A2: 42 brojila (po traku), protok, brzina i udio dugih vozila, prozor 60 s |
+| `b2b.azm.vms.table.datex`, `b2b.azm.vms.status.datex` | A2: 52 nosača, 170 znakova, sa stacionažom |
+| `b2b.azm.weather.datex` | A2: 12 senzora na 6 mjesta |
+| `b2b.azm.events.datex`, `b2b.azm.roadworks.datex` | rade, ali su u trenutku provjere bili prazni |
+| `b2b.bina.toll-stations.geojson` | A8/A9: 26 točaka s oznakama portala; bez prometa |
+| `b2b.hac.toll-stations.geojson` | 77 naplatnih postaja |
+| `b2b.hac.truckparking.excel` | parkirališta za kamione: broj mjesta, sigurnost, oprema |
+| `b2b.hac.cameras` | 386 kamera (adrese slika), od toga 18 na `kamere.binaistra.com` |
+| `b2b.hak.cameras.geojson.hr_HR` | 518 kamera; identično kao `b2b.cameras.geojson.hr_HR` |
+| `b2b.hak.events.geojson.hr_HR`, `b2b.hak.roadworks.geojson.hr_HR` | 66 događaja i 106 radova, tekst i točka |
+| `b2b.hc.events.datex` | 11 događaja na državnim cestama |
+| `b2b.counters.geojson.full.hr_HR` | državne ceste: 1094 brojila, prozor uglavnom 5 min |
+| `b2b.weather.datex`, `b2b.wind.datex` | državne ceste: 30-ak postaja; vjetar prazan |
+| `b2b.gtfs.{zet,hz,jl,at,osijekgpp,pulapromet,karlovac}`, `b2b.netex.timetable.*` | vozni redovi; kalendari HŽ-a, Autotroleja i Pulaprometa istekli su 2025. |
+| `b2b.zagreb.*` | stajališta, garaže, bicikli, kamere: samo lokacije |
