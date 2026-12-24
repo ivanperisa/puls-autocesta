@@ -1049,14 +1049,83 @@ main,
   min-width: 36px;
   height: 36px;
 }
-.compare-pick select {
-  height: 44px;
-  padding: 0 0.6rem;
-  border: 1px solid var(--line);
+.chip.add {
+  padding: 0 0.8rem;
+  background: none;
+  font-weight: 600;
+}
+.board-find {
+  width: 100%;
+  height: 48px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-top: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 600;
+  appearance: none;
+}
+.board-find::placeholder {
+  color: #fff;
+  opacity: 0.75;
+  font-weight: 400;
+}
+.board-find::-webkit-search-cancel-button {
+  filter: grayscale(1) brightness(4);
+}
+.board-find:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.pick {
+  max-width: 44rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.pick li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.pick li:has(.pick-road) {
+  padding: 0;
+}
+.pick-name,
+.pick-road {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+.pick-road {
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.pick-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pick-ways button {
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: 0;
   border-radius: 8px;
-  background: var(--card);
-  font-size: 1rem;
-  max-width: 100%;
+  background: var(--bg);
+}
+.pick-ways button:disabled {
+  color: var(--muted);
 }
 .vehicle {
   max-width: 100%;

@@ -11,6 +11,7 @@ import { Plot, PlotFigure } from "./Charts";
 import { buildRoads } from "../lib/roads";
 import { segmentName, titleCase } from "./Panel";
 import { RoadPicker } from "./RoadPicker";
+import { SegmentPicker } from "./SegmentPicker";
 import { RevenueYears } from "./RevenueYears";
 import { Revenue } from "./Revenue";
 
@@ -32,6 +33,9 @@ export function Stats() {
   const [season, setSeason] = useState<SeasonFile | null>(null);
   const [acc, setAcc] = useState<ForecastAccuracyFile | null>(null);
   const [compare, setCompare] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  /** The list to choose from; folds away after a pick so the chart is in view. */
+  const [adding, setAdding] = useState(false);
   const [files, setFiles] = useState<Record<string, SegmentFile | null>>({});
 
   useEffect(() => {
@@ -151,28 +155,34 @@ export function Stats() {
             ))}
           {tab === "usporedba" && (
             <>
-              <p className="board-sub">{t.compareHint}</p>
-          {compare.length < 3 && (
-            <select aria-label={t.addSegment} value="" onChange={(e) => e.target.value && setCompare([...compare, e.target.value])}>
-              <option value="">{t.addSegment}…</option>
-              {roads.filter((r) => !road || r.road === road).map((r) => (
-                <optgroup key={r.road} label={`${r.road} ${titleCase(r.start)} – ${titleCase(r.end)}`}>
-                  {r.stretches
-                    .flatMap((st) => [st.down, st.up])
-                    .filter((s) => s !== null && !compare.includes(s.id))
-                    .map((s) => (
-                      <option key={s!.id} value={s!.id}>
-                        {titleCase(s!.properties.fromJunction)} → {titleCase(s!.properties.toJunction)}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-          )}
+              <p className="board-sub">{compare.length < 3 ? t.compareHint : t.compareFull}</p>
+              {compare.length < 3 && (
+                <input
+                  className="board-find"
+                  type="search"
+                  aria-label={t.addSegment}
+                  placeholder={t.compareSearch}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onFocus={() => setAdding(true)}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="search"
+                />
+              )}
             </>
           )}
         </Board>
-        <RoadPicker roads={roads} road={road} onRoad={setRoad} />
+        <RoadPicker
+          roads={roads}
+          road={road}
+          onRoad={(r) => {
+            setRoad(r);
+            setQuery("");
+            setAdding(true);
+          }}
+        />
         <Choice label={t.statsView} name="view" options={[["zarada", t.viewRevenue], ["godine", t.viewYears], ["promet", t.viewTraffic], ["usporedba", t.viewCompare]] as const} value={tab} onChange={setTab} />
       </div>
 
@@ -292,7 +302,27 @@ export function Stats() {
               </button>
             </span>
           ))}
+          {compare.length > 0 && compare.length < 3 && !adding && (
+            <button className="chip add" onClick={() => setAdding(true)}>
+              + {t.addSegment}
+            </button>
+          )}
         </div>
+        {compare.length < 3 && (adding || compare.length === 0) && (
+          <SegmentPicker
+            roads={roads}
+            road={road}
+            query={query}
+            chosen={compare}
+            onRoad={setRoad}
+            onPick={(id) => {
+              setCompare([...compare, id]);
+              setQuery("");
+              setAdding(false);
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        )}
       <section id="usporedba">
         {series.length > 0 && (
           <PlotFigure
