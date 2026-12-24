@@ -1,4 +1,4 @@
-import { combineLanes, combineSections, parseTrafficData } from "@puls/shared";
+import { combineLanes, combineSections, parseCounterBlocks, parseTrafficData, type CounterReading } from "@puls/shared";
 import type { Segment } from "./data";
 import { getText } from "./data";
 
@@ -14,18 +14,25 @@ const MAX_AGE_MS = 15 * 60_000;
  * the median of its complete cross-sections (combineSections).
  */
 export async function loadLive(segments: Segment[]): Promise<Live | null> {
-  const xml = await getText("live/traffic.xml");
+  const [xml, a2] = await Promise.all([getText("live/traffic.xml"), getText("live/a2Traffic.xml")]);
   if (!xml) return null;
-  let parsed;
+  let readings: CounterReading[];
   try {
-    parsed = parseTrafficData(xml);
+    readings = parseTrafficData(xml).readings;
   } catch {
     return null;
   }
-  const byId = new Map(parsed.readings.map((r) => [r.siteId, r]));
-  const newest = parsed.readings.reduce((m, r) => (r.measuredAtUtc > m ? r.measuredAtUtc : m), "");
+  const newest = readings.reduce((m, r) => (r.measuredAtUtc > m ? r.measuredAtUtc : m), "");
   if (!newest) return null;
   const fresh = (iso: string) => Date.parse(newest) - Date.parse(iso) <= MAX_AGE_MS;
+  // The A2 counts single minutes: good for speed, too jumpy for vehicles per hour (the last full hour stays).
+  let minute: CounterReading[] = [];
+  try {
+    minute = a2 ? parseCounterBlocks(a2, "AZM:") : [];
+  } catch {
+    // The hourly values stay.
+  }
+  const byId = new Map([...readings, ...minute].map((r) => [r.siteId, r]));
   const out = new Map<string, LiveValue>();
   for (const f of segments) {
     const sections: Parameters<typeof combineSections>[0][number][] = [];
@@ -38,7 +45,7 @@ export async function loadLive(segments: Segment[]): Promise<Live | null> {
     }
     if (sections.length) {
       const { vehiclesPerHour: v, averageSpeedKmh: s } = combineSections(sections);
-      out.set(f.id, { vph: v === null ? null : Math.round(v), speed: s === null ? null : Math.round(s), atUtc: newest });
+      out.set(f.id, { vph: v === null || f.properties.road === "A2" ? null : Math.round(v), speed: s === null ? null : Math.round(s), atUtc: newest });
     }
   }
   return { atUtc: newest, segments: out };

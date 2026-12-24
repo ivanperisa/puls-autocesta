@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { TOLL_CLASSES, type NowFile, type PublicEvent, type RestArea, type TollFile } from "@puls/shared";
+import { TOLL_CLASSES, type Camera, type NowFile, type PublicEvent, type RestArea, type TollFile } from "@puls/shared";
 import { icy, type Signs, type Weather } from "../lib/conditions";
-import { getData, type Segment } from "../lib/data";
+import { camerasOn, getData, type Segment, type TruckPark } from "../lib/data";
 import { date, duration, eur, minutes, num, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { routeTime, routeTolls, type Place, type Travel } from "../lib/route";
+import type { OldTrip } from "../lib/oldroad";
+import { Cameras } from "./Cameras";
 import { LimitSign } from "./Conditions";
 import { Icon } from "./Icons";
-import { facilityList, stationName, titleCase } from "./Panel";
+import { OldRoad } from "./OldRoad";
+import { facilityList, stationName, titleCase, TruckList } from "./Panel";
 
 const CAR = TOLL_CLASSES.indexOf("I");
 /** Below this the delay is noise in HAC's estimate. */
@@ -25,12 +28,15 @@ type Props = {
   weather: Weather[];
   signs: Signs | null;
   restAreas: RestArea[];
+  cameras: Camera[];
+  trucks: TruckPark[];
+  oldRoad: OldTrip | null | undefined;
   colour: (id: string) => string;
   label: (id: string) => string;
   onSelect: (id: string) => void;
 };
 
-export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAreas, colour, label, onSelect }: Props) {
+export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAreas, cameras, trucks, oldRoad, colour, label, onSelect }: Props) {
   const { t, lang } = useLang();
   const [tolls, setTolls] = useState<TollFile | null>(null);
   useEffect(() => void getData<TollFile>("tolls.json").then(setTolls), []);
@@ -137,6 +143,10 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
         </section>
       )}
 
+      {tolls && <OldRoad old={oldRoad} km={km} s={totalS} toll={paid.reduce((a, p) => a + p.eur, 0)} roads={[...new Set(legs.map((s) => s.properties.road))]} />}
+
+      <Cameras cameras={camerasOn(cameras, legs)} title={t.camerasRoute} />
+
       {here.length > 0 && (
         <section>
           <h3>{t.routeWeather}</h3>
@@ -214,6 +224,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
           </ul>
         </section>
       )}
+      <TruckList trucks={trucks.filter((p) => order.has(p.segmentId)).sort((a, b) => order.get(a.segmentId)! - order.get(b.segmentId)!)} />
     </div>
   );
 }

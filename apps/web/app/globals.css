@@ -204,8 +204,6 @@ main,
   top: 0.75rem;
   left: 1.25rem;
   width: calc(var(--side) - 2.5rem);
-  background: var(--bg);
-  border-radius: var(--radius);
 }
 .search-row {
   display: flex;
@@ -213,13 +211,7 @@ main,
   height: var(--row);
 }
 .search-row + .search-row {
-  border-top: 1px solid var(--line);
-}
-.search:focus-within {
-  outline: 2px solid var(--accent);
-}
-.search .lang {
-  display: none;
+  border-top: 1px solid rgb(255 255 255 / 0.35);
 }
 .search .icon-btn:disabled {
   opacity: 0.35;
@@ -229,13 +221,12 @@ main,
   width: 12px;
   height: 12px;
   margin-left: 1rem;
-  border: 3px solid var(--accent);
+  border: 3px solid #fff;
   border-radius: 50%;
   box-sizing: border-box;
 }
 .end-to {
-  border-color: var(--ink);
-  background: var(--ink);
+  background: #fff;
 }
 .folded {
   display: flex;
@@ -263,7 +254,6 @@ main,
 }
 .trip svg {
   flex: none;
-  color: var(--accent);
 }
 .search-none {
   padding: 0.7rem 0.5rem;
@@ -291,8 +281,8 @@ main,
   appearance: none;
 }
 .search input::placeholder {
-  color: var(--muted);
-  opacity: 1;
+  color: #fff;
+  opacity: 0.8;
 }
 .search-results {
   position: absolute;
@@ -300,6 +290,7 @@ main,
   margin: 0;
   padding: 0.25rem;
   list-style: none;
+  color: var(--ink);
   background: var(--card);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -339,7 +330,7 @@ main,
 .seg {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--n), 1fr);
   margin: 0;
   padding: 3px;
   border: 0;
@@ -350,7 +341,7 @@ main,
   content: "";
   position: absolute;
   inset: 3px auto 3px 3px;
-  width: calc((100% - 6px) / 4);
+  width: calc((100% - 6px) / var(--n));
   border-radius: 7px;
   background: var(--card);
   box-shadow: 0 1px 3px rgba(27, 36, 32, 0.2);
@@ -561,25 +552,26 @@ main,
 /* Height of what floats at the top: the trip fields and the motorway buttons. */
 .home {
   --row: 46px;
-  --find: calc(2 * var(--row) + 1px);
-  --chips: 52px;
+  --find: calc(2 * var(--row) + 11px);
+  --chips: 100px;
 }
 .home.on-trip {
-  --find: var(--row);
+  --find: calc(var(--row) + 10px);
   --chips: 0px;
 }
 
 /* Motorways */
 .roads {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.3rem;
+}
+.home > .roads {
   position: absolute;
   z-index: 3;
   top: calc(0.75rem + var(--find) + 0.5rem);
   left: 1.25rem;
   width: calc(var(--side) - 2.5rem);
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 0.3rem;
 }
 .roads button {
   min-height: 44px;
@@ -952,23 +944,6 @@ main,
 }
 
 /* Content pages */
-.page {
-  max-width: 1040px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
-}
-.page h1 {
-  font-size: 2rem;
-  margin: 0 0 0.5rem;
-}
-.page h2 {
-  font-size: 1.35rem;
-  margin: 0 0 0.6rem;
-}
-.page section {
-  margin-top: 2.75rem;
-}
 .prose {
   max-width: 720px;
   line-height: 1.55;
@@ -1013,23 +988,6 @@ main,
 .revenue-grid h3 {
   margin: 0;
   font-size: 1.05rem;
-}
-.revenue-by {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.6rem;
-}
-.revenue-by button {
-  min-height: 40px;
-  padding: 0 0.9rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--card);
-}
-.revenue-by [aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #fff;
 }
 .bars {
   list-style: none;
@@ -1099,135 +1057,6 @@ main,
   background: var(--card);
   font-size: 1rem;
   max-width: 100%;
-}
-/* Toll: laid out like a motorway sign, with the amount as on a booth display. */
-.tolls {
-  max-width: 640px;
-}
-.toll-sign {
-  margin-top: 1rem;
-  padding: 1.1rem 1.25rem 1.25rem;
-  border-radius: 14px;
-  background: var(--accent);
-  color: #fff;
-  box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 5px #fff;
-}
-.toll-ends {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
-  align-items: end;
-  gap: 0.5rem;
-}
-.toll-ends label > span {
-  display: block;
-  font-size: 0.9rem;
-}
-.toll-ends select {
-  width: 100%;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-bottom: 2px solid rgb(255 255 255 / 0.45);
-  border-radius: 0;
-  background: none;
-  color: #fff;
-  font-size: 1.3rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-.toll-ends option {
-  color: var(--ink);
-  background: var(--card);
-  font-size: 1rem;
-}
-.toll-ends button {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: #fff;
-  transition: transform 120ms var(--ease-out);
-}
-.toll-ends button svg {
-  transform: rotate(90deg);
-}
-.toll-ends button:active {
-  transform: scale(0.94);
-}
-.toll-ends button:disabled {
-  opacity: 0.4;
-}
-.toll-ends :is(select, button):focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-.odometer {
-  display: flex;
-  margin: 1.1rem 0 0;
-  height: 1.1em;
-  overflow: hidden;
-  font-size: clamp(3.4rem, 17vw, 5rem);
-  font-weight: 600;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  white-space: pre;
-}
-.digit > span {
-  display: block;
-  transition: transform 500ms var(--ease-out);
-}
-.digit > span > span {
-  display: block;
-  height: 1.1em;
-}
-.toll-sub {
-  margin: 0.35rem 0 0;
-}
-.vehicles {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.35rem;
-  margin: 1.25rem 0 0;
-  padding: 0;
-  border: 0;
-}
-.vehicles legend {
-  padding: 0 0 0.5rem;
-  font-weight: 600;
-}
-.vehicles label {
-  --vehicle-bg: var(--card);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  padding: 0.7rem 0.2rem 0.5rem;
-  border: 2px solid var(--line);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: transform 120ms var(--ease-out);
-}
-.vehicles label:active {
-  transform: scale(0.97);
-}
-.vehicles label:has(:checked) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.vehicles label:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.vehicles input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
 }
 .vehicle {
   max-width: 100%;
@@ -1321,6 +1150,339 @@ a.btn {
   transition: transform 400ms var(--ease-out);
 }
 
+/* The motorway sign: top of every screen, same place, width and shape. */
+.board {
+  padding: 5px 8px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px #fff;
+}
+.board :focus-visible {
+  outline-color: #fff;
+}
+.board .icon-btn {
+  margin: 0;
+}
+.board .lang {
+  display: none;
+  place-items: center;
+  color: #fff;
+}
+.board .shield {
+  background: #fff;
+  color: var(--accent);
+}
+.board a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding-left: 0.75rem;
+}
+.board-head h1 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.board-sub {
+  margin: 0;
+  padding: 0 0.75rem 0.35rem;
+}
+.board-sub:last-child {
+  padding-bottom: 0.7rem;
+}
+.board select {
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.board :is(option, optgroup) {
+  color: var(--ink);
+  background: var(--card);
+  font-size: 1rem;
+}
+.toll-ends select {
+  margin-left: -4px;
+}
+.board > select {
+  margin: 0 0.75rem 0.7rem;
+  width: calc(100% - 1.5rem);
+}
+.toll-ends {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+}
+.toll-ends .lang {
+  align-self: start;
+}
+.toll-ends label {
+  display: block;
+  padding: 0.4rem 0 0.1rem 0.75rem;
+}
+.toll-ends label > span {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+.toll-ends label:first-child {
+  grid-column: 1;
+}
+.toll-ends label:not(:first-child) {
+  grid-column: 1;
+  border-top: 1px solid rgb(255 255 255 / 0.35);
+}
+.amount {
+  container-type: inline-size;
+  margin: 0.35rem 0.75rem;
+}
+.odometer {
+  display: flex;
+  margin: 0;
+  height: 1.1em;
+  overflow: hidden;
+  font-size: min(4.5rem, calc(100cqi / (var(--n) * 0.52)));
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+.digit > span {
+  display: block;
+  transition: transform 500ms var(--ease-out);
+}
+.digit > span > span {
+  display: block;
+  height: 1.1em;
+}
+
+/* Statistics, tolls, about: the sign and its controls on the left, the answer in detail on the right. */
+.screen {
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+}
+.col {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 1.25rem 1.5rem;
+}
+.col > * {
+  flex: none;
+  min-width: 0;
+}
+.stage {
+  min-width: 0;
+  max-width: 1120px;
+  padding: 0.25rem 2rem 4rem;
+  border-left: 1px solid var(--line);
+}
+.narrow {
+  max-width: 720px;
+}
+.stage section {
+  margin-bottom: 2rem;
+}
+.stage h3,
+.stage h2,
+.col h3,
+.side h3 {
+  margin: 1.5rem 0 0.4rem;
+  font-size: 1.1rem;
+}
+.stage h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.stage .rank-grid .muted,
+.stage h3 + .muted {
+  margin: 0 0 0.35rem;
+}
+.revenue .seg {
+  max-width: 320px;
+}
+.dim {
+  opacity: 0.35;
+}
+.count {
+  font-weight: 400;
+}
+
+/* Vehicles: the same tiles as the motorways. */
+.vehicles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.vehicles label {
+  --vehicle-bg: var(--bg);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.5rem 0.15rem 0.35rem;
+  border-radius: 8px;
+  background: var(--bg);
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out), background-color 120ms ease;
+}
+.vehicles label:active {
+  transform: scale(0.96);
+}
+.vehicles label:has(:checked) {
+  --vehicle-bg: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.vehicles label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.vehicles input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.col .vehicle-name {
+  margin: 0;
+}
+.col .btn {
+  align-self: start;
+}
+
+/* Two ways to get there */
+.ways {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ways li {
+  padding: 0.5rem 0;
+}
+.way-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.way-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.ways .bar {
+  height: 8px;
+  margin: 0.4rem 0 0.25rem;
+}
+/* State roads have blue signs. */
+.way-old .shield,
+.way-old .bar > span {
+  background: #1f5fa8;
+}
+
+/* Cameras */
+.cams {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  touch-action: pan-x;
+}
+.cams li {
+  flex: 0 0 min(280px, 82%);
+  scroll-snap-align: start;
+}
+.cams li:only-child {
+  flex-basis: 100%;
+}
+.cams figure {
+  margin: 0;
+}
+.cams img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--line);
+}
+.cams figcaption {
+  padding: 0.25rem 0 0.35rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hover-popup img {
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin-top: 0.4rem;
+  border-radius: 4px;
+  background: var(--line);
+}
+.hover-popup .maplibregl-popup-content a {
+  display: block;
+  padding: 0.6rem 0 0.2rem;
+}
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.needs legend {
+  padding: 0 0 0.35rem;
+}
+.needs button {
+  min-height: 40px;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg);
+  font-weight: 500;
+}
+.needs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+.needs p {
+  flex-basis: 100%;
+  margin: 0.25rem 0 0;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .tabs a:hover {
     color: var(--ink);
@@ -1348,13 +1510,8 @@ a.btn {
   body {
     padding-bottom: var(--tabs);
   }
-  .brand {
-    padding: calc(0.6rem + var(--safe-top)) 1.25rem 0.6rem;
-  }
+  .topbar .brand,
   .topbar .lang {
-    margin: var(--safe-top) 0.5rem 0 0;
-  }
-  .topbar.on-map {
     display: none;
   }
   .tabs {
@@ -1385,7 +1542,7 @@ a.btn {
     color: var(--accent);
     box-shadow: none;
   }
-  .topbar.on-map ~ .banner {
+  .topbar ~ .banner {
     padding-top: calc(0.5rem + var(--safe-top));
   }
 
@@ -1405,28 +1562,37 @@ a.btn {
     left: 0.75rem;
     right: 0.75rem;
     width: auto;
-    background: var(--card);
-    box-shadow: var(--shadow);
-  }
+    }
   .banner ~ .home .search {
     top: 0.6rem;
   }
-  .roads {
-    top: calc(0.6rem + var(--find) + 0.5rem + var(--safe-top));
-    left: 0.75rem;
-    width: calc(100% - 1.5rem);
+  .home {
+    --chips: 52px;
   }
-  .banner ~ .home .roads {
+  .roads {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -0.75rem;
+    padding: 0 0.75rem 4px;
+  }
+  .home > .roads {
+    top: calc(0.6rem + var(--find) + 0.5rem + var(--safe-top));
+    left: 0;
+    width: 100%;
+    margin: 0;
+  }
+  .banner ~ .home > .roads {
     top: calc(0.6rem + var(--find) + 0.5rem);
   }
   .roads button {
+    flex: 1 0 46px;
+  }
+  .home > .roads button {
     box-shadow: 0 1px 4px rgb(20 40 30 / 0.22);
   }
-  .roads button:not([aria-pressed="true"]) {
+  .home > .roads button:not([aria-pressed="true"]) {
     background: var(--card);
-  }
-  .search .lang {
-    display: block;
   }
   .home .maplibregl-ctrl-top-right {
     top: calc(0.6rem + var(--find) + var(--chips) + var(--safe-top));
@@ -1436,6 +1602,36 @@ a.btn {
     bottom: var(--peek, 200px);
   }
 
+  .home.on-trip {
+    --chips: 0px;
+  }
+  .screen {
+    display: block;
+    border: 0;
+    padding-top: var(--safe-top);
+  }
+  .banner ~ .screen {
+    padding-top: 0;
+  }
+  .screen .col {
+    position: static;
+    max-height: none;
+    padding: 0.6rem 0.75rem 0;
+    gap: 0.5rem;
+  }
+  .screen .stage {
+    padding: 0.5rem 1rem 2rem;
+    border: 0;
+  }
+  .board .lang {
+    display: grid;
+  }
+  .toll-ends {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .wide-only {
+    display: none;
+  }
   .side {
     z-index: 3;
     inset: auto 0 0;
@@ -1484,9 +1680,6 @@ a.btn {
   .now {
     padding-bottom: 0.6rem;
   }
-  .page h1 {
-    font-size: 1.65rem;
-  }
   .records {
     grid-template-columns: 1fr;
     gap: 0;
@@ -1501,14 +1694,4 @@ a.btn {
   ::before {
     transition-duration: 0s !important;
   }
-}
-.revenue .figures {
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  align-items: end;
-}
-.revenue .figure:first-child {
-  grid-column: 1 / -1;
-}
-.revenue .figure:first-child .figure-value {
-  font-size: 3rem;
 }

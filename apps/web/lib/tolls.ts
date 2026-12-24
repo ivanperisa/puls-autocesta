@@ -37,6 +37,10 @@ const PLACES: Record<string, string> = {
   "Sl. Brod zapad": "Sl.Brod Zapad",
   "Sl. Brod istok": "Sl.Brod Istok",
   "ČCP Svilaj": "Svilaj",
+  Mokrice: "Zabok",
+  Začretje: "Sveti Križ Začretje",
+  "Nova Vas": "Novigrad (Istra)",
+  "Tunel Učka": "Veprinac",
 };
 /** Name of a toll station on the map screen. */
 export const placeOfStation = (station: string) => PLACES[station] ?? station;

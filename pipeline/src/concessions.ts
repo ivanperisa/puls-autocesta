@@ -170,7 +170,7 @@ export function buildConcessions(osm: readonly (OsmWay | OsmNode)[], sensors: re
       if (!section || section.key !== key || m - section.m > SAME_SECTION_M) section = { key, m };
       const km = Math.round(section.m);
       const direction = dir === "increasing" ? "aligned" : "opposite";
-      sites.push({ id: s.id, kind: s.kind, name: null, road: c.road, distanceAlongM: km, direction, position: s.position, sectionId: s.kind === "counter" ? `${c.road}:${km}:${direction}` : s.id });
+      sites.push({ id: s.id, kind: s.kind, name: s.kind === "counter" ? null : `${c.road}, ${Math.round(km / 1000)}. km`, road: c.road, distanceAlongM: km, direction, position: s.position, sectionId: s.kind === "counter" ? `${c.road}:${km}:${direction}` : s.id });
     }
   }
   return { locations, sites, lines };

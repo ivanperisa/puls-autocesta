@@ -3,10 +3,11 @@ import type * as GeoJSON from "geojson";
 
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Popup as MlPopup } from "maplibre-gl";
-import type { PublicEvent, RestArea } from "@puls/shared";
+import type { Camera, PublicEvent, RestArea } from "@puls/shared";
 import { icy, type SignSpot, type Weather } from "../lib/conditions";
+import { pictureUrl } from "./Cameras";
 import { titleCase } from "./Panel";
-import type { Segment } from "../lib/data";
+import type { Segment, TollStation, TruckPark } from "../lib/data";
 
 export type SegmentStyle = { color: string; label: string; title: string };
 export type View = { lon: number; lat: number; zoom: number; explicit?: boolean };
@@ -29,7 +30,16 @@ type Props = {
   meteoTitle: (s: Weather) => string;
   restAreas: RestArea[];
   restTitle: (r: RestArea) => string;
-  show: { events: boolean; signs: boolean; chargers: boolean; meteo: boolean; rest: boolean; labels: boolean };
+  cameras: Camera[];
+  trucks: TruckPark[];
+  truckTitle: (p: TruckPark) => string;
+  tolls: TollStation[];
+  tollTitle: (s: TollStation) => string;
+  /** Link under a toll station that the price list knows. */
+  tollLink: (s: TollStation) => { href: string; text: string } | null;
+  /** The state road beside the trip. */
+  oldRoad: [number, number][][];
+  show: { cameras: boolean; trucks: boolean; tolls: boolean; events: boolean; signs: boolean; chargers: boolean; meteo: boolean; rest: boolean; labels: boolean };
   view: View;
   onView: (v: View) => void;
 };
@@ -76,16 +86,21 @@ export function MapView(p: Props) {
         m.addSource("events", { type: "geojson", data: empty });
         m.addSource("meteo", { type: "geojson", data: empty });
         m.addSource("rest", { type: "geojson", data: empty });
-        for (const id of ["signs", "chargers", "junctions", "ends"]) m.addSource(id, { type: "geojson", data: empty });
+        for (const id of ["signs", "chargers", "junctions", "ends", "cameras", "trucks", "tolls", "oldroad"]) m.addSource(id, { type: "geojson", data: empty });
         for (const kmh of LIMITS) m.addImage(`limit-${kmh}`, drawLimit(kmh), { pixelRatio: 3 });
         m.addImage("sign-warning", drawTriangle("!"), { pixelRatio: 3 });
         m.addImage("sign-slippery", drawTriangle("drop"), { pixelRatio: 3 });
         m.addImage("sign-closed", drawClosed(), { pixelRatio: 3 });
         m.addImage("charger", drawCharger(), { pixelRatio: 3 });
+        m.addImage("camera", drawCamera(), { pixelRatio: 3 });
+        m.addImage("truck", drawLetter("P", "#1f5fa8", "#fff", 8), { pixelRatio: 3 });
+        m.addImage("toll", drawLetter("€", "#fff", "#0b6b45", 24), { pixelRatio: 3 });
         // Each direction is drawn on its right-hand side of the road (driving on the right).
         const offset = ["interpolate", ["exponential", 1.5], ["zoom"], 6, 1.2, 10, 3, 14, 7] as unknown as number;
         const ramp = (extra: number) => ["interpolate", ["exponential", 1.5], ["zoom"], 6, 2 + extra, 10, 4 + extra, 14, 8 + extra] as unknown as number;
         const width = ramp(0);
+        m.addLayer({ id: "oldroad-casing", type: "line", source: "oldroad", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 6 } });
+        m.addLayer({ id: "oldroad", type: "line", source: "oldroad", layout: { "line-join": "round" }, paint: { "line-color": "#1f5fa8", "line-width": 3, "line-dasharray": [2, 1] } });
         m.addLayer({ id: "segments-casing", type: "line", source: "segments", layout: { "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": ramp(2), "line-offset": offset, "line-opacity": ["get", "opacity"] as unknown as number } });
         m.addLayer({
           id: "segments-selected",
@@ -143,6 +158,10 @@ export function MapView(p: Props) {
         // Colliding signs give way to the lower limit.
         m.addLayer({ id: "signs", type: "symbol", source: "signs", minzoom: 8, filter: [">=", ["zoom"], ["get", "from"]], layout: { "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 8, 0.7, 12, 1.1], "symbol-sort-key": ["get", "rank"], "icon-padding": 1 } });
         m.addLayer({ id: "chargers", type: "symbol", source: "chargers", layout: { "icon-image": "charger", "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.7, 11, 1.1], "icon-allow-overlap": true } });
+        const size = ["interpolate", ["linear"], ["zoom"], 7, 0.7, 12, 1.1] as unknown as number;
+        m.addLayer({ id: "tolls", type: "symbol", source: "tolls", minzoom: 7, layout: { "icon-image": "toll", "icon-size": size, "icon-padding": 0 } });
+        m.addLayer({ id: "trucks", type: "symbol", source: "trucks", minzoom: 6.5, layout: { "icon-image": "truck", "icon-size": size, "icon-padding": 0 } });
+        m.addLayer({ id: "cameras", type: "symbol", source: "cameras", minzoom: 8.5, layout: { "icon-image": "camera", "icon-size": size, "icon-padding": 0 } });
         m.addLayer({ id: "ends", type: "circle", source: "ends", paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
         ready.current = true;
         sync();
@@ -154,7 +173,7 @@ export function MapView(p: Props) {
           if (all.length) {
             const xs = all.map((c) => c[0]);
             const ys = all.map((c) => c[1]);
-            m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 84, bottom: 230, left: 16, right: 16 } : 40, duration: 0 });
+            m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 170, bottom: 230, left: 16, right: 16 } : 40, duration: 0 });
           }
         }
         setMapReady(true);
@@ -176,16 +195,16 @@ export function MapView(p: Props) {
       hover("meteo", (pr) => String(pr.title ?? ""));
       hover("rest", (pr) => String(pr.title ?? ""));
       hover("signs", (pr) => String(pr.title ?? ""));
-      hover("chargers", (pr) => String(pr.title ?? ""));
+      for (const id of ["chargers", "cameras", "trucks", "tolls"]) hover(id, (pr) => String(pr.title ?? ""));
       m.on("click", (e) => {
         popup!.remove();
         const { x, y } = e.point;
         const around = (d: number): [[number, number], [number, number]] => [[x - d, y - d], [x + d, y + d]];
         // Points lie on top of the road and are small: they win, with room for a finger.
-        const point = m.queryRenderedFeatures(around(6), { layers: ["chargers", "signs", "events", "rest", "meteo"] })[0];
+        const point = m.queryRenderedFeatures(around(6), { layers: ["cameras", "tolls", "trucks", "chargers", "signs", "events", "rest", "meteo"] })[0];
         if (point?.layer.id === "events" && point.properties.segment) return latest.current.onSelect(String(point.properties.segment));
         if (point) {
-          popup!.setLngLat(e.lngLat).setText(String(point.properties.title ?? "")).addTo(m);
+          popup!.setLngLat(e.lngLat).setDOMContent(card(point.properties)).addTo(m);
           return;
         }
         const exact = m.queryRenderedFeatures(e.point, { layers: ["segments"] })[0];
@@ -259,11 +278,16 @@ export function MapView(p: Props) {
         : [],
     );
     points("chargers", q.show.chargers ? q.chargers.map((c) => ({ type: "Feature", geometry: { type: "Point", coordinates: [c.position.lon, c.position.lat] }, properties: { title: q.restTitle(c) } })) : []);
+    const point = (at: { lon: number; lat: number }, properties: GeoJSON.GeoJsonProperties): GeoJSON.Feature => ({ type: "Feature", geometry: { type: "Point", coordinates: [at.lon, at.lat] }, properties });
+    points("cameras", q.show.cameras ? q.cameras.map((c) => point(c, { title: c.title, img: c.url })) : []);
+    points("trucks", q.show.trucks ? q.trucks.map((c) => point(c, { title: q.truckTitle(c) })) : []);
+    points("tolls", q.show.tolls ? q.tolls.map((c) => ((l) => point(c, { title: q.tollTitle(c), href: l?.href, link: l?.text }))(q.tollLink(c))) : []);
+    points("oldroad", q.oldRoad.map((coordinates) => ({ type: "Feature", geometry: { type: "LineString", coordinates }, properties: {} })));
     m.setLayoutProperty("segments-labels", "visibility", q.show.labels ? "visible" : "none");
     m.setFilter("segments-selected", ["==", ["get", "id"], q.selectedId ?? ""]);
   };
 
-  useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.road, p.route, p.show, p.selectedId, p.eventTitle, p.meteoTitle, p.restTitle]);
+  useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.cameras, p.trucks, p.truckTitle, p.tolls, p.tollTitle, p.tollLink, p.oldRoad, p.road, p.route, p.show, p.selectedId, p.eventTitle, p.meteoTitle, p.restTitle]);
 
   // Bring a selected segment into the part of the map the panel does not cover.
   useEffect(() => {
@@ -291,7 +315,7 @@ export function MapView(p: Props) {
     const el = m.getContainer();
     const xs = all.map((c) => c[0]);
     const ys = all.map((c) => c[1]);
-    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 84, bottom: Math.round(el.clientHeight * 0.55), left: 30, right: 30 } : 60, duration: 600 });
+    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 110, bottom: Math.round(el.clientHeight * 0.55), left: 30, right: 30 } : 60, duration: 600 });
   }, [p.road, p.route, p.segments, mapReady]);
 
   return <div ref={box} className="map" role="application" aria-label="Karta autocesta" />;
@@ -300,6 +324,27 @@ export function MapView(p: Props) {
 /** The map lies behind the search field and the bottom sheet on phones. */
 const isPhone = (el: HTMLElement) => el.ownerDocument.defaultView!.matchMedia("(max-width: 760px)").matches;
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
+
+/** What a tapped point says; cameras bring their picture, toll stations a link. */
+function card(p: GeoJSON.GeoJsonProperties): HTMLElement {
+  const el = document.createElement("div");
+  el.append(String(p?.title ?? ""));
+  if (p?.img) {
+    const img = document.createElement("img");
+    img.src = pictureUrl(String(p.img));
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => img.remove();
+    el.append(img);
+  }
+  if (p?.href) {
+    const a = document.createElement("a");
+    a.href = String(p.href);
+    a.textContent = String(p.link);
+    el.append(a);
+  }
+  return el;
+}
 
 const LIMITS = [40, 50, 60, 70, 80, 90, 100, 110, 120, 130];
 const ICON_PX = 66; // 22 px at 3x
@@ -394,6 +439,43 @@ const drawCharger = () =>
     c.closePath();
     c.fillStyle = "#fff";
     c.fill();
+  });
+
+const drawCamera = () =>
+  draw((c) => {
+    c.beginPath();
+    c.roundRect(6, 12, 54, 42, 11);
+    c.fillStyle = "#1b2420";
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = "#fff";
+    c.stroke();
+    c.fillStyle = "#fff";
+    c.beginPath();
+    c.roundRect(15, 23, 23, 20, 4);
+    c.fill();
+    c.beginPath();
+    c.moveTo(41, 31);
+    c.lineTo(51, 24);
+    c.lineTo(51, 42);
+    c.lineTo(41, 35);
+    c.fill();
+  });
+
+const drawLetter = (letter: string, back: string, front: string, radius: number) =>
+  draw((c) => {
+    c.beginPath();
+    c.roundRect(8, 8, 50, 50, radius);
+    c.fillStyle = back;
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = back === "#fff" ? front : "#fff";
+    c.stroke();
+    c.fillStyle = front;
+    c.font = "600 36px Barlow, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(letter, 33, 35);
   });
 
 function screenDistance(m: MlMap, g: GeoJSON.Geometry, x: number, y: number): number {

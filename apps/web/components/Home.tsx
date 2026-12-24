@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { addDays, localParts, type DayFile, type NowFile, type PublicEvent, type RestAreasFile } from "@puls/shared";
-import { load, type Segment } from "../lib/data";
+import { addDays, localParts, type Camera, type DayFile, type NowFile, type PublicEvent, type RestAreasFile } from "@puls/shared";
+import { camerasOn, load, type Places, type Segment, type TollStation, type TruckPark } from "../lib/data";
 import { date, minutes, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { loadLive, type Live } from "../lib/live";
@@ -11,9 +11,11 @@ import { buildRoads, opposite } from "../lib/roads";
 import { buildPlaces, findRoute, loadTravel, placeNamed, type Place, type Travel } from "../lib/route";
 import { colorFor, METRICS, NO_DATA, SCALES, valueOf, type Metric } from "../lib/scale";
 import { useSheet } from "../lib/useSheet";
+import { Choice } from "./Board";
 import { Icon } from "./Icons";
 import { MapView, type SegmentStyle, type View } from "./MapView";
-import { facilityList, Panel, segmentName, stationName, titleCase } from "./Panel";
+import { useOldRoad } from "./OldRoad";
+import { facilityList, Panel, segmentName, stationName, titleCase, truckFacilities } from "./Panel";
 import { RoutePanel } from "./RoutePanel";
 import { RoutePlanner } from "./RoutePlanner";
 import { RoadPicker, RoadStrip } from "./RoadPicker";
@@ -23,6 +25,8 @@ const DEFAULT_VIEW: View = { lon: 16.0, lat: 44.6, zoom: 6.4 };
 const LIVE_LATE_MS = 30 * 60_000;
 const LIST_ROWS = 6;
 const NO_SPOTS: SignSpot[] = [];
+const NO_LINES: [number, number][][] = [];
+const TRUCK_NEEDS = ["fence", "shower", "food", "hotel", "fuel"] as const;
 const EVENT_TYPES = ["accident", "closure", "roadworks", "weather", "other"] as const;
 
 type Slider = { date: string; index: number; playing: boolean } | null;
@@ -54,7 +58,10 @@ export function Home() {
   const trip = from !== null && to !== null;
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<View | null>(null);
-  const [show, setShow] = useState({ events: true, signs: true, chargers: false, meteo: false, rest: false, labels: true });
+  const [show, setShow] = useState({ cameras: true, trucks: false, tolls: false, events: true, signs: true, chargers: false, meteo: false, rest: false, labels: true });
+  const [cameras, setCameras] = useState<Camera[]>([]);
+  const [fixed, setFixed] = useState<Places>({ trucks: [], tolls: [] });
+  const [needs, setNeeds] = useState<Set<string>>(new Set());
   const [types, setTypes] = useState<Set<string>>(new Set(["accident", "closure", "roadworks"]));
   const [slider, setSlider] = useState<Slider>(null);
   const [day, setDay] = useState<DayFile | null>(null);
@@ -78,6 +85,8 @@ export function Home() {
     setView(u.view);
     load.network().then((n) => setNetwork(n ? n.features.filter((f) => !f.properties.composite) : null));
     load.restAreas().then(setRest);
+    load.cameras().then((c) => setCameras(c?.cameras ?? []));
+    load.places().then(setFixed);
   }, [sheet.setSnap]);
 
   // Hourly statistics and the live feed refresh every 5 minutes.
@@ -214,6 +223,13 @@ export function Home() {
   const places = useMemo(() => buildPlaces(network ?? [], titleCase), [network]);
   const legs = useMemo(() => (network && from && to ? findRoute(network, from, to) : null), [network, from, to]);
   const onRoute = useMemo(() => (legs ? new Set(legs.map((s) => s.id)) : null), [legs]);
+  const oldRoad = useOldRoad(legs);
+  const oldLines = trip && oldRoad ? oldRoad.lines : NO_LINES;
+  const mapCameras = useMemo(() => (onRoute ? cameras.filter((c) => onRoute.has(c.segmentId)) : cameras), [cameras, onRoute]);
+  const mapTrucks = useMemo(() => fixed.trucks.filter((p) => (!onRoute || onRoute.has(p.segmentId)) && [...needs].every((n) => p.has.includes(n))), [fixed, onRoute, needs]);
+  const truckTitle = useCallback((p: TruckPark) => [p.name, t.truckSpaces(p.spaces), truckFacilities(p, t.truckHas), t.truckSource].filter(Boolean).join("\n"), [t]);
+  const tollTitle = useCallback((s: TollStation) => t.tollStation(s.name, s.road), [t]);
+  const tollLink = useCallback((s: TollStation) => (s.station ? { href: `/cestarina/?od=${encodeURIComponent(s.station)}${lang === "en" ? "&lang=en" : ""}`, text: t.tollFromHere } : null), [t, lang]);
   const chooseTrip = useCallback(
     (a: Place | null, b: Place | null) => {
       setFrom(a);
@@ -306,6 +322,13 @@ export function Home() {
           meteoTitle={meteoTitle}
           restAreas={rest?.areas ?? []}
           restTitle={restTitle}
+          cameras={mapCameras}
+          trucks={mapTrucks}
+          truckTitle={truckTitle}
+          tolls={fixed.tolls}
+          tollTitle={tollTitle}
+          tollLink={tollLink}
+          oldRoad={oldLines}
           show={show}
           view={view}
           onView={setView}
@@ -330,6 +353,8 @@ export function Home() {
               weather={selectedWeather}
               signs={signs?.bySegment.get(selectedSeg.id)}
               restAreas={(rest?.areas ?? []).filter((a) => a.nearestSegmentId && (a.nearestSegmentId === selectedSeg.id || a.nearestSegmentId === other?.id))}
+              cameras={camerasOn(cameras, [selectedSeg, other])}
+              trucks={fixed.trucks.filter((p) => p.segmentId === selectedSeg.id || p.segmentId === other?.id)}
               opposite={other}
               onSelect={select}
               onClose={() => select(null)}
@@ -347,6 +372,9 @@ export function Home() {
               weather={weather}
               signs={signs}
               restAreas={rest?.areas ?? []}
+              cameras={cameras}
+              trucks={fixed.trucks}
+              oldRoad={oldRoad}
               colour={(id) => styles.get(id)?.color ?? NO_DATA}
               label={(id) => styles.get(id)?.label ?? ""}
               onSelect={select}
@@ -354,15 +382,7 @@ export function Home() {
           ) : (
             <>
               <div data-peek className="now">
-                <fieldset className="seg" style={{ "--i": METRICS.indexOf(metric) } as React.CSSProperties}>
-                  <legend className="sr-only">{t.measure}</legend>
-                  {METRICS.map((m) => (
-                    <label key={m}>
-                      <input type="radio" name="metric" value={m} checked={m === metric} onChange={() => setMetric(m)} />
-                      {t[`short_${m}`]}
-                    </label>
-                  ))}
-                </fieldset>
+                <Choice label={t.measure} name="metric" options={METRICS.map((m) => [m, t[`short_${m}`]] as const)} value={metric} onChange={setMetric} />
                 <Legend metric={effMetric} />
                 <div className="when">
                   <button aria-pressed={!slider} onClick={() => setSlider(null)}>
@@ -503,9 +523,12 @@ export function Home() {
                   {(
                     [
                       ["signs", t.layerSigns],
+                      ["cameras", t.layerCameras],
+                      ["tolls", t.layerTolls],
                       ["chargers", t.layerChargers],
                       ["meteo", t.layerMeteo],
                       ["rest", t.layerRest],
+                      ["trucks", t.layerTrucks],
                       ["labels", t.layerLabels],
                     ] as const
                   ).map(([k, label]) => (
@@ -515,6 +538,28 @@ export function Home() {
                     </label>
                   ))}
                 </div>
+                {show.trucks && (
+                  <fieldset className="needs">
+                    <legend className="small muted">{t.truckNeeds}</legend>
+                    {TRUCK_NEEDS.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={needs.has(n)}
+                        onClick={() => {
+                          const next = new Set(needs);
+                          if (!next.delete(n)) next.add(n);
+                          setNeeds(next);
+                        }}
+                      >
+                        {t.truckHas[n]}
+                      </button>
+                    ))}
+                    <p className="small muted">
+                      {mapTrucks.length} / {fixed.trucks.length}. {t.truckSource}
+                    </p>
+                  </fieldset>
+                )}
               </section>
               <p className="muted small">{t.footer}</p>
             </>

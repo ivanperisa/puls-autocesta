@@ -1,4 +1,4 @@
-import { parseSigns, parseWeatherData, SIGN_KINDS, type MeteoStation, type SignKind, type SignsFile, type WeatherReading } from "@puls/shared";
+import { parseA2Signs, parseA2Weather, parseSigns, parseWeatherData, SIGN_KINDS, type MeteoStation, type SignKind, type SignsFile, type WeatherReading } from "@puls/shared";
 import { getData, getText, type Segment } from "./data";
 
 const MAX_AGE_MS = 45 * 60_000;
@@ -9,11 +9,18 @@ export type Signs = { atUtc: string; spots: SignSpot[]; bySegment: Map<string, S
 
 /** What the signs above the road show now, one entry per gantry. Null when the feed is missing or stale. */
 export async function loadSigns(): Promise<Signs | null> {
-  const [file, xml] = await Promise.all([getData<SignsFile>("signs.json"), getText("live/signs.xml")]);
+  const [file, xml, a2] = await Promise.all([getData<SignsFile>("signs.json"), getText("live/signs.xml"), getText("live/a2Signs.xml")]);
   if (!file || !xml) return null;
   const { publishedAtUtc, signs } = parseSigns(xml);
   if (!publishedAtUtc || Date.now() - Date.parse(publishedAtUtc) > MAX_AGE_MS) return null;
-  const state = new Map(signs.map((s) => [s.id.slice("VMS:".length), s]));
+  let other: typeof signs = [];
+  try {
+    const f = a2 ? parseA2Signs(a2) : null;
+    if (f?.publishedAtUtc && Date.now() - Date.parse(f.publishedAtUtc) <= MAX_AGE_MS) other = f.signs;
+  } catch {
+    // HAC's signs do not depend on the A2.
+  }
+  const state = new Map([...signs, ...other].map((s) => [s.id.replace(/^VMS:/, ""), s]));
   const spots: SignSpot[] = [];
   const bySegment = new Map<string, SegmentSigns>();
   for (const [segmentId, lon, lat, ids] of file.sites) {
@@ -36,11 +43,11 @@ export type Weather = Omit<WeatherReading, "stationId"> & Pick<MeteoStation, "id
 
 /** Latest reading of every station that is still reporting. */
 export async function loadWeather(stations: MeteoStation[]): Promise<Weather[]> {
-  const xml = await getText("live/meteo.xml");
-  if (!xml) return [];
+  const [xml, a2] = await Promise.all([getText("live/meteo.xml"), getText("live/a2Meteo.xml")]);
+  const readings = [...(xml ? parseWeatherData(xml).readings : []), ...(a2 ? parseA2Weather(a2) : [])];
   const place = new Map(stations.map((s) => [s.id, s]));
   const latest = new Map<string, Weather>();
-  for (const { stationId, ...r } of parseWeatherData(xml).readings) {
+  for (const { stationId, ...r } of readings) {
     const s = place.get(stationId);
     if (!s || Date.now() - Date.parse(r.measuredAtUtc) > MAX_AGE_MS) continue;
     const old = latest.get(s.id);

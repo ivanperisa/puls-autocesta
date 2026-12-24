@@ -1,4 +1,6 @@
 import type {
+  Camera,
+  CamerasFile,
   ForecastAccuracyFile,
   MeteoFile,
   NetworkFile,
@@ -36,7 +38,29 @@ export async function getText(path: string): Promise<string | null> {
   }
 }
 
+/** Static lists from the site itself: truck parking (HAC, 2017) and toll stations. */
+export type TruckPark = { name: string; segmentId: string; lon: number; lat: number; spaces: number; has: string[] };
+export type TollStation = { name: string; road: string; lon: number; lat: number; /** Name in the price list. */ station: string | null };
+export type Places = { trucks: TruckPark[]; tolls: TollStation[] };
+
+let places: Promise<Places> | null = null;
+const loadPlaces = () =>
+  (places ??= fetch("/places.json")
+    .then(async (r) => (r.ok ? ((await r.json()) as Places) : { trucks: [], tolls: [] }))
+    .catch(() => ({ trucks: [], tolls: [] })));
+
+/** Cameras along the given segments, in driving order. */
+export function camerasOn(cameras: readonly Camera[], legs: readonly (Segment | null)[]): Camera[] {
+  return legs.flatMap((s) => {
+    if (!s) return [];
+    const along = (c: Camera) => s.geometry.coordinates.reduce((best, [x, y], i) => ((d) => (d < best.d ? { d, i } : best))(Math.hypot((x! - c.lon) * 0.7, y! - c.lat)), { d: Infinity, i: 0 }).i;
+    return cameras.filter((c) => c.segmentId === s.id).sort((a, b) => along(a) - along(b));
+  });
+}
+
 export const load = {
+  places: loadPlaces,
+  cameras: () => getData<CamerasFile>("cameras.json"),
   network: () => getData<NetworkFile>("network/segments.geojson"),
   now: (fresh = false) => getData<NowFile>("now.json", fresh),
   status: (fresh = false) => getData<Status>("status.json", fresh),

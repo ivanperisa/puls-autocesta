@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { RULES, isCroatianHoliday, localParts, median, type MeteoStation, type PublicEvent, type RestArea, type RevenueFile, type SegmentFile, type SegmentNow } from "@puls/shared";
-import { load, type Segment } from "../lib/data";
+import { RULES, type Camera, isCroatianHoliday, localParts, median, type MeteoStation, type PublicEvent, type RestArea, type RevenueFile, type SegmentFile, type SegmentNow } from "@puls/shared";
+import { load, type Segment, type TruckPark } from "../lib/data";
 import { arrow, date, euros, minutes, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import type { LiveValue } from "../lib/live";
@@ -10,6 +10,7 @@ import { colorFor } from "../lib/scale";
 import { Heatmap, Plot, PlotFigure } from "./Charts";
 import type { SegmentSigns, Weather } from "../lib/conditions";
 import { Meter, SignSummary, WeatherTiles } from "./Conditions";
+import { Cameras } from "./Cameras";
 import { Icon } from "./Icons";
 
 type Props = {
@@ -21,6 +22,8 @@ type Props = {
   weather: { station: Weather; km: number; gust: number } | null;
   signs: SegmentSigns | undefined;
   restAreas: RestArea[];
+  cameras: Camera[];
+  trucks: TruckPark[];
   opposite: Segment | null;
   onSelect: (id: string) => void;
   onClose: () => void;
@@ -50,7 +53,7 @@ export function titleCase(s: string): string {
     .replace(/\bGp\b/, "GP");
 }
 
-export function Panel({ segment, now, live, hourUtc, events, weather, signs, restAreas, opposite, onSelect, onClose, onCompare }: Props) {
+export function Panel({ segment, now, live, hourUtc, events, weather, signs, restAreas, cameras, trucks, opposite, onSelect, onClose, onCompare }: Props) {
   const { t, lang } = useLang();
   const [file, setFile] = useState<SegmentFile | null | undefined>(undefined);
   const [revenue, setRevenue] = useState<RevenueFile | null>(null);
@@ -93,9 +96,9 @@ export function Panel({ segment, now, live, hourUtc, events, weather, signs, res
           )}
         </div>
         <div className="figures">
-          <Figure value={num(speed, lang)} unit={t.unitKmh} label={speedFromTravel ? t.speedFromTravel : t.m_speed}>
+          {(speed !== null || p.sensorIds.length > 0) && <Figure value={num(speed, lang)} unit={t.unitKmh} label={speedFromTravel ? t.speedFromTravel : t.m_speed}>
             <Meter value={speed} max={SPEED_SCALE_KMH} colour={colorFor("speed", speed)} />
-          </Figure>
+          </Figure>}
           {(vph !== null || p.sensorIds.length > 0) && <Figure value={num(vph, lang)} unit={t.unitVph} label={vph === null && p.sensorIds.length > 0 ? t.countersSilent : record !== null ? `${t.m_vph}, ${t.record(num(record, lang))}` : t.m_vph}>
             {record !== null && vph !== null && <Meter value={vph} max={record} colour="var(--ink)" />}
           </Figure>}
@@ -132,7 +135,11 @@ export function Panel({ segment, now, live, hourUtc, events, weather, signs, res
         </section>
       )}
 
+      <Cameras cameras={cameras} title={t.cameras} />
+
       {weather && <WeatherTiles {...weather} />}
+
+      <TruckList trucks={trucks} />
 
       {restAreas.length > 0 && (
         <section>
@@ -201,6 +208,31 @@ function Figure({ value, unit, label, children }: { value: string; unit: string;
 /** What a rest area offers, in words; the charger has its own mark. */
 export function facilityList(a: RestArea, names: Record<string, string>): string {
   return a.facilities.flatMap((f) => (f === "electricChargingStation" ? [] : (names[f] ?? []))).join(", ");
+}
+
+export const truckFacilities = (p: TruckPark, names: Record<string, string>) => p.has.flatMap((h) => names[h] ?? []).join(", ");
+
+export function TruckList({ trucks }: { trucks: TruckPark[] }) {
+  const { t } = useLang();
+  if (trucks.length === 0) return null;
+  return (
+    <details className="more">
+      <summary>
+        {t.trucks} <span className="muted count">{trucks.length}</span>
+      </summary>
+      <ul className="rest-list">
+        {trucks.map((p) => (
+          <li key={`${p.name}${p.lat}`}>
+            <strong>{p.name}</strong>
+            <div className="muted small">
+              {t.truckSpaces(p.spaces)}, {truckFacilities(p, t.truckHas)}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">{t.truckSource}</p>
+    </details>
+  );
 }
 
 function Fact({ label, value, note }: { label: string; value: string; note?: string }) {

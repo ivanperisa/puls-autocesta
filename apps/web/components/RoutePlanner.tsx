@@ -81,7 +81,7 @@ export function RoutePlanner({ places, roads, network, from, to, onChange, onStr
 
   if (from && to && !editing)
     return (
-      <div className="search folded" ref={box}>
+      <div className="board search folded" ref={box}>
         <button className="trip" onClick={() => setEditing(true)} aria-label={`${from.name} – ${to.name}. ${t.routeEdit}`}>
           <Icon name="route" size={20} />
           <span>
@@ -142,7 +142,7 @@ export function RoutePlanner({ places, roads, network, from, to, onChange, onStr
   );
 
   return (
-    <div className="search" ref={box}>
+    <div className="board search" ref={box}>
       {field("from")}
       {field("to")}
       {(typed || (active === "from" && !from)) && (

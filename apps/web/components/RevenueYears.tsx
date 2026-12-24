@@ -10,7 +10,7 @@ const MLN = 1_000_000;
 const COLORS = ["#9aa3ab", "#0b6b45"];
 
 /** What HAC reports it collected, year by year. */
-export function RevenueYears() {
+export function RevenueYears({ road }: { road: string | null }) {
   const { t, lang } = useLang();
   const last = YEARS[0]!;
   const max = Math.max(...YEARS.map((y) => y.eur));
@@ -20,11 +20,12 @@ export function RevenueYears() {
 
   return (
     <section id="godine" className="revenue">
-      <h2>{t.years}</h2>
       <p className="muted small">
         {t.yearsNote} {t.yearsPerDay(last.year, euros(last.eur / 365, lang))}
       </p>
       <div className="revenue-grid">
+        <div>
+        <h3>{t.years}</h3>
         <ol className="bars">
           {YEARS.map((y, i) => {
             const before = YEARS[i + 1];
@@ -41,11 +42,12 @@ export function RevenueYears() {
             );
           })}
         </ol>
+        </div>
         <div>
           <h3>{t.yearsRoads(last.year)}</h3>
           <ol className="bars">
             {ROADS_2025.map((r) => (
-              <li key={r.from}>
+              <li key={r.from + r.to} className={road && !r.roads.includes(road) ? "dim" : undefined}>
                 <div className="bar-head">
                   <span>
                     {r.roads.map((x) => (

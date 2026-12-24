@@ -134,3 +134,13 @@ Točan naziv svakog skupa piše na njegovoj stranici u katalogu `https://www.pro
 | `b2b.weather.datex`, `b2b.wind.datex` | državne ceste: 30-ak postaja; vjetar prazan |
 | `b2b.gtfs.{zet,hz,jl,at,osijekgpp,pulapromet,karlovac}`, `b2b.netex.timetable.*` | vozni redovi; kalendari HŽ-a, Autotroleja i Pulaprometa istekli su 2025. |
 | `b2b.zagreb.*` | stajališta, garaže, bicikli, kamere: samo lokacije |
+
+## Dodatni izvori (24. 12. 2026.)
+
+- **A2 (AZM):** 42 brojila s jednominutnim očitanjima, 12 meteo senzora, 52 portala sa znakovima. Protok po minuti previše skače, pa je uživo samo brzina; vozila su iz zadnjeg punog sata. Brojila nemaju tablicu mjesta: položaji su u `data/network/a2-sensors.json`, a dionice A2, A8 i A9 gradi `pipeline/src/concessions.ts` iz OpenStreetMapa.
+- **A8 i A9 (Bina-Istra):** nema javnih brojila. Stanja znakova ne mijenjaju se od svibnja 2025., pa se ne prikazuju. Cijene cestarine su u HAC-ovu cjeniku.
+- **Čvor Novigrad** postoji na A1 i na A9; na A9 se zove `NOVIGRAD (ISTRA)`. Matulji (A8) i Učka (A7) isti su čvor.
+- **Kamere:** neke HAC-ove slike stoje mjesecima. Obrada svaka 3 sata provjerava `last-modified` i izostavlja starije od sat vremena. HAK to zaglavlje ne šalje.
+- **HAK događaji** uglavnom ponavljaju HAC-ove bez zajedničke oznake; prikazuju se samo gdje upravitelj nema svoj (`withoutTwins`).
+- **Državne ceste:** brojila Hrvatskih cesta (5 min) uz D1, D3, D7, D8, D66, D75 i druge; graf je `data/network/old-roads.json`. Uz A3 istočno od Zagreba nema prikladne ceste u tom skupu.
+- **Parkirališta za kamione:** HAC-ova tablica je iz 2017.; objavljuju se samo mjesta i sadržaji, bez kontakata.

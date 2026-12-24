@@ -9,6 +9,7 @@ export type Place = { name: string; nodes: string[]; roads: string[]; /** The to
 /** Towns whose name is not a junction. Dubrovnik, Istria etc. use the last HAC exit on the usual way there. */
 const TOWNS: [name: string, nodes: string[], off?: boolean][] = [
   ["Zagreb", ["ZAGREB ZAPAD", "LUČKO", "BUZIN", "JAKUŠEVEC", "KOSNICA", "ZAGREB ISTOK"]],
+  ["Macelj", ["TRAKOŠĆAN"]],
   ["Rijeka", ["RIJEKA ZAPAD", "RUJEVICA", "ŠKURINJE", "OREHOVICA", "RIJEKA ISTOK"]],
   ["Split", ["SPLIT"]],
   ["Zadar", ["ZADAR CENTAR", "ZADAR ISTOK"]],
@@ -20,8 +21,13 @@ const TOWNS: [name: string, nodes: string[], off?: boolean][] = [
   ["Senj", ["ŽUTA LOKVA"], true],
   ["Krk", ["OŠTROVICA", "KRIŽIŠĆE"], true],
   ["Crikvenica", ["KRIŽIŠĆE"], true],
-  ["Opatija", ["UČKA"], true],
-  ["Pula", ["UČKA"], true],
+  ["Opatija", ["MATULJI"], true],
+  ["Poreč", ["BADERNA"], true],
+  ["Rovinj", ["MEDAKI", "KANFANAR"], true],
+  ["Pazin", ["ROGOVIĆI", "IVOLI"], true],
+  ["Labin", ["VRANJA"], true],
+  ["Maribor", ["TRAKOŠĆAN"], true],
+  ["Trst", ["RUPA", "UMAG"], true],
   ["Plitvička jezera", ["KARLOVAC", "OTOČAC"], true],
   ["Sisak", ["LEKENIK"], true],
   ["Požega", ["NOVA GRADIŠKA", "LUŽANI"], true],
@@ -73,26 +79,31 @@ export function nearestPlace(places: Place[], network: Segment[], at: { lat: num
   return name ? (places.find((p) => p.nodes.length === 1 && p.nodes[0] === name && !p.off) ?? places.find((p) => p.nodes.includes(name)) ?? null) : null;
 }
 
+/** One interchange with two names: Matulji on the A8 is Učka on the A7. */
+const SAME: Record<string, string> = { MATULJI: "UČKA" };
+const hub = (junction: string) => SAME[junction] ?? junction;
+
 /** Shortest way along the motorways. Roads meet where a junction has the same name on both. */
 export function findRoute(network: Segment[], from: Place, to: Place): Segment[] | null {
   const out = new Map<string, Segment[]>();
-  for (const s of network) (out.get(s.properties.fromJunction) ?? out.set(s.properties.fromJunction, []).get(s.properties.fromJunction)!).push(s);
-  const goal = new Set(to.nodes);
-  if (from.nodes.some((n) => goal.has(n))) return null;
-  const km = new Map<string, number>(from.nodes.map((n) => [n, 0]));
+  for (const s of network) (out.get(hub(s.properties.fromJunction)) ?? out.set(hub(s.properties.fromJunction), []).get(hub(s.properties.fromJunction))!).push(s);
+  const goal = new Set(to.nodes.map(hub));
+  const starts = from.nodes.map(hub);
+  if (starts.some((n) => goal.has(n))) return null;
+  const km = new Map<string, number>(starts.map((n) => [n, 0]));
   const via = new Map<string, Segment>();
-  const open = new Set(from.nodes);
+  const open = new Set(starts);
   while (open.size) {
     let node = "";
     for (const n of open) if (node === "" || km.get(n)! < km.get(node)!) node = n;
     open.delete(node);
     if (goal.has(node)) {
       const legs: Segment[] = [];
-      for (let s = via.get(node); s; s = via.get(s.properties.fromJunction)) legs.unshift(s);
+      for (let s = via.get(node); s; s = via.get(hub(s.properties.fromJunction))) legs.unshift(s);
       return legs;
     }
     for (const s of out.get(node) ?? []) {
-      const next = s.properties.toJunction;
+      const next = hub(s.properties.toJunction);
       const d = km.get(node)! + s.properties.lengthKm;
       if (d < (km.get(next) ?? Infinity)) {
         km.set(next, d);
@@ -157,6 +168,10 @@ const STATIONS: Record<string, string> = {
   "OTOK SVIBOVSKI": "Zagreb istok",
   SVILAJ: "ČCP Svilaj",
   "VELIKA GORICA": "Mraclin",
+  ZABOK: "Mokrice",
+  "SVETI KRIŽ ZAČRETJE": "Začretje",
+  "NOVIGRAD (ISTRA)": "Nova Vas",
+  VEPRINAC: "Tunel Učka",
 };
 
 export type Toll = { from: string; to: string; eur: number };

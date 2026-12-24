@@ -43,7 +43,7 @@ export function Header() {
   const late = now?.hourUtc && Date.now() - Date.parse(now.hourUtc) > STATS_LATE_MS;
   return (
     <>
-      <header className={path === "/" ? "topbar on-map" : "topbar"}>
+      <header className="topbar">
         <Link href="/" className="brand">
           {t.appName}
         </Link>

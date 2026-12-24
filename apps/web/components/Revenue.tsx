@@ -6,6 +6,7 @@ import type { Segment } from "../lib/data";
 import { date, euros, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { buildRoads } from "../lib/roads";
+import { Choice } from "./Board";
 import { Plot, PlotFigure } from "./Charts";
 import { titleCase } from "./Panel";
 
@@ -15,7 +16,7 @@ const MAX_ROAD_ROWS = 12;
 type Row = { key: string; road: string; from: string; to: string; id: string; eur: number; perKm: number; filled: boolean };
 
 /** Toll value of the traffic: the whole network, by motorway and by stretch (both directions together). */
-export function Revenue({ file, network }: { file: RevenueFile; network: Segment[] }) {
+export function Revenue({ file, network, road }: { file: RevenueFile; network: Segment[]; road: string | null }) {
   const { t, lang } = useLang();
   const [by, setBy] = useState<"eur" | "perKm">("eur");
   const [all, setAll] = useState(false);
@@ -38,7 +39,7 @@ export function Revenue({ file, network }: { file: RevenueFile; network: Segment
 
   const day = file.days.at(-1);
   if (!day || !file.date) return null;
-  const sorted = [...rows].sort((a, b) => b[by] - a[by]);
+  const sorted = rows.filter((r) => !road || r.road === road).sort((a, b) => b[by] - a[by]);
   const shown = all ? sorted : sorted.slice(0, TOP);
   const max = sorted[0]?.[by] ?? 1;
   const roads = file.roads.filter((r) => r.eur > 0).slice(0, MAX_ROAD_ROWS);
@@ -47,27 +48,23 @@ export function Revenue({ file, network }: { file: RevenueFile; network: Segment
 
   return (
     <section id="zarada" className="revenue">
-      <h2>{t.revenue}</h2>
-      <div className="figures">
-        <div className="figure">
-          <div className="figure-value">{euros(day.eur, lang)}</div>
-          <div className="muted small">{t.revenueDay(date(file.date, lang))}</div>
-        </div>
-        {file.today && (
+      {!road && (
+        <div className="figures">
+          {file.today && (
+            <div className="figure">
+              <div className="figure-value">{euros(file.today.eur, lang)}</div>
+              <div className="muted small">{t.revenueToday(time(file.today.throughUtc, lang))}</div>
+            </div>
+          )}
           <div className="figure">
-            <div className="figure-value">{euros(file.today.eur, lang)}</div>
-            <div className="muted small">{t.revenueToday(time(file.today.throughUtc, lang))}</div>
+            <div className="figure-value">{pct(day.eur ? day.heavyEur / day.eur : null, lang)}</div>
+            <div className="muted small">{t.revenueHeavy}</div>
           </div>
-        )}
-        <div className="figure">
-          <div className="figure-value">{pct(day.eur ? day.heavyEur / day.eur : null, lang)}</div>
-          <div className="muted small">{t.revenueHeavy}</div>
         </div>
-      </div>
-      {partial && <p className="warn small">{t.revenuePartial(pct(day.km / file.tollKm, lang), silent.map((r) => (r.km > 0 ? t.revenuePart(r.road) : r.road)).join(", "))}</p>}
-      <p className="muted small">{t.revenueNote}</p>
+      )}
+      {!road && partial && <p className="warn small">{t.revenuePartial(pct(day.km / file.tollKm, lang), silent.map((r) => (r.km > 0 ? t.revenuePart(r.road) : r.road)).join(", "))}</p>}
 
-      {file.days.length > 1 && (
+      {!road && file.days.length > 1 && (
         <PlotFigure
           label={t.revenueDaily}
           deps={[file, lang]}
@@ -92,7 +89,7 @@ export function Revenue({ file, network }: { file: RevenueFile; network: Segment
       )}
 
       <div className="revenue-grid">
-        <div>
+        {!road && <div>
           <h3>{t.revenueByRoad}</h3>
           <ol className="bars">
             {roads.map((r) => (
@@ -107,16 +104,10 @@ export function Revenue({ file, network }: { file: RevenueFile; network: Segment
               </li>
             ))}
           </ol>
-        </div>
+        </div>}
         <div>
           <h3>{t.revenueByStretch}</h3>
-          <div className="revenue-by" role="group" aria-label={t.revenueByStretch}>
-            {(["eur", "perKm"] as const).map((k) => (
-              <button key={k} aria-pressed={by === k} onClick={() => setBy(k)}>
-                {k === "eur" ? t.revenueTotal : t.revenuePerKm}
-              </button>
-            ))}
-          </div>
+          <Choice label={t.revenueByStretch} name="revenue-by" options={[["eur", t.revenueTotal], ["perKm", t.revenuePerKm]] as const} value={by} onChange={setBy} />
           <ol className="bars">
             {shown.map((r) => (
               <li key={r.key}>
@@ -141,6 +132,7 @@ export function Revenue({ file, network }: { file: RevenueFile; network: Segment
           )}
         </div>
       </div>
+      <p className="muted small">{t.revenueNote}</p>
     </section>
   );
 }

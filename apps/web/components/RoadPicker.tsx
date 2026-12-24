@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { Segment } from "../lib/data";
 import type { Signs } from "../lib/conditions";
 import { useLang } from "../lib/i18n";
@@ -9,8 +10,17 @@ import { titleCase } from "./Panel";
 
 export function RoadPicker({ roads, road, onRoad }: { roads: Road[]; road: string | null; onRoad: (r: string | null) => void }) {
   const { t } = useLang();
+  const row = useRef<HTMLDivElement>(null);
+  // On phones the row scrolls: keep the chosen motorway in sight.
+  useEffect(() => {
+    const on = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (on) row.current!.scrollTo({ left: on.offsetLeft - row.current!.offsetLeft - (row.current!.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
+  }, [road, roads.length]);
   return (
-    <div className="roads" role="group" aria-label={t.roads}>
+    <div ref={row} className="roads" role="group" aria-label={t.roads}>
+      <button aria-pressed={road === null} onClick={() => onRoad(null)}>
+        {t.allRoads}
+      </button>
       {roads.map((r) => (
         <button key={r.road} aria-pressed={r.road === road} onClick={() => onRoad(r.road === road ? null : r.road)} title={`${titleCase(r.start)} – ${titleCase(r.end)}`}>
           {r.road}

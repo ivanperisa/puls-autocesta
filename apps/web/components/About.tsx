@@ -1,30 +1,56 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RULES, type NowFile } from "@puls/shared";
+import { RULES, type NowFile, type SourceId, type Status } from "@puls/shared";
 import { load } from "../lib/data";
-import { date } from "../lib/format";
+import { ago, date } from "../lib/format";
 import { useLang } from "../lib/i18n";
+import { Board, Odometer } from "./Board";
 
 export function About() {
   const { t, lang } = useLang();
   const [now, setNow] = useState<NowFile | null>(null);
+  const [status, setStatus] = useState<Status | null>(null);
   useEffect(() => {
     load.now().then(setNow);
+    load.status().then(setStatus);
   }, []);
   const start = now?.firstDataUtc ? date(now.firstDataUtc.slice(0, 10), lang) : "–";
   return (
-    <main className="page prose">
-      <h1>{t.aboutTitle}</h1>
+    <main className="screen">
+      <div className="col">
+        <Board title={t.aboutTitle}>
+          <p className="board-sub">{t.collectedSince}</p>
+          <Odometer text={start} />
+          <p className="board-sub">{t.collectedEvery}</p>
+        </Board>
+        {status && (
+          <section className="wide-only">
+            <h3>{t.sourcesNow}</h3>
+            <ul className="rows">
+              {(Object.keys(t.sourceName) as SourceId[]).map((id) => (
+                <li key={id} className="row-plain">
+                  <span>{t.sourceName[id]}</span>
+                  <span className="muted small">{ago(status.sources[id]?.lastSnapshotUtc, lang)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+      <div className="stage prose">
       {lang === "en" ? (
         <>
           <p>
-            Motorway Pulse shows traffic on the motorways run by HAC (Hrvatske autoceste). It has no server or database: data is fetched every 5 minutes, statistics are computed every hour and
+            Motorway Pulse shows traffic on Croatian motorways: HAC (Hrvatske autoceste), AZM (the A2) and Bina-Istra (the A8 and A9). It has no server or database: data is fetched every 5 minutes, statistics are computed every hour and
             served as files. Collection started on <strong>{start}</strong>.
           </p>
           <h2>Sources</h2>
           <ul>
             <li>HAC traffic counters, events and roadworks, travel times, signs above the road, weather stations and rest areas, from the Croatian National Access Point (promet-info.hr), DATEX II.</li>
+            <li>AZM counters, signs, weather stations and events for the A2; Hrvatske ceste counters on state roads; HAK (Croatian Auto Club) events and roadworks.</li>
+            <li>Cameras: HAC, Bina-Istra and HAK. The pictures come straight from their servers; cameras whose picture is older than an hour are left out (checked every 3 hours).</li>
+            <li>Truck parking: HAC list from 2017.</li>
             <li>Toll prices: HAC price list API (data.gov.hr), checked daily.</li>
             <li>Road geometry: © OpenStreetMap contributors (ODbL). Base map: OpenFreeMap.</li>
           </ul>
@@ -61,7 +87,10 @@ export function About() {
             <li>Signs show what HAC reports for the electronic signs. Lane closures older than 3 days and warnings older than 60 days are left out, because many were never cleared. The signs on the road always apply.</li>
             <li>Wind: HAC does not state the unit clearly; the values match metres per second and are converted to km/h.</li>
             <li>Rest area facilities and chargers come from a HAC list mostly last edited in 2023; whether a charger is free or working is not known.</li>
-            <li>Only HAC motorways. The A2, A8 and A9 have other operators; some new stretches (A1 south of Ploče) have no segment yet.</li>
+            <li>The A8 and A9 have no public counters, so there are no speeds or vehicle numbers. Bina-Istra&apos;s signs have not changed in the feed since May 2025 and are not shown. Some new stretches (A1 south of Ploče) have no segment yet.</li>
+            <li>The A2 counts one minute at a time: its speed is live, vehicles per hour are from the last full hour.</li>
+            <li>The old road comparison uses speed limits from OpenStreetMap, so it leaves out traffic lights and queues. Not every state road is included.</li>
+            <li>HAK repeats most HAC events; its version is shown only where the operator has none.</li>
             <li>Counter coordinates and some junction positions in the feed are imprecise; segments follow HAC&apos;s junctions and kilometre posts.</li>
             <li>Statistics need weeks of data; until then the pages say how much is missing.</li>
           </ul>
@@ -69,12 +98,15 @@ export function About() {
       ) : (
         <>
           <p>
-            Puls autocesta prikazuje promet na autocestama kojima upravljaju Hrvatske autoceste (HAC). Nema poslužitelja ni baze: podaci se dohvaćaju svakih 5 minuta, statistika se računa svaki sat i
+            Puls autocesta prikazuje promet na hrvatskim autocestama: HAC (Hrvatske autoceste), AZM (A2) i Bina-Istra (A8 i A9). Nema poslužitelja ni baze: podaci se dohvaćaju svakih 5 minuta, statistika se računa svaki sat i
             poslužuje kao datoteke. Prikupljanje traje od <strong>{start}</strong>
           </p>
           <h2>Izvori</h2>
           <ul>
             <li>HAC brojila prometa, događaji i radovi, vrijeme putovanja, znakovi iznad ceste, meteo postaje i odmorišta, preko Nacionalne pristupne točke RH (promet-info.hr), DATEX II.</li>
+            <li>AZM-ova brojila, znakovi, meteo postaje i događaji za A2; brojila Hrvatskih cesta na državnim cestama; HAK-ovi događaji i radovi.</li>
+            <li>Kamere: HAC, Bina-Istra i HAK. Slike dolaze izravno s njihovih poslužitelja; kamere čija je slika starija od sat vremena ne prikazuju se (provjera svaka 3 sata).</li>
+            <li>Parkirališta za kamione: HAC-ov popis iz 2017.</li>
             <li>Cijene cestarine: HAC-ov API cjenika (data.gov.hr), provjera jednom dnevno.</li>
             <li>Geometrija cesta: © OpenStreetMap contributors (ODbL). Podloga: OpenFreeMap.</li>
           </ul>
@@ -111,13 +143,17 @@ export function About() {
             <li>Znakovi su ono što HAC javlja za elektroničke znakove. Zatvoreni trakovi stariji od 3 dana i upozorenja starija od 60 dana ne prikazuju se jer mnogi nikad nisu poništeni. Uvijek vrijedi znak na cesti.</li>
             <li>Vjetar: HAC ne navodi jasno jedinicu; vrijednosti odgovaraju metrima u sekundi i preračunate su u km/h.</li>
             <li>Sadržaji odmorišta i punjači su s HAC-ova popisa koji je uglavnom zadnji put uređen 2023.; ne zna se je li punjač slobodan ni radi li.</li>
-            <li>Samo HAC-ove autoceste. A2, A8 i A9 imaju druge upravitelje; neke nove dionice (A1 južno od Ploča) još nemaju dionicu.</li>
+            <li>A8 i A9 nemaju javna brojila, pa za njih nema brzina ni broja vozila. Znakovi Bina-Istre u izvoru se ne mijenjaju od svibnja 2025., pa se ne prikazuju. Neke nove dionice (A1 južno od Ploča) još nisu u podacima.</li>
+            <li>A2 broji vozila minutu po minutu: brzina je uživo, a vozila na sat su iz zadnjeg punog sata.</li>
+            <li>Usporedba sa starom cestom računa po ograničenjima brzine iz OpenStreetMapa, bez semafora i zastoja. Nisu uključene sve državne ceste.</li>
+            <li>HAK ponavlja većinu HAC-ovih događaja; njegova se verzija prikazuje samo gdje je upravitelj nema.</li>
             <li>Koordinate brojila i neki čvorovi u izvoru su netočni; dionice slijede HAC-ove čvorove i stacionaže.</li>
             <li>Statistika traži tjedne podataka; do tada stranice pišu koliko još nedostaje.</li>
           </ul>
         </>
       )}
       <p className="muted small">{t.footer}</p>
+      </div>
     </main>
   );
 }

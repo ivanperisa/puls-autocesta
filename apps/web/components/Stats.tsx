@@ -1,23 +1,34 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { ForecastAccuracyFile, RankingsFile, RevenueFile, SeasonFile, SegmentFile } from "@puls/shared";
+import type { DayFile, ForecastAccuracyFile, RankingsFile, RevenueFile, SeasonFile, SegmentFile } from "@puls/shared";
 import { load, type Segment } from "../lib/data";
-import { date, num, pct, time } from "../lib/format";
+import { date, euros, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
+import { ROADS_2025, YEARS } from "../lib/official";
+import { Board, Choice, Odometer } from "./Board";
 import { Plot, PlotFigure } from "./Charts";
 import { buildRoads } from "../lib/roads";
 import { segmentName, titleCase } from "./Panel";
+import { RoadPicker } from "./RoadPicker";
 import { RevenueYears } from "./RevenueYears";
 import { Revenue } from "./Revenue";
 
+const TABS = ["zarada", "godine", "promet", "usporedba"] as const;
+type Tab = (typeof TABS)[number];
+/** Hours a segment needs to count as measured for the day. */
+const FULL_DAY_HOURS = 20;
+const RANK_ROWS = 10;
 const COMPARE_COLORS = ["#2a5f9e", "#d8613c", "#1b7f79"];
 
 export function Stats() {
   const { t, lang } = useLang();
   const [network, setNetwork] = useState<Segment[]>([]);
   const [rank, setRank] = useState<RankingsFile | null | undefined>(undefined);
-  const [revenue, setRevenue] = useState<RevenueFile | null>(null);
+  const [revenue, setRevenue] = useState<RevenueFile | null | undefined>(undefined);
+  const [tab, setTab] = useState<Tab>("zarada");
+  const [road, setRoad] = useState<string | null>(null);
+  const [day, setDay] = useState<DayFile | null>(null);
   const [season, setSeason] = useState<SeasonFile | null>(null);
   const [acc, setAcc] = useState<ForecastAccuracyFile | null>(null);
   const [compare, setCompare] = useState<string[]>([]);
@@ -29,7 +40,11 @@ export function Stats() {
     load.revenue().then(setRevenue);
     load.season().then(setSeason);
     load.accuracy().then(setAcc);
-    const c = new URLSearchParams(location.search).get("c");
+    const q = new URLSearchParams(location.search);
+    const c = q.get("c");
+    const hash = TABS.find((x) => x === location.hash.slice(1));
+    if (hash) setTab(hash);
+    setRoad(q.get("r"));
     if (c) setCompare(c.split(",").filter(Boolean).slice(0, 3));
   }, []);
 
@@ -41,6 +56,16 @@ export function Stats() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compare]);
 
+  useEffect(() => {
+    const u = new URL(location.href);
+    road ? u.searchParams.set("r", road) : u.searchParams.delete("r");
+    if (tab !== "zarada" || u.hash) u.hash = tab;
+    history.replaceState(null, "", u);
+  }, [road, tab]);
+  useEffect(() => {
+    if (rank?.date) void load.day(rank.date).then(setDay);
+  }, [rank?.date]);
+
   const byId = useMemo(() => new Map(network.map((s) => [s.id, s])), [network]);
   const name = (id: string) => (byId.get(id) ? segmentName(byId.get(id)!) : id);
   const link = (id: string) => `/?s=${encodeURIComponent(id)}${lang === "en" ? "&lang=en" : ""}`;
@@ -50,32 +75,130 @@ export function Stats() {
     (files[id]?.recent ?? []).map((r) => ({ x: new Date(r.h), vph: r.vph, name: name(id), color: COMPARE_COLORS[i]! })),
   );
 
+  /** Rankings cover the network; for one motorway they are worked out from the same day. */
+  const ranks = useMemo(() => {
+    const none = { busiest: [], slowest: [], heaviest: [], unusual: [] } as Pick<RankingsFile, "busiest" | "slowest" | "heaviest" | "unusual">;
+    if (!rank) return none;
+    if (!road) return rank;
+    const mine = network.filter((s) => s.properties.road === road);
+    const full = (row: (number | null)[] | undefined) => (row ?? []).flatMap((v) => v ?? []);
+    const rows = mine.map((s) => ({ id: s.id, vph: full(day?.vph[s.id]), speed: full(day?.speed[s.id]) }));
+    return {
+      ...none,
+      busiest: rows.filter((r) => r.vph.length >= FULL_DAY_HOURS).map((r) => ({ id: r.id, value: r.vph.reduce((a, b) => a + b, 0) })).sort((a, b) => b.value - a.value).slice(0, RANK_ROWS),
+      slowest: rows.filter((r) => r.speed.length >= FULL_DAY_HOURS).map((r) => ({ id: r.id, value: r.speed.reduce((a, b) => a + b, 0) / r.speed.length })).sort((a, b) => a.value - b.value).slice(0, RANK_ROWS),
+    };
+  }, [rank, road, network, day]);
+
+  const paid = revenue?.days.at(-1);
+  const paidRoad = road === "A2" ? (revenue?.a2?.eur ? revenue.a2 : null) : revenue?.roads.find((r) => r.road === road && r.eur > 0);
+  const official = road ? ROADS_2025.find((r) => r.roads.includes(road)) : null;
+  const lastYear = YEARS[0]!;
+  const top = ranks.busiest[0];
+  const title = { zarada: t.revenueOf, godine: t.yearsCollected(lastYear.year), promet: t.busiestStretch(rank?.date ? date(rank.date, lang) : "–"), usporedba: t.comparison }[tab];
+  const mln = (v: number) => `${num(v / 1_000_000, lang, 1)} ${t.yearsMln}`;
+
   return (
-    <main className="page">
-      <h1>{t.navStats}</h1>
-      {rank?.firstDataUtc && <p className="muted">{t.since(date(rank.firstDataUtc.slice(0, 10), lang))}</p>}
+    <main className="screen">
+      <div className="col">
+        <Board title={title}>
+          {tab === "zarada" &&
+            (road && !paidRoad ? (
+              <p className="board-sub">{revenue === undefined ? t.loading : t.revenueNone(road)}</p>
+            ) : paid ? (
+              <>
+                <Odometer text={euros(road ? paidRoad!.eur : paid.eur, lang)} />
+                <p className="board-sub">
+                  {road && <span className="shield">{road}</span>} {t.revenueDay(date(road === "A2" ? revenue!.a2!.date : revenue!.date, lang))}
+                </p>
+                {road === "A2" && <p className="board-sub">{t.revenueA2}</p>}
+              </>
+            ) : (
+              <p className="board-sub">{revenue === null ? t.loadFailed : t.loading}</p>
+            ))}
+          {tab === "godine" &&
+            (road && !official ? (
+              <p className="board-sub">{t.yearsNoRoad(road)}</p>
+            ) : (
+              <>
+                <Odometer text={mln(official?.eur ?? lastYear.eur)} />
+                <p className="board-sub">
+                  {official ? (
+                    <>
+                      {official.roads.map((r) => (
+                        <span key={r} className="shield">
+                          {r}
+                        </span>
+                      ))}{" "}
+                      {t.yearsRoadPart(official.from, official.to)}
+                    </>
+                  ) : (
+                    t.yearsPerDay(lastYear.year, euros(lastYear.eur / 365, lang))
+                  )}
+                </p>
+              </>
+            ))}
+          {tab === "promet" &&
+            (top ? (
+              <>
+                <Odometer text={num(top.value, lang)} />
+                <p className="board-sub">
+                  <a href={link(top.id)}>{name(top.id)}</a>
+                </p>
+              </>
+            ) : (
+              <p className="board-sub">{rank === undefined ? t.loading : rank === null ? t.loadFailed : road ? t.rankNoRoad(road) : t.rankingsPending}</p>
+            ))}
+          {tab === "usporedba" && (
+            <>
+              <p className="board-sub">{t.compareHint}</p>
+          {compare.length < 3 && (
+            <select aria-label={t.addSegment} value="" onChange={(e) => e.target.value && setCompare([...compare, e.target.value])}>
+              <option value="">{t.addSegment}…</option>
+              {roads.filter((r) => !road || r.road === road).map((r) => (
+                <optgroup key={r.road} label={`${r.road} ${titleCase(r.start)} – ${titleCase(r.end)}`}>
+                  {r.stretches
+                    .flatMap((st) => [st.down, st.up])
+                    .filter((s) => s !== null && !compare.includes(s.id))
+                    .map((s) => (
+                      <option key={s!.id} value={s!.id}>
+                        {titleCase(s!.properties.fromJunction)} → {titleCase(s!.properties.toJunction)}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          )}
+            </>
+          )}
+        </Board>
+        <RoadPicker roads={roads} road={road} onRoad={setRoad} />
+        <Choice label={t.statsView} name="view" options={[["zarada", t.viewRevenue], ["godine", t.viewYears], ["promet", t.viewTraffic], ["usporedba", t.viewCompare]] as const} value={tab} onChange={setTab} />
+      </div>
 
-      {revenue && network.length > 0 && <Revenue file={revenue} network={network} />}
-      <RevenueYears />
-
+      <div className="stage">
+        {tab === "zarada" && revenue && network.length > 0 && (!road || (paidRoad && road !== "A2")) && <Revenue file={revenue} network={network} road={road} />}
+        {tab === "godine" && <RevenueYears road={road} />}
+        {tab === "promet" && (
+          <>
       <section>
-        <h2>{t.rankings}</h2>
+        <h3>{t.rankings}</h3>
         {rank === undefined && <p className="muted">{t.loading}</p>}
         {rank === null && <p className="muted">{t.loadFailed}</p>}
-        {rank && rank.busiest.length + rank.slowest.length + rank.heaviest.length + rank.unusual.length === 0 && <p className="muted">{t.rankingsPending}</p>}
+        {rank && ranks.busiest.length + ranks.slowest.length + ranks.heaviest.length + ranks.unusual.length === 0 && <p className="muted">{road ? t.rankNoRoad(road) : t.rankingsPending}</p>}
         {rank && (
           <div className="rank-grid">
-            <RankTable title={t.rankBusiest} note={rank.date ? t.rankFor(date(rank.date, lang)) : t.insufficient} rows={rank.busiest} fmt={(v) => num(v, lang)} name={name} link={link} />
-            <RankTable title={t.rankSlowest} note={rank.date ? t.rankFor(date(rank.date, lang)) : t.insufficient} rows={rank.slowest} fmt={(v) => `${num(v, lang, 1)} ${t.unitKmh}`} name={name} link={link} />
-            <RankTable title={t.rankHeaviest} note={rank.date ? t.rankFor(date(rank.date, lang)) : t.insufficient} rows={rank.heaviest} fmt={(v) => pct(v, lang)} name={name} link={link} />
-            <RankTable title={t.rankUnusual} note={rank.hourUtc ? time(rank.hourUtc, lang, true) : t.insufficient} rows={rank.unusual} fmt={(v) => pct(v, lang, true)} name={name} link={link} />
+            <RankTable title={t.rankBusiest} note={rank.date ? t.rankFor(date(rank.date, lang)) : t.insufficient} rows={ranks.busiest} fmt={(v) => num(v, lang)} name={name} link={link} />
+            <RankTable title={t.rankSlowest} note={rank.date ? t.rankFor(date(rank.date, lang)) : t.insufficient} rows={ranks.slowest} fmt={(v) => `${num(v, lang, 1)} ${t.unitKmh}`} name={name} link={link} />
+            <RankTable title={t.rankHeaviest} note={rank.date ? t.rankFor(date(rank.date, lang)) : t.insufficient} rows={ranks.heaviest} fmt={(v) => pct(v, lang)} name={name} link={link} />
+            <RankTable title={t.rankUnusual} note={rank.hourUtc ? time(rank.hourUtc, lang, true) : t.insufficient} rows={ranks.unusual} fmt={(v) => pct(v, lang, true)} name={name} link={link} />
           </div>
         )}
       </section>
 
-      {rank && (
+      {rank && !road && (
         <section>
-          <h2>{t.networkRecords}</h2>
+          <h3>{t.networkRecords}</h3>
           <dl className="records">
             <dt>{t.busiestHour}</dt>
             <dd>
@@ -99,67 +222,18 @@ export function Stats() {
         </section>
       )}
 
-      <section id="usporedba">
-        <h2>{t.comparison}</h2>
-        <p className="muted">{t.compareHint}</p>
-        <div className="compare-pick">
-          {compare.map((id, i) => (
-            <span key={id} className="chip on" style={{ borderColor: COMPARE_COLORS[i] }}>
-              <span className="swatch" style={{ background: COMPARE_COLORS[i] }} /> {name(id)}{" "}
-              <button aria-label={`${t.remove} ${name(id)}`} onClick={() => setCompare(compare.filter((x) => x !== id))}>
-                ✕
-              </button>
-            </span>
-          ))}
-          {compare.length < 3 && (
-            <select aria-label={t.addSegment} value="" onChange={(e) => e.target.value && setCompare([...compare, e.target.value])}>
-              <option value="">{t.addSegment}…</option>
-              {roads.map((r) => (
-                <optgroup key={r.road} label={`${r.road} ${titleCase(r.start)} – ${titleCase(r.end)}`}>
-                  {r.stretches
-                    .flatMap((st) => [st.down, st.up])
-                    .filter((s) => s !== null && !compare.includes(s.id))
-                    .map((s) => (
-                      <option key={s!.id} value={s!.id}>
-                        {titleCase(s!.properties.fromJunction)} → {titleCase(s!.properties.toJunction)}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-          )}
-        </div>
-        {series.length > 0 && (
-          <PlotFigure
-            label={t.comparison}
-            deps={[series.length, compare.join(), lang]}
-            make={(width) =>
-              Plot.plot({
-                width,
-                height: 240,
-                marginLeft: 50,
-                y: { label: t.unitVph, grid: true, zero: true, tickFormat: (v: number) => num(v, lang) },
-                x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleString(lang === "en" ? "en-GB" : "hr-HR", { timeZone: "Europe/Zagreb", day: "numeric", month: "numeric", hour: "2-digit" }) },
-                color: { domain: compare.map(name), range: COMPARE_COLORS.slice(0, compare.length), legend: true },
-                marks: [Plot.lineY(series, { x: "x", y: "vph", stroke: "name", strokeWidth: 2 }), Plot.tip(series, Plot.pointerX({ x: "x", y: "vph", stroke: "name" }))],
-              })
-            }
-          />
-        )}
-      </section>
-
       <section>
-        <h2>{t.season}</h2>
+        <h3>{t.season}</h3>
         <p className="muted">{t.seasonNote}</p>
         {season && season.roads.some((r) => r.days.length) ? (
-          season.roads.map((r) => {
+          season.roads.filter((r) => !road || r.road === road || !season.roads.some((x) => x.road === road)).map((r) => {
             const rows = r.days.flatMap((d) => [
               { x: new Date(`${d.date}T12:00:00Z`), v: d.toSea, dir: t.toSea },
               { x: new Date(`${d.date}T12:00:00Z`), v: d.fromSea, dir: t.fromSea },
             ]);
             return (
               <div key={r.road}>
-                <h3>{r.road}</h3>
+                <h4>{r.road}</h4>
                 <PlotFigure
                   label={`${t.season} ${r.road}`}
                   deps={[season, lang]}
@@ -184,7 +258,7 @@ export function Stats() {
       </section>
 
       <section>
-        <h2>{t.accuracy}</h2>
+        <h3>{t.accuracy}</h3>
         <p className="muted">{t.accuracyNote}</p>
         {acc && acc.days.some((d) => d.mape !== null) ? (
           <PlotFigure
@@ -205,6 +279,43 @@ export function Stats() {
           <p className="muted">{t.insufficient}</p>
         )}
       </section>
+          </>
+        )}
+        {tab === "usporedba" && (
+          <>
+        <div className="compare-pick">
+          {compare.map((id, i) => (
+            <span key={id} className="chip on" style={{ borderColor: COMPARE_COLORS[i] }}>
+              <span className="swatch" style={{ background: COMPARE_COLORS[i] }} /> {name(id)}{" "}
+              <button aria-label={`${t.remove} ${name(id)}`} onClick={() => setCompare(compare.filter((x) => x !== id))}>
+                ✕
+              </button>
+            </span>
+          ))}
+        </div>
+      <section id="usporedba">
+        {series.length > 0 && (
+          <PlotFigure
+            label={t.comparison}
+            deps={[series.length, compare.join(), lang]}
+            make={(width) =>
+              Plot.plot({
+                width,
+                height: 240,
+                marginLeft: 50,
+                y: { label: t.unitVph, grid: true, zero: true, tickFormat: (v: number) => num(v, lang) },
+                x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleString(lang === "en" ? "en-GB" : "hr-HR", { timeZone: "Europe/Zagreb", day: "numeric", month: "numeric", hour: "2-digit" }) },
+                color: { domain: compare.map(name), range: COMPARE_COLORS.slice(0, compare.length), legend: true },
+                marks: [Plot.lineY(series, { x: "x", y: "vph", stroke: "name", strokeWidth: 2 }), Plot.tip(series, Plot.pointerX({ x: "x", y: "vph", stroke: "name" }))],
+              })
+            }
+          />
+        )}
+      </section>
+
+          </>
+        )}
+      </div>
     </main>
   );
 }
@@ -213,7 +324,7 @@ function RankTable({ title, note, rows, fmt, name, link }: { title: string; note
   if (rows.length === 0) return null;
   return (
     <div className="rank">
-      <h3>{title}</h3>
+      <h4>{title}</h4>
       <p className="muted small">{note}</p>
       <ol>
         {rows.map((r) => (
