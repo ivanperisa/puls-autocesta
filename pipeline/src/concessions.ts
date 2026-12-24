@@ -56,7 +56,7 @@ export const CONCESSIONS: Concession[] = [
     junctions: [
       ["UMAG", "Umag"],
       ["BUJE", "Buje"],
-      ["NOVIGRAD", "Novigrad"],
+      ["NOVIGRAD (ISTRA)", "Novigrad"],
       ["VIŠNJAN", "Višnjan"],
       ["BADERNA", "Baderna"],
       ["MEDAKI", "Medaki"],
