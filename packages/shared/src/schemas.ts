@@ -84,7 +84,7 @@ export const RoadEventSchema = z.object({
 });
 export type RoadEvent = z.infer<typeof RoadEventSchema>;
 
-export const SOURCE_IDS = ["traffic", "situations", "travelTimes", "meteo", "locations", "parking", "sites", "signTable"] as const;
+export const SOURCE_IDS = ["traffic", "situations", "travelTimes", "meteo", "locations", "parking", "sites", "signTable", "a2Traffic", "a2Meteo", "a2Events", "a2Roadworks", "a2SignTable", "hakEvents", "hakRoadworks", "cameras", "hakCameras", "stateRoads"] as const;
 export type SourceId = (typeof SOURCE_IDS)[number];
 
 export const StatusSchema = z.object({

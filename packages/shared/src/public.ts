@@ -248,4 +248,35 @@ export type RevenueFile = {
   days: RevenueDay[];
   /** Today up to the last processed hour; missing stretches are not filled in. */
   today: { date: string; eur: number; throughUtc: string } | null;
+  /** The A2 is run and tolled by AZM, so it stays out of the numbers above. */
+  a2?: { date: string | null; eur: number; km: number; tollKm: number; today: { eur: number; throughUtc: string } | null };
+};
+
+/** cameras.json: working cameras along the motorways. The browser loads the pictures from their owners. */
+export type Camera = { id: string; url: string; title: string; segmentId: string; lon: number; lat: number };
+export type CamerasFile = { version: 1; checkedAtUtc: string; cameras: Camera[] };
+
+/** old-roads.json: state roads next to the motorways as a small graph (from OpenStreetMap). */
+export type OldRoadEdge = {
+  /** Indexes into nodes. */
+  a: number;
+  b: number;
+  /** "D1"; empty where a gap was bridged. */
+  road: string;
+  m: number;
+  /** Seconds at the speed limit. */
+  s: number;
+  line: [number, number][];
+  /** Counters on this edge, keys of OldRoadsNowFile.sites. */
+  sites: string[];
+};
+export type OldRoadsFile = { version: 1; nodes: [number, number][]; edges: OldRoadEdge[] };
+
+/** old-roads-now.json: [vehicles per hour in both directions, mean speed] at the counters. */
+export type OldRoadsNowFile = {
+  version: 1;
+  generatedAtUtc: string;
+  measuredAtUtc: string | null;
+  sites: Record<string, [number, number | null]>;
+  events: { edge: number; type: PublicEvent["type"]; hr: string | null }[];
 };

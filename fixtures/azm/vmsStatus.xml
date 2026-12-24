@@ -1,0 +1,328 @@
+<?xml version="1.0"?>
+<d2LogicalModel xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" modelBaseVersion="2" xmlns="http://datex2.eu/schema/2/2_0">
+  <exchange>
+    <supplierIdentification>
+      <country>hr</country>
+      <nationalIdentifier>AZM</nationalIdentifier>
+    </supplierIdentification>
+  </exchange>
+  <payloadPublication xsi:type="VmsPublication" lang="hr">
+    <publicationTime>2026-12-24T18:23:43.4005266Z</publicationTime>
+    <publicationCreator>
+      <country>hr</country>
+      <nationalIdentifier>AZM</nationalIdentifier>
+    </publicationCreator>
+    <headerInformation>
+      <confidentiality>noRestriction</confidentiality>
+      <informationStatus>real</informationStatus>
+    </headerInformation>
+    <vmsUnit>
+      <vmsUnitTableReference id="AZM_VMS_TABLE_1" version="0" targetClass="VmsUnitTable" />
+      <vmsUnitReference id="Portal3_16" version="0" targetClass="VmsUnitRecord" />
+      <vms vmsIndex="0">
+        <vms>
+          <vmsWorking>true</vmsWorking>
+          <vmsMessage messageIndex="0">
+            <vmsMessage>
+              <messageSetBy>
+                <values>
+                  <value lang="hr">Operater COKP Krapina</value>
+                </values>
+              </messageSetBy>
+              <timeLastSet>2026-12-23T22:08:04Z</timeLastSet>
+              <vmsPictogramDisplayArea pictogramDisplayAreaIndex="0">
+                <vmsPictogramDisplayArea>
+                  <vmsPictogram pictogramSequencingIndex="0">
+                    <vmsPictogram>
+                      <pictogramCode>111</pictogramCode>
+                      <pictogramUrl>data:image/gif;base64,AAAA</pictogramUrl>
+                      <additionalPictogramDescription>
+                        <values>
+                          <value lang="hr">Zabrana prometa</value>
+                          <value lang="en">Lane closed</value>
+                        </values>
+                      </additionalPictogramDescription>
+                      <pictogramFlashing>false</pictogramFlashing>
+                      <presenceOfRedTriangle>false</presenceOfRedTriangle>
+                      <viennaConventionCompliant>false</viennaConventionCompliant>
+                    </vmsPictogram>
+                  </vmsPictogram>
+                </vmsPictogramDisplayArea>
+              </vmsPictogramDisplayArea>
+            </vmsMessage>
+          </vmsMessage>
+        </vms>
+      </vms>
+      <vms vmsIndex="1">
+        <vms>
+          <vmsWorking>true</vmsWorking>
+          <vmsMessage messageIndex="0">
+            <vmsMessage>
+              <messageSetBy>
+                <values>
+                  <value lang="hr">Operater COKP Krapina</value>
+                </values>
+              </messageSetBy>
+              <timeLastSet>2026-12-23T22:08:04Z</timeLastSet>
+              <vmsPictogramDisplayArea pictogramDisplayAreaIndex="0">
+                <vmsPictogramDisplayArea>
+                  <vmsPictogram pictogramSequencingIndex="0">
+                    <vmsPictogram>
+                      <pictogramCode>1</pictogramCode>
+                      <pictogramUrl>data:image/bmp;base64,AAAA</pictogramUrl>
+                      <additionalPictogramDescription>
+                        <values>
+                          <value lang="hr">Opasnost na cesti</value>
+                          <value lang="en">Road danger</value>
+                        </values>
+                      </additionalPictogramDescription>
+                      <pictogramFlashing>false</pictogramFlashing>
+                      <presenceOfRedTriangle>false</presenceOfRedTriangle>
+                      <viennaConventionCompliant>true</viennaConventionCompliant>
+                    </vmsPictogram>
+                  </vmsPictogram>
+                </vmsPictogramDisplayArea>
+              </vmsPictogramDisplayArea>
+            </vmsMessage>
+          </vmsMessage>
+        </vms>
+      </vms>
+      <vms vmsIndex="2">
+        <vms>
+          <vmsWorking>true</vmsWorking>
+          <vmsMessage messageIndex="0">
+            <vmsMessage>
+              <messageSetBy>
+                <values>
+                  <value lang="hr">Operater COKP Krapina</value>
+                </values>
+              </messageSetBy>
+              <timeLastSet>2026-12-23T22:08:04Z</timeLastSet>
+              <vmsPictogramDisplayArea pictogramDisplayAreaIndex="0">
+                <vmsPictogramDisplayArea>
+                  <vmsPictogram pictogramSequencingIndex="0">
+                    <vmsPictogram>
+                      <pictogramCode>24</pictogramCode>
+                      <pictogramUrl>data:image/bmp;base64,AAAA</pictogramUrl>
+                      <additionalPictogramDescription>
+                        <values>
+                          <value lang="hr">Ograničenje brzine 60km/h</value>
+                          <value lang="en">60 km/h speed limit</value>
+                        </values>
+                      </additionalPictogramDescription>
+                      <pictogramFlashing>false</pictogramFlashing>
+                      <presenceOfRedTriangle>false</presenceOfRedTriangle>
+                      <viennaConventionCompliant>true</viennaConventionCompliant>
+                    </vmsPictogram>
+                  </vmsPictogram>
+                </vmsPictogramDisplayArea>
+              </vmsPictogramDisplayArea>
+            </vmsMessage>
+          </vmsMessage>
+        </vms>
+      </vms>
+      <vms vmsIndex="3">
+        <vms>
+          <vmsWorking>true</vmsWorking>
+          <vmsMessage messageIndex="0">
+            <vmsMessage>
+              <messageSetBy>
+                <values>
+                  <value lang="hr">Operater COKP Krapina</value>
+                </values>
+              </messageSetBy>
+              <timeLastSet>2026-12-24T18:24:37Z</timeLastSet>
+              <textPage pageNumber="1">
+                <vmsText>
+                  <vmsTextLine lineIndex="0">
+                    <vmsTextLine>
+                      <vmsTextLine>1,8 °C </vmsTextLine>
+                    </vmsTextLine>
+                  </vmsTextLine>
+                </vmsText>
+              </textPage>
+            </vmsMessage>
+          </vmsMessage>
+        </vms>
+      </vms>
+    </vmsUnit>
+    <vmsUnit>
+      <vmsUnitTableReference id="AZM_VMS_TABLE_1" version="0" targetClass="VmsUnitTable" />
+      <vmsUnitReference id="Portalent_0" version="0" targetClass="VmsUnitRecord" />
+      <vms vmsIndex="0">
+        <vms>
+          <vmsWorking>true</vmsWorking>
+          <vmsMessage messageIndex="0">
+            <vmsMessage>
+              <messageSetBy>
+                <values>
+                  <value lang="hr">Operater COKP Krapina</value>
+                </values>
+              </messageSetBy>
+              <timeLastSet>2026-12-23T06:43:56Z</timeLastSet>
+              <vmsPictogramDisplayArea pictogramDisplayAreaIndex="0">
+                <vmsPictogramDisplayArea>
+                  <vmsPictogram pictogramSequencingIndex="0">
+                    <vmsPictogram>
+                      <pictogramCode>109</pictogramCode>
+                      <pictogramUrl>data:image/bmp;base64,AAAA</pictogramUrl>
+                      <additionalPictogramDescription>
+                        <values>
+                          <value lang="hr">Zeleno</value>
+                          <value lang="en">Green</value>
+                        </values>
+                      </additionalPictogramDescription>
+                      <pictogramFlashing>false</pictogramFlashing>
+                      <presenceOfRedTriangle>false</presenceOfRedTriangle>
+                      <viennaConventionCompliant>false</viennaConventionCompliant>
+                    </vmsPictogram>
+                  </vmsPictogram>
+                </vmsPictogramDisplayArea>
+              </vmsPictogramDisplayArea>
+            </vmsMessage>
+          </vmsMessage>
+        </vms>
+      </vms>
+      <vms vmsIndex="1">
+        <vms>
+          <vmsWorking>true</vmsWorking>
+          <vmsMessage messageIndex="0">
+            <vmsMessage>
+              <messageSetBy>
+                <values>
+                  <value lang="hr">Operater COKP Krapina</value>
+                </values>
+              </messageSetBy>
+              <timeLastSet>2026-12-23T06:43:56Z</timeLastSet>
+              <vmsPictogramDisplayArea pictogramDisplayAreaIndex="0">
+                <vmsPictogramDisplayArea>
+                  <vmsPictogram pictogramSequencingIndex="0">
+                    <vmsPictogram>
+                      <pictogramCode>112</pictogramCode>
+                      <pictogramUrl>data:image/gif;base64,AAAA</pictogramUrl>
+                      <additionalPictogramDescription>
+                        <values>
+                          <value lang="hr">Dozvoljen promet</value>
+                          <value lang="en">Lane Opened</value>
+                        </values>
+                      </additionalPictogramDescription>
+                      <pictogramFlashing>false</pictogramFlashing>
+                      <presenceOfRedTriangle>false</presenceOfRedTriangle>
+                      <viennaConventionCompliant>false</viennaConventionCompliant>
+                    </vmsPictogram>
+                  </vmsPictogram>
+                </vmsPictogramDisplayArea>
+              </vmsPictogramDisplayArea>
+            </vmsMessage>
+          </vmsMessage>
+        </vms>
+      </vms>
+      <vms vmsIndex="2">
+        <vms>
+          <vmsWorking>true</vmsWorking>
+          <vmsMessage messageIndex="0">
+            <vmsMessage>
+              <messageSetBy>
+                <values>
+                  <value lang="hr">Operater COKP Krapina</value>
+                </values>
+              </messageSetBy>
+              <timeLastSet>2026-12-23T06:43:56Z</timeLastSet>
+              <vmsPictogramDisplayArea pictogramDisplayAreaIndex="0">
+                <vmsPictogramDisplayArea>
+                  <vmsPictogram pictogramSequencingIndex="0">
+                    <vmsPictogram>
+                      <pictogramCode>112</pictogramCode>
+                      <pictogramUrl>data:image/gif;base64,AAAA</pictogramUrl>
+                      <additionalPictogramDescription>
+                        <values>
+                          <value lang="hr">Dozvoljen promet</value>
+                          <value lang="en">Lane Opened</value>
+                        </values>
+                      </additionalPictogramDescription>
+                      <pictogramFlashing>false</pictogramFlashing>
+                      <presenceOfRedTriangle>false</presenceOfRedTriangle>
+                      <viennaConventionCompliant>false</viennaConventionCompliant>
+                    </vmsPictogram>
+                  </vmsPictogram>
+                </vmsPictogramDisplayArea>
+              </vmsPictogramDisplayArea>
+            </vmsMessage>
+          </vmsMessage>
+        </vms>
+      </vms>
+      <vms vmsIndex="3">
+        <vms>
+          <vmsWorking>true</vmsWorking>
+          <vmsMessage messageIndex="0">
+            <vmsMessage>
+              <messageSetBy>
+                <values>
+                  <value lang="hr">Operater COKP Krapina</value>
+                </values>
+              </messageSetBy>
+              <timeLastSet>2026-12-23T06:43:56Z</timeLastSet>
+              <vmsPictogramDisplayArea pictogramDisplayAreaIndex="0">
+                <vmsPictogramDisplayArea>
+                  <vmsPictogram pictogramSequencingIndex="0">
+                    <vmsPictogram>
+                      <pictogramCode>109</pictogramCode>
+                      <pictogramUrl>data:image/bmp;base64,AAAA</pictogramUrl>
+                      <additionalPictogramDescription>
+                        <values>
+                          <value lang="hr">Zeleno</value>
+                          <value lang="en">Green</value>
+                        </values>
+                      </additionalPictogramDescription>
+                      <pictogramFlashing>false</pictogramFlashing>
+                      <presenceOfRedTriangle>false</presenceOfRedTriangle>
+                      <viennaConventionCompliant>false</viennaConventionCompliant>
+                    </vmsPictogram>
+                  </vmsPictogram>
+                </vmsPictogramDisplayArea>
+              </vmsPictogramDisplayArea>
+            </vmsMessage>
+          </vmsMessage>
+        </vms>
+      </vms>
+    </vmsUnit>
+    <vmsUnit>
+      <vmsUnitTableReference id="AZM_VMS_TABLE_1" version="0" targetClass="VmsUnitTable" />
+      <vmsUnitReference id="Portalspz_88" version="0" targetClass="VmsUnitRecord" />
+      <vms vmsIndex="0">
+        <vms>
+          <vmsWorking>true</vmsWorking>
+          <vmsMessage messageIndex="0">
+            <vmsMessage>
+              <messageSetBy>
+                <values>
+                  <value lang="hr">Operater COKP Krapina</value>
+                </values>
+              </messageSetBy>
+              <timeLastSet>2026-11-02T06:07:33Z</timeLastSet>
+              <vmsPictogramDisplayArea pictogramDisplayAreaIndex="0">
+                <vmsPictogramDisplayArea>
+                  <vmsPictogram pictogramSequencingIndex="0">
+                    <vmsPictogram>
+                      <pictogramCode>24</pictogramCode>
+                      <pictogramUrl>data:image/bmp;base64,AAAA</pictogramUrl>
+                      <additionalPictogramDescription>
+                        <values>
+                          <value lang="hr">Ograničenje brzine 60km/h</value>
+                          <value lang="en">60 km/h speed limit</value>
+                        </values>
+                      </additionalPictogramDescription>
+                      <pictogramFlashing>false</pictogramFlashing>
+                      <presenceOfRedTriangle>false</presenceOfRedTriangle>
+                      <viennaConventionCompliant>true</viennaConventionCompliant>
+                    </vmsPictogram>
+                  </vmsPictogram>
+                </vmsPictogramDisplayArea>
+              </vmsPictogramDisplayArea>
+            </vmsMessage>
+          </vmsMessage>
+        </vms>
+      </vms>
+    </vmsUnit>
+    </payloadPublication>
+</d2LogicalModel>

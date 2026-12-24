@@ -24,7 +24,10 @@ import {
   type ParkingSite,
   type PredefinedLocation,
   type PublicEvent,
+  type CameraPlace,
+  type CamerasFile,
   type RankingsFile,
+  type RevenueFile,
   type RestAreasFile,
   type SignPlace,
   type SignSite,
@@ -35,7 +38,9 @@ import {
   type SegmentNow,
   type TollFile,
 } from "@puls/shared";
-import { pointToLineM } from "./geometry";
+import { selectCameras, type PictureTime } from "./cameras";
+import { CONCESSION_ROADS } from "./concessions";
+import { distanceM, pointToLineM } from "./geometry";
 import type { TravelTimeHour, WeatherHour } from "./hourly";
 import type { Network, SegmentFeature } from "./network";
 import { MIN_HOURS, revenueFile, segmentRevenue, segmentTolls, type RevenueStore } from "./revenue";
@@ -62,6 +67,9 @@ export type PublishOptions = {
   pub: Store;
   now: Date;
   network: Network;
+  /** Sites that no feed table lists (A2). */
+  extraSites?: readonly MeasurementSite[];
+  pictureTime?: PictureTime;
   log?: (msg: string) => void;
 };
 
@@ -200,7 +208,7 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
   const allEvents: RoadEvent[] = [];
   for (const m of [...months].sort()) allEvents.push(...((await getJsonGz<{ events: RoadEvent[] }>(raw, `events/${m}.json.gz`))?.events ?? []));
   const cutoff = new Date(nowMs - EVENT_KEEP_DAYS * DAY_MS).toISOString();
-  const events: PublicEvent[] = allEvents
+  const events: PublicEvent[] = withoutTwins(allEvents)
     .filter((e) => e.endedAtUtc === null || e.endedAtUtc >= cutoff)
     .map((e) => ({
       id: e.id,
@@ -409,9 +417,10 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
   await putJson(pub, "season.json", season);
 
   await publishRevenue(raw, pub, now, features, bySeg, touched, today);
-  await publishMeteo(raw, pub, now, features);
+  await publishMeteo(raw, pub, now, features, opts.extraSites ?? []);
   await publishRestAreas(raw, pub, now, features);
   await publishSigns(raw, pub, now, features);
+  await publishCameras(raw, pub, now, features, opts.pictureTime);
   log(`publish: ${features.length} segments, latest hour ${latestHour ?? "none"}, ${events.length} events`);
 }
 
@@ -540,7 +549,10 @@ const REVENUE_REDO_DAYS = 3;
 async function publishRevenue(raw: Store, pub: Store, now: Date, features: SegmentFeature[], bySeg: Map<string, Map<string, SegRow>>, days: Set<string>, today: string): Promise<void> {
   const prices = await getJson<TollFile>(pub, "tolls.json");
   if (!prices) return;
-  const tolls = segmentTolls(features, prices, now);
+  const hac = features.filter((f) => !CONCESSION_ROADS.includes(f.properties.road));
+  const a2 = features.filter((f) => f.properties.road === "A2");
+  // Separately: a trip price never spans two operators.
+  const tolls = new Map([...segmentTolls(hac, prices, now), ...segmentTolls(a2, prices, now)]);
   const store = (await getJsonGz<RevenueStore>(raw, "stats/revenue.json.gz")) ?? { version: 1, days: {} };
   const hoursOf = (id: string, date: string) =>
     utcHoursOfLocalDate(date)
@@ -564,19 +576,29 @@ async function publishRevenue(raw: Store, pub: Store, now: Date, features: Segme
   await putJsonGz(raw, "stats/revenue.json.gz", store);
 
   const heavy = usualHeavy(today);
-  let eur = 0;
-  let through = "";
-  for (const [id, toll] of tolls) {
-    const hours = hoursOf(id, today);
-    eur += segmentRevenue(hours, toll, heavy)[0];
-    for (const h of hours) if (h.hourUtc > through) through = h.hourUtc;
-  }
-  const soFar = through ? { date: today, eur: Math.round(eur), throughUtc: new Date(Date.parse(through) + HOUR_MS).toISOString() } : null;
-  await putJson(pub, "revenue.json", revenueFile({ now, store, features, tolls, today: soFar }));
+  const file = (own: SegmentFeature[]) => {
+    let eur = 0;
+    let through = "";
+    for (const f of own) {
+      const toll = tolls.get(f.id);
+      if (!toll) continue;
+      const hours = hoursOf(f.id, today);
+      eur += segmentRevenue(hours, toll, heavy)[0];
+      for (const h of hours) if (h.hourUtc > through) through = h.hourUtc;
+    }
+    const soFar = through ? { date: today, eur: Math.round(eur), throughUtc: new Date(Date.parse(through) + HOUR_MS).toISOString() } : null;
+    return revenueFile({ now, store, features: own, tolls, today: soFar });
+  };
+  const other = file(a2);
+  const last = other.days.at(-1);
+  await putJson(pub, "revenue.json", {
+    ...file(hac),
+    a2: { date: other.date, eur: last?.eur ?? 0, km: last?.km ?? 0, tollKm: other.tollKm, today: other.today && { eur: other.today.eur, throughUtc: other.today.throughUtc } },
+  } satisfies RevenueFile);
 }
 
-async function publishMeteo(raw: Store, pub: Store, now: Date, features: SegmentFeature[]): Promise<void> {
-  const sites = (await getJsonGz<{ items: MeasurementSite[] }>(raw, "reference/sites.json.gz"))?.items ?? [];
+async function publishMeteo(raw: Store, pub: Store, now: Date, features: SegmentFeature[], extraSites: readonly MeasurementSite[]): Promise<void> {
+  const sites = [...((await getJsonGz<{ items: MeasurementSite[] }>(raw, "reference/sites.json.gz"))?.items ?? []), ...extraSites];
   const pos = new Map(sites.filter((s) => s.position).map((s) => [s.id, s]));
   const rows = await loadDays<WeatherHour>(raw, "meteo", now.getTime() - DAY_MS, now.getTime());
   const latest = new Map<string, WeatherHour>();
@@ -640,9 +662,36 @@ const SIGN_MAX_OFFSET_M = 60;
 const round5 = (v: number) => Math.round(v * 1e5) / 1e5;
 
 async function publishSigns(raw: Store, pub: Store, now: Date, features: SegmentFeature[]): Promise<void> {
-  const places = (await getJsonGz<{ items: SignPlace[] }>(raw, "reference/signTable.json.gz"))?.items ?? [];
+  const table = async (source: string) => (await getJsonGz<{ items: SignPlace[] }>(raw, `reference/${source}.json.gz`))?.items ?? [];
+  // Bina-Istra's signs are in HAC's table, but their states stopped changing in May 2025.
+  const places = [...(await table("signTable")).filter((p) => !p.id.startsWith("VMS:BINA")), ...(await table("a2SignTable"))];
   if (places.length === 0) return;
   await putJson(pub, "signs.json", { version: 1, generatedAtUtc: now.toISOString(), sites: signSites(places, features) } satisfies SignsFile);
+}
+
+const CAMERA_CHECK_MS = 3 * HOUR_MS;
+
+/** Every camera is asked for the age of its picture, so not on every run. */
+async function publishCameras(raw: Store, pub: Store, now: Date, features: SegmentFeature[], time?: PictureTime): Promise<void> {
+  const last = await getJson<CamerasFile>(pub, "cameras.json");
+  if (last && now.getTime() - Date.parse(last.checkedAtUtc) < CAMERA_CHECK_MS) return;
+  const table = async (source: string) => (await getJsonGz<{ items: CameraPlace[] }>(raw, `reference/${source}.json.gz`))?.items ?? [];
+  const operators = await table("cameras");
+  if (operators.length === 0) return;
+  await putJson(pub, "cameras.json", await selectCameras({ operators, hak: await table("hakCameras"), features, now, time }));
+}
+
+const TWIN_M = 1500;
+/** The Auto Club repeats the operators' events: keep its version only where the operator has none. */
+export function withoutTwins(events: readonly RoadEvent[]): RoadEvent[] {
+  const own = events.filter((e) => !e.id.startsWith("HAK:"));
+  const overlaps = (a: RoadEvent, b: RoadEvent) => (a.endedAtUtc === null || a.endedAtUtc >= b.startedAtUtc) && (b.endedAtUtc === null || b.endedAtUtc >= a.startedAtUtc);
+  const text = (e: RoadEvent) => (e.description.hr ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return events.filter((e) => {
+    if (!e.id.startsWith("HAK:")) return true;
+    if (e.segmentIds.length === 0) return false;
+    return !own.some((o) => o.road === e.road && overlaps(o, e) && ((text(o) !== "" && text(o) === text(e)) || (o.type === e.type && o.position && e.position && distanceM(o.position, e.position) <= TWIN_M)));
+  });
 }
 
 export function nearestSegment(p: LatLon, features: SegmentFeature[], maxM: number): string | null {

@@ -1,4 +1,4 @@
-import { at, list, num, payload, text, utc, type Node } from "./xml";
+import { at, latLon, list, num, payload, text, utc, type LatLon, type Node } from "./xml";
 
 /**
  * One reading of one counter (one lane) from b2b.hac.trafficData.
@@ -74,4 +74,39 @@ export function parseTrafficData(xml: string): TrafficSnapshot {
   }
 
   return { publishedAtUtc, readings };
+}
+
+/**
+ * Counters published as one block per lane and measure: the A2 (b2b.azm.counters.datex, last minute) and
+ * state roads (b2b.counters.datex, last 5 minutes). Both give the flow as vehicles per hour.
+ */
+export function parseCounterBlocks(xml: string, prefix = ""): (CounterReading & { position: LatLon | null })[] {
+  const pub = payload(xml, "ElaboratedDataPublication");
+  const published = utc(pub.publicationTime);
+  const latest = published ? Date.parse(published) + MAX_AHEAD_MS : Infinity;
+  const out = new Map<string, CounterReading & { position: LatLon | null }>();
+  for (const e of list<Node>(pub.elaboratedData)) {
+    const id = text(at(e, "source", "sourceIdentification"));
+    const d = e.basicData as Node | undefined;
+    const time = utc(d?.measurementOrCalculationTime);
+    if (!id || !d || !time || Date.parse(time) > latest) continue;
+    const key = `${id}|${time}`;
+    let r = out.get(key);
+    if (!r) {
+      r = { siteId: prefix + id, measuredAtUtc: time, vehicleFlowPerHour: null, flowPeriodSeconds: null, heavyVehicleShare: null, averageSpeedKmh: null, position: latLon(at(d, "pertinentLocation", "locationForDisplay")) };
+      out.set(key, r);
+    }
+    if (d["@type"] === "TrafficFlow") {
+      const flow = num(at(d, "vehicleFlow", "vehicleFlowRate"));
+      // One busy minute can exceed the hourly capacity of a lane; twice that cannot be real.
+      r.vehicleFlowPerHour = flow !== null && flow >= 0 && flow <= 2 * LIMITS.maxLaneFlowPerHour ? flow : null;
+      r.flowPeriodSeconds = num(d.measurementOrCalculationPeriod);
+      const pct = num(at(d, "percentageLongVehicles", "percentage"));
+      r.heavyVehicleShare = pct !== null && pct >= 0 && pct <= 100 && r.vehicleFlowPerHour ? Math.round(pct * 100) / 10000 : null;
+    } else if (d["@type"] === "TrafficSpeed") {
+      const speed = num(at(d, "averageVehicleSpeed", "speed"));
+      r.averageSpeedKmh = speed !== null && speed >= LIMITS.minSpeedKmh && speed <= LIMITS.maxSpeedKmh ? speed : null;
+    }
+  }
+  return [...out.values()];
 }

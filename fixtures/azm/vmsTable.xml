@@ -1,0 +1,342 @@
+<?xml version="1.0"?>
+<d2LogicalModel xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" modelBaseVersion="2" xmlns="http://datex2.eu/schema/2/2_0">
+  <exchange>
+    <supplierIdentification>
+      <country>hr</country>
+      <nationalIdentifier>AZM</nationalIdentifier>
+    </supplierIdentification>
+  </exchange>
+  <payloadPublication xsi:type="VmsTablePublication" lang="hr">
+    <publicationTime>2026-12-24T18:23:43.3849341Z</publicationTime>
+    <publicationCreator>
+      <country>hr</country>
+      <nationalIdentifier>AZM</nationalIdentifier>
+    </publicationCreator>
+    <headerInformation>
+      <confidentiality>noRestriction</confidentiality>
+      <informationStatus>real</informationStatus>
+    </headerInformation>
+    <vmsUnitTable version="0" id="AZM_VMS_TABLE_1">
+      <vmsUnitRecord version="0" id="Portal3_16">
+        <vmsUnitIdentifier>Portal3_16</vmsUnitIdentifier>
+        <vmsRecord vmsIndex="0">
+          <vmsRecord>
+            <vmsTypeCode>portal3</vmsTypeCode>
+            <vmsDisplayHeight>1</vmsDisplayHeight>
+            <vmsDisplayWidth>1</vmsDisplayWidth>
+            <vmsPictogramDisplayCharacteristics pictogramDisplayAreaIndex="0">
+              <vmsPictogramDisplayCharacteristics>
+                <pictogramPixelsAcross>100</pictogramPixelsAcross>
+                <pictogramPixelsDown>100</pictogramPixelsDown>
+                <pictogramDisplayHeight>1</pictogramDisplayHeight>
+                <pictogramDisplayWidth>1</pictogramDisplayWidth>
+              </vmsPictogramDisplayCharacteristics>
+            </vmsPictogramDisplayCharacteristics>
+            <vmsLocation xsi:type="Point">
+              <locationForDisplay>
+                <latitude>46.15758</latitude>
+                <longitude>15.8542871</longitude>
+              </locationForDisplay>
+              <pointAlongLinearElement>
+                <linearElement xsi:type="LinearElementByCode">
+                  <linearElementIdentifier>A2</linearElementIdentifier>
+                </linearElement>
+                <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+                  <distanceAlong>47050</distanceAlong>
+                </distanceAlongLinearElement>
+              </pointAlongLinearElement>
+              <pointByCoordinates>
+                <pointCoordinates>
+                  <latitude>46.15758</latitude>
+                  <longitude>15.8542871</longitude>
+                </pointCoordinates>
+              </pointByCoordinates>
+            </vmsLocation>
+          </vmsRecord>
+        </vmsRecord>
+        <vmsRecord vmsIndex="1">
+          <vmsRecord>
+            <vmsTypeCode>portal3</vmsTypeCode>
+            <vmsDisplayHeight>1</vmsDisplayHeight>
+            <vmsDisplayWidth>1</vmsDisplayWidth>
+            <vmsPictogramDisplayCharacteristics pictogramDisplayAreaIndex="0">
+              <vmsPictogramDisplayCharacteristics>
+                <pictogramPixelsAcross>100</pictogramPixelsAcross>
+                <pictogramPixelsDown>100</pictogramPixelsDown>
+                <pictogramDisplayHeight>1</pictogramDisplayHeight>
+                <pictogramDisplayWidth>1</pictogramDisplayWidth>
+              </vmsPictogramDisplayCharacteristics>
+            </vmsPictogramDisplayCharacteristics>
+            <vmsLocation xsi:type="Point">
+              <locationForDisplay>
+                <latitude>46.15758</latitude>
+                <longitude>15.8542871</longitude>
+              </locationForDisplay>
+              <pointAlongLinearElement>
+                <linearElement xsi:type="LinearElementByCode">
+                  <linearElementIdentifier>A2</linearElementIdentifier>
+                </linearElement>
+                <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+                  <distanceAlong>47050</distanceAlong>
+                </distanceAlongLinearElement>
+              </pointAlongLinearElement>
+              <pointByCoordinates>
+                <pointCoordinates>
+                  <latitude>46.15758</latitude>
+                  <longitude>15.8542871</longitude>
+                </pointCoordinates>
+              </pointByCoordinates>
+            </vmsLocation>
+          </vmsRecord>
+        </vmsRecord>
+        <vmsRecord vmsIndex="2">
+          <vmsRecord>
+            <vmsTypeCode>portal3</vmsTypeCode>
+            <vmsDisplayHeight>1</vmsDisplayHeight>
+            <vmsDisplayWidth>1</vmsDisplayWidth>
+            <vmsPictogramDisplayCharacteristics pictogramDisplayAreaIndex="0">
+              <vmsPictogramDisplayCharacteristics>
+                <pictogramPixelsAcross>100</pictogramPixelsAcross>
+                <pictogramPixelsDown>100</pictogramPixelsDown>
+                <pictogramDisplayHeight>1</pictogramDisplayHeight>
+                <pictogramDisplayWidth>1</pictogramDisplayWidth>
+              </vmsPictogramDisplayCharacteristics>
+            </vmsPictogramDisplayCharacteristics>
+            <vmsLocation xsi:type="Point">
+              <locationForDisplay>
+                <latitude>46.15758</latitude>
+                <longitude>15.8542871</longitude>
+              </locationForDisplay>
+              <pointAlongLinearElement>
+                <linearElement xsi:type="LinearElementByCode">
+                  <linearElementIdentifier>A2</linearElementIdentifier>
+                </linearElement>
+                <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+                  <distanceAlong>47050</distanceAlong>
+                </distanceAlongLinearElement>
+              </pointAlongLinearElement>
+              <pointByCoordinates>
+                <pointCoordinates>
+                  <latitude>46.15758</latitude>
+                  <longitude>15.8542871</longitude>
+                </pointCoordinates>
+              </pointByCoordinates>
+            </vmsLocation>
+          </vmsRecord>
+        </vmsRecord>
+        <vmsRecord vmsIndex="3">
+          <vmsRecord>
+            <vmsTypeCode>portal3</vmsTypeCode>
+            <vmsDisplayHeight>1</vmsDisplayHeight>
+            <vmsDisplayWidth>1</vmsDisplayWidth>
+            <vmsTextDisplayCharacteristics>
+              <textPixelsAcross>100</textPixelsAcross>
+              <textPixelsDown>50</textPixelsDown>
+            </vmsTextDisplayCharacteristics>
+            <vmsLocation xsi:type="Point">
+              <locationForDisplay>
+                <latitude>46.15758</latitude>
+                <longitude>15.8542871</longitude>
+              </locationForDisplay>
+              <pointAlongLinearElement>
+                <linearElement xsi:type="LinearElementByCode">
+                  <linearElementIdentifier>A2</linearElementIdentifier>
+                </linearElement>
+                <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+                  <distanceAlong>47050</distanceAlong>
+                </distanceAlongLinearElement>
+              </pointAlongLinearElement>
+              <pointByCoordinates>
+                <pointCoordinates>
+                  <latitude>46.15758</latitude>
+                  <longitude>15.8542871</longitude>
+                </pointCoordinates>
+              </pointByCoordinates>
+            </vmsLocation>
+          </vmsRecord>
+        </vmsRecord>
+      </vmsUnitRecord>
+      <vmsUnitRecord version="0" id="Portalent_0">
+        <vmsUnitIdentifier>Portalent_0</vmsUnitIdentifier>
+        <vmsRecord vmsIndex="0">
+          <vmsRecord>
+            <vmsTypeCode>portalent</vmsTypeCode>
+            <vmsDisplayHeight>1</vmsDisplayHeight>
+            <vmsDisplayWidth>1</vmsDisplayWidth>
+            <vmsPictogramDisplayCharacteristics pictogramDisplayAreaIndex="0">
+              <vmsPictogramDisplayCharacteristics>
+                <pictogramPixelsAcross>45</pictogramPixelsAcross>
+                <pictogramPixelsDown>100</pictogramPixelsDown>
+                <pictogramDisplayHeight>1</pictogramDisplayHeight>
+                <pictogramDisplayWidth>1</pictogramDisplayWidth>
+              </vmsPictogramDisplayCharacteristics>
+            </vmsPictogramDisplayCharacteristics>
+            <vmsLocation xsi:type="Point">
+              <locationForDisplay>
+                <latitude>46.1369057</latitude>
+                <longitude>15.86838</longitude>
+              </locationForDisplay>
+              <pointAlongLinearElement>
+                <linearElement xsi:type="LinearElementByCode">
+                  <linearElementIdentifier>A2</linearElementIdentifier>
+                </linearElement>
+                <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+                  <distanceAlong>44199</distanceAlong>
+                </distanceAlongLinearElement>
+              </pointAlongLinearElement>
+              <pointByCoordinates>
+                <pointCoordinates>
+                  <latitude>46.1369057</latitude>
+                  <longitude>15.86838</longitude>
+                </pointCoordinates>
+              </pointByCoordinates>
+            </vmsLocation>
+          </vmsRecord>
+        </vmsRecord>
+        <vmsRecord vmsIndex="1">
+          <vmsRecord>
+            <vmsTypeCode>portalent</vmsTypeCode>
+            <vmsDisplayHeight>1</vmsDisplayHeight>
+            <vmsDisplayWidth>1</vmsDisplayWidth>
+            <vmsPictogramDisplayCharacteristics pictogramDisplayAreaIndex="0">
+              <vmsPictogramDisplayCharacteristics>
+                <pictogramPixelsAcross>100</pictogramPixelsAcross>
+                <pictogramPixelsDown>100</pictogramPixelsDown>
+                <pictogramDisplayHeight>1</pictogramDisplayHeight>
+                <pictogramDisplayWidth>1</pictogramDisplayWidth>
+              </vmsPictogramDisplayCharacteristics>
+            </vmsPictogramDisplayCharacteristics>
+            <vmsLocation xsi:type="Point">
+              <locationForDisplay>
+                <latitude>46.1369057</latitude>
+                <longitude>15.86838</longitude>
+              </locationForDisplay>
+              <pointAlongLinearElement>
+                <linearElement xsi:type="LinearElementByCode">
+                  <linearElementIdentifier>A2</linearElementIdentifier>
+                </linearElement>
+                <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+                  <distanceAlong>44199</distanceAlong>
+                </distanceAlongLinearElement>
+              </pointAlongLinearElement>
+              <pointByCoordinates>
+                <pointCoordinates>
+                  <latitude>46.1369057</latitude>
+                  <longitude>15.86838</longitude>
+                </pointCoordinates>
+              </pointByCoordinates>
+            </vmsLocation>
+          </vmsRecord>
+        </vmsRecord>
+        <vmsRecord vmsIndex="2">
+          <vmsRecord>
+            <vmsTypeCode>portalent</vmsTypeCode>
+            <vmsDisplayHeight>1</vmsDisplayHeight>
+            <vmsDisplayWidth>1</vmsDisplayWidth>
+            <vmsPictogramDisplayCharacteristics pictogramDisplayAreaIndex="0">
+              <vmsPictogramDisplayCharacteristics>
+                <pictogramPixelsAcross>100</pictogramPixelsAcross>
+                <pictogramPixelsDown>100</pictogramPixelsDown>
+                <pictogramDisplayHeight>1</pictogramDisplayHeight>
+                <pictogramDisplayWidth>1</pictogramDisplayWidth>
+              </vmsPictogramDisplayCharacteristics>
+            </vmsPictogramDisplayCharacteristics>
+            <vmsLocation xsi:type="Point">
+              <locationForDisplay>
+                <latitude>46.1369057</latitude>
+                <longitude>15.86838</longitude>
+              </locationForDisplay>
+              <pointAlongLinearElement>
+                <linearElement xsi:type="LinearElementByCode">
+                  <linearElementIdentifier>A2</linearElementIdentifier>
+                </linearElement>
+                <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+                  <distanceAlong>44199</distanceAlong>
+                </distanceAlongLinearElement>
+              </pointAlongLinearElement>
+              <pointByCoordinates>
+                <pointCoordinates>
+                  <latitude>46.1369057</latitude>
+                  <longitude>15.86838</longitude>
+                </pointCoordinates>
+              </pointByCoordinates>
+            </vmsLocation>
+          </vmsRecord>
+        </vmsRecord>
+        <vmsRecord vmsIndex="3">
+          <vmsRecord>
+            <vmsTypeCode>portalent</vmsTypeCode>
+            <vmsDisplayHeight>1</vmsDisplayHeight>
+            <vmsDisplayWidth>1</vmsDisplayWidth>
+            <vmsPictogramDisplayCharacteristics pictogramDisplayAreaIndex="0">
+              <vmsPictogramDisplayCharacteristics>
+                <pictogramPixelsAcross>50</pictogramPixelsAcross>
+                <pictogramPixelsDown>100</pictogramPixelsDown>
+                <pictogramDisplayHeight>1</pictogramDisplayHeight>
+                <pictogramDisplayWidth>1</pictogramDisplayWidth>
+              </vmsPictogramDisplayCharacteristics>
+            </vmsPictogramDisplayCharacteristics>
+            <vmsLocation xsi:type="Point">
+              <locationForDisplay>
+                <latitude>46.1369057</latitude>
+                <longitude>15.86838</longitude>
+              </locationForDisplay>
+              <pointAlongLinearElement>
+                <linearElement xsi:type="LinearElementByCode">
+                  <linearElementIdentifier>A2</linearElementIdentifier>
+                </linearElement>
+                <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+                  <distanceAlong>44199</distanceAlong>
+                </distanceAlongLinearElement>
+              </pointAlongLinearElement>
+              <pointByCoordinates>
+                <pointCoordinates>
+                  <latitude>46.1369057</latitude>
+                  <longitude>15.86838</longitude>
+                </pointCoordinates>
+              </pointByCoordinates>
+            </vmsLocation>
+          </vmsRecord>
+        </vmsRecord>
+      </vmsUnitRecord>
+      <vmsUnitRecord version="0" id="Portalspz_88">
+        <vmsUnitIdentifier>Portalspz_88</vmsUnitIdentifier>
+        <vmsRecord vmsIndex="0">
+          <vmsRecord>
+            <vmsTypeCode>portalspz</vmsTypeCode>
+            <vmsDisplayHeight>1</vmsDisplayHeight>
+            <vmsDisplayWidth>1</vmsDisplayWidth>
+            <vmsPictogramDisplayCharacteristics pictogramDisplayAreaIndex="0">
+              <vmsPictogramDisplayCharacteristics>
+                <pictogramPixelsAcross>100</pictogramPixelsAcross>
+                <pictogramPixelsDown>100</pictogramPixelsDown>
+                <pictogramDisplayHeight>1</pictogramDisplayHeight>
+                <pictogramDisplayWidth>1</pictogramDisplayWidth>
+              </vmsPictogramDisplayCharacteristics>
+            </vmsPictogramDisplayCharacteristics>
+            <vmsLocation xsi:type="Point">
+              <locationForDisplay>
+                <latitude>46.2588</latitude>
+                <longitude>15.85784</longitude>
+              </locationForDisplay>
+              <pointAlongLinearElement>
+                <linearElement xsi:type="LinearElementByCode">
+                  <linearElementIdentifier>A2</linearElementIdentifier>
+                </linearElement>
+                <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+                  <distanceAlong>58534</distanceAlong>
+                </distanceAlongLinearElement>
+              </pointAlongLinearElement>
+              <pointByCoordinates>
+                <pointCoordinates>
+                  <latitude>46.2588</latitude>
+                  <longitude>15.85784</longitude>
+                </pointCoordinates>
+              </pointByCoordinates>
+            </vmsLocation>
+          </vmsRecord>
+        </vmsRecord>
+      </vmsUnitRecord>
+      </vmsUnitTable>
+  </payloadPublication>
+</d2LogicalModel>

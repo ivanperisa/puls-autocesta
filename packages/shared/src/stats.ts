@@ -60,7 +60,7 @@ export type LaneHour = {
  * Aggregate one lane's readings for the hour starting at hourUtc.
  * - Rolling one-hour flow (period ≥ 3600 s): the last reading in the final 10 minutes of the hour,
  *   which already covers that hour. The same reading gives the long-vehicle share.
- * - Shorter flow periods: mean of the readings.
+ * - Shorter flow periods: mean of the readings; long-vehicle share weighted by flow.
  * - Speed: mean weighted by flow.
  * Below the sample threshold every measure is null, but sampleCount is still reported.
  */
@@ -94,8 +94,10 @@ export function aggregateLaneHour(
   } else {
     const flows = inHour.map((r) => r.vehicleFlowPerHour).filter(present);
     if (flows.length >= rules.minSamplesPerHour) vehiclesPerHour = mean(flows);
-    const shares = inHour.map((r) => r.heavyVehicleShare).filter(present);
-    if (shares.length >= rules.minSamplesPerHour) heavyVehicleShare = mean(shares);
+    // A minute without vehicles has no share, so it is weighted by flow rather than counted.
+    const shares = inHour.filter((r) => present(r.heavyVehicleShare) && (r.vehicleFlowPerHour ?? 0) > 0);
+    const weight = shares.reduce((s, r) => s + r.vehicleFlowPerHour!, 0);
+    if (vehiclesPerHour !== null && weight > 0) heavyVehicleShare = shares.reduce((s, r) => s + r.heavyVehicleShare! * r.vehicleFlowPerHour!, 0) / weight;
   }
 
   const withSpeed = inHour.filter((r) => present(r.averageSpeedKmh));

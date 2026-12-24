@@ -2,12 +2,14 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, type PredefinedLocation } from "@puls/shared";
+import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, type OldRoadsFile, type PredefinedLocation } from "@puls/shared";
 import { OLD_ROADS_QUERY, OVERPASS_QUERY, type OsmWay } from "./geometry";
 import { runHourly } from "./hourly";
 import { lateness } from "./check";
 import { updateTolls } from "./tolls";
 import { buildNetwork, type Network } from "./network";
+import { CONCESSION_ROADS, buildConcessions, type BareSensor, type OsmNode } from "./concessions";
+import { buildOldRoads } from "./oldroads";
 import type { SensorOverrides } from "./segments";
 import { R2Store } from "./s3";
 import { FsStore, getJsonGz, putJsonGz, type Store } from "./store";
@@ -20,6 +22,7 @@ const { positionals, values } = parseArgs({
     local: { type: "string" },
     xml: { type: "string" },
     osm: { type: "string" },
+    old: { type: "string" },
     out: { type: "string" },
     dir: { type: "string" },
   },
@@ -45,6 +48,7 @@ network (map segments):
             (default: the reference tables in R2, or in DIR/raw with --local)
   --osm     Overpass JSON with the motorways (default: reference/osm-motorways.json.gz
             in R2, or in DIR/raw with --local)
+  --old     Overpass JSON with the state roads (default: reference/osm-old-roads.json.gz)
   --out     output directory (default data/network)
 
 osm: download the motorways and the state roads next to them from Overpass into reference/osm-*.json.gz
@@ -55,7 +59,7 @@ site: upload the web app's static export (default apps/web/out) to site/ in the 
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
-type OsmData = { osm3s?: { timestamp_osm_base?: string }; elements: OsmWay[] };
+type OsmData = { osm3s?: { timestamp_osm_base?: string }; elements: (OsmWay | OsmNode)[] };
 const OSM_KEY = "reference/osm-motorways.json.gz";
 const OLD_ROADS_KEY = "reference/osm-old-roads.json.gz";
 
@@ -104,7 +108,7 @@ async function network() {
     if (!locations.length || !sites.length) throw new Error("reference tables missing: run hourly first or pass --xml");
   }
 
-  let osm: OsmWay[];
+  let osm: (OsmWay | OsmNode)[];
   if (values.osm) {
     osm = (JSON.parse(readFileSync(resolve(values.osm), "utf8")) as OsmData).elements;
   } else {
@@ -112,14 +116,29 @@ async function network() {
     if (!data) throw new Error(`${OSM_KEY} missing: run the osm command (or the osm workflow) first, or pass --osm`);
     osm = data.elements;
   }
-  osm = osm.filter((e) => e.type === "way");
+  const old = values.old ? (JSON.parse(readFileSync(resolve(values.old), "utf8")) as OsmData) : await getJsonGz<OsmData>(rawStore(), OLD_ROADS_KEY);
+  if (!old) throw new Error(`${OLD_ROADS_KEY} missing: run the osm command (or the osm workflow) first, or pass --old`);
 
   const outDir = resolve(values.out ?? resolve(ROOT, "data/network"));
   const overridesPath = resolve(outDir, "sensor-overrides.json");
   const overrides: SensorOverrides = existsSync(overridesPath) ? JSON.parse(readFileSync(overridesPath, "utf8")) : {};
 
-  const { network: net, report } = buildNetwork({ locations, sites, osm, overrides });
+  // Positions of the A2 sensors and of the state road counters, copied from the feeds.
+  const known = <T>(file: string) => JSON.parse(readFileSync(resolve(outDir, file), "utf8")) as T;
+  const extra = buildConcessions(osm, known<BareSensor[]>("a2-sensors.json"));
+  const { network: net, report } = buildNetwork({
+    locations: [...locations.filter((l) => !CONCESSION_ROADS.includes(l.road ?? "")), ...extra.locations],
+    sites: [...sites, ...extra.sites],
+    osm: osm.filter((e): e is OsmWay => e.type === "way"),
+    overrides,
+    lines: extra.lines,
+  });
   mkdirSync(outDir, { recursive: true });
+  writeFileSync(resolve(outDir, "a2-sites.json"), JSON.stringify(extra.sites) + "\n");
+  const counters = known<[string, number, number][]>("state-counters.json").map(([id, lon, lat]) => ({ id, position: { lat, lon } }));
+  const oldRoads = buildOldRoads(old.elements.filter((e): e is OsmWay => e.type === "way"), counters);
+  writeFileSync(resolve(outDir, "old-roads.json"), JSON.stringify(oldRoads));
+  console.log(`old roads: ${oldRoads.edges.length} edges, ${oldRoads.edges.flatMap((e) => e.sites).length} counters`);
   writeFileSync(resolve(outDir, "segments.geojson"), JSON.stringify(net));
   writeFileSync(resolve(outDir, "report.json"), JSON.stringify(report, null, 2) + "\n");
   console.log(
@@ -127,6 +146,11 @@ async function network() {
       `suspicious ${report.suspicious.length}, counters ${report.countersMatched} matched / ${report.countersUnmatched} unmatched, ` +
       `wrong side ${report.wrongSide.length} → ${outDir}`,
   );
+}
+
+function loadRepoFile<T>(name: string): T | undefined {
+  const path = resolve(ROOT, "data/network", name);
+  return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : undefined;
 }
 
 function loadNetwork(): Network | undefined {
@@ -204,6 +228,8 @@ async function main() {
     now,
     hours: values.hours ? Number(values.hours) : undefined,
     network: net,
+    extraSites: loadRepoFile<MeasurementSite[]>("a2-sites.json"),
+    oldRoads: loadRepoFile<OldRoadsFile>("old-roads.json"),
     log: (m) => console.log(m),
   });
   // Prices change a few times a year; a failed check must not fail the traffic run.

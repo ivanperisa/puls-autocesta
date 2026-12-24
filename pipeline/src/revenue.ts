@@ -18,6 +18,8 @@ const STATIONS: Record<string, string> = {
   "OTOK SVIBOVSKI": "Zagreb istok",
   SVILAJ: "ČCP Svilaj",
   "VELIKA GORICA": "Mraclin",
+  ZABOK: "Mokrice",
+  "SVETI KRIŽ ZAČRETJE": "Začretje",
 };
 /** Barriers with one price for everyone who passes, and the stretch they stand on. */
 const BARRIERS: Record<string, string> = { "BREGANA|SAMOBOR": "Bregana", "SLOVENIJA|RUPA": "Rupa" };

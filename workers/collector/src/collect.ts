@@ -12,6 +12,8 @@ export type SourceConfig = {
    * Static tables are fetched once a day at 03:00 UTC (1440 would hit only 00:00; see shouldRun).
    */
   everyMinutes?: number;
+  /** Only for the hourly pipeline: no copy for the browser. */
+  rawOnly?: boolean;
   /** Only the latest copy for the map; no 48-hour history in the raw bucket (signs would add 1.2 GB a day). */
   liveOnly?: boolean;
 };
@@ -34,7 +36,20 @@ export const SOURCES: readonly SourceConfig[] = [
   // Variable message signs: what they show now, and once a day where they stand.
   { id: "signs", dataset: "b2b.hac.vmsData", liveOnly: true },
   { id: "signTable", dataset: "b2b.hac.vmsTablePublicationData", everyMinutes: DAILY },
-  // TODO: camera dataset name not known yet.
+  // A2 Zagreb–Macelj (AZM): own counters, stations and signs. Values cover the last minute.
+  { id: "a2Traffic", dataset: "b2b.azm.counters.datex" },
+  { id: "a2Meteo", dataset: "b2b.azm.weather.datex" },
+  { id: "a2Events", dataset: "b2b.azm.events.datex", everyMinutes: 15, rawOnly: true },
+  { id: "a2Roadworks", dataset: "b2b.azm.roadworks.datex", everyMinutes: 15, rawOnly: true },
+  { id: "a2Signs", dataset: "b2b.azm.vms.status.datex", liveOnly: true },
+  { id: "a2SignTable", dataset: "b2b.azm.vms.table.datex", everyMinutes: DAILY, rawOnly: true },
+  // Croatian Auto Club: covers A2, A8, A9 and the state roads next to the motorways.
+  { id: "hakEvents", dataset: "b2b.hak.events.datex", everyMinutes: 15, rawOnly: true },
+  { id: "hakRoadworks", dataset: "b2b.hak.roadworks.datex", everyMinutes: 15, rawOnly: true },
+  { id: "cameras", dataset: "b2b.hac.cameras", everyMinutes: DAILY, rawOnly: true },
+  { id: "hakCameras", dataset: "b2b.hak.cameras.datex", everyMinutes: DAILY, rawOnly: true },
+  // 2.7 MB each: four an hour are enough for the comparison with the old roads.
+  { id: "stateRoads", dataset: "b2b.counters.datex", everyMinutes: 15, rawOnly: true },
 ];
 
 const DAILY_AT_UTC_MINUTE = 3 * 60;
@@ -122,7 +137,7 @@ export async function collectSource(
     return { source: source.id, ok: true, key: `live/${source.id}.xml`, bytes: body.byteLength };
   }
   await env.RAW.put(key, body, meta);
-  if (env.PUBLISH_LIVE === "true") await env.PUBLIC.put(`live/${source.id}.xml`, body, meta);
+  if (env.PUBLISH_LIVE === "true" && !source.rawOnly) await env.PUBLIC.put(`live/${source.id}.xml`, body, meta);
   return { source: source.id, ok: true, key, bytes: body.byteLength };
 }
 

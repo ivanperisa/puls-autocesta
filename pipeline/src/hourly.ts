@@ -11,6 +11,15 @@ import {
   parseTrafficData,
   parseTravelTimeData,
   parseWeatherData,
+  parseA2SignTable,
+  parseA2Weather,
+  parseCameras,
+  parseCounterBlocks,
+  parseHakSituations,
+  SOURCE_IDS,
+  type CounterReading,
+  type OldRoadsFile,
+  type SituationSnapshot,
   type HourlyTraffic,
   type Measurement,
   type MeasurementSite,
@@ -24,6 +33,8 @@ import {
 } from "@puls/shared";
 import { eventMonth, mergeEvents, type Snapshot } from "./events";
 import { locateEvent } from "./locate";
+import type { PictureTime } from "./cameras";
+import { oldRoadsNow } from "./oldroads";
 import { publishStats } from "./publish";
 import type { Network } from "./network";
 import { getJsonGz, getText, putJson, putJsonGz, putJsonlGz, type Store } from "./store";
@@ -43,6 +54,11 @@ export type HourlyOptions = {
   rawLimitBytes?: number;
   /** Map segments (data/network/segments.geojson). Without it, no segment rows or event segments. */
   network?: Network;
+  /** Counters and stations of the A2, which have no table of their own in the feeds (data/network/a2-sites.json). */
+  extraSites?: readonly MeasurementSite[];
+  /** Graph of the state roads next to the motorways (data/network/old-roads.json). */
+  oldRoads?: OldRoadsFile;
+  pictureTime?: PictureTime;
   log?: (msg: string) => void;
 };
 
@@ -228,12 +244,34 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
   await guard("signTable", async () => {
     await refreshReference(raw, "signTable", parseSignTable);
   });
+  await guard("a2SignTable", async () => {
+    await refreshReference(raw, "a2SignTable", parseA2SignTable);
+  });
+  await guard("cameras", async () => {
+    await refreshReference(raw, "cameras", parseCameras);
+  });
+  await guard("hakCameras", async () => {
+    await refreshReference(raw, "hakCameras", parseCameras);
+  });
+  sites = [...sites, ...(opts.extraSites ?? [])];
   const sectionOf = new Map(sites.map((s) => [s.id, s.sectionId]));
   // Lanes each cross-section should have, so a silent lane is noticed instead of undercounting.
   const lanesOf = groupBy(
     sites.filter((s) => s.kind === "counter"),
     (s) => s.sectionId,
   );
+
+  const a2 = { traffic: [] as CounterReading[], meteo: [] as WeatherReading[] };
+  await guard("a2Traffic", async () => {
+    const r = await collectReadings(raw, "a2Traffic", fromMs, toMs, (xml) => parseCounterBlocks(xml, "AZM:"), (x) => x.siteId);
+    a2.traffic = r.rows.filter((x) => sectionOf.has(x.siteId));
+    if (r.snapshots === 0) throw new Error("no snapshots in window");
+  });
+  await guard("a2Meteo", async () => {
+    const r = await collectReadings(raw, "a2Meteo", fromMs, toMs, parseA2Weather, (x) => x.stationId);
+    a2.meteo = r.rows;
+    if (r.snapshots === 0) throw new Error("no snapshots in window");
+  });
 
   await guard("traffic", async () => {
     const { rows, snapshots } = await collectReadings(
@@ -244,7 +282,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
       (xml) => parseTrafficData(xml).readings,
       (r) => r.siteId,
     );
-    const measurements: Measurement[] = rows.map((r) => ({
+    const measurements: Measurement[] = [...rows, ...a2.traffic].map((r) => ({
       sensorId: r.siteId,
       sectionId: sectionOf.get(r.siteId) ?? r.siteId,
       measuredAtUtc: r.measuredAtUtc,
@@ -322,7 +360,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
       (xml) => parseWeatherData(xml).readings,
       (r) => r.stationId,
     );
-    const byHour = await writeMeasurements(raw, "meteo", hours, rows, (r) => r.stationId);
+    const byHour = await writeMeasurements(raw, "meteo", hours, [...rows, ...a2.meteo], (r) => r.stationId);
     const out: WeatherHour[] = [];
     for (const h of hours) {
       for (const [stationId, rs] of groupBy(byHour.get(h) ?? [], (r) => r.stationId)) {
@@ -345,29 +383,63 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
     if (snapshots === 0) throw new Error("no snapshots in window");
   });
 
-  await guard("situations", async () => {
-    // Up to now, not just the complete hours: event ends should show up as soon as possible.
-    const keys = await listSnapshots(raw, "situations", fromMs, now.getTime() + 1);
-    const snapshots: Snapshot[] = [];
-    for (const k of keys) {
-      const xml = await getText(raw, k.key);
-      if (xml) snapshots.push({ atUtc: k.atUtc, records: parseSituationData(xml).records });
-    }
-    if (snapshots.length === 0) throw new Error("no snapshots in window");
-    const months = new Set<string>();
-    for (const s of snapshots) {
-      months.add(s.atUtc.slice(0, 7));
-      for (const r of s.records) if (r.startedAtUtc) months.add(r.startedAtUtc.slice(0, 7));
-    }
-    const existing: RoadEvent[] = [];
-    for (const m of months) existing.push(...((await getJsonGz<{ events: RoadEvent[] }>(raw, `events/${m}.json.gz`))?.events ?? []));
-    const merged = mergeEvents(existing, snapshots);
-    if (opts.network) for (const e of merged) e.segmentIds = locateEvent(e, opts.network);
-    for (const [m, events] of groupBy(merged, eventMonth)) {
-      await putJsonGz(raw, `events/${m}.json.gz`, { version: 1, month: m, events });
-    }
-    log(`situations: ${snapshots.length} snapshots, ${merged.length} events in ${months.size} month(s)`);
-  });
+  // Each feed is merged on its own: an event missing from one of them has ended only there.
+  const feeds: { source: SourceId; prefix: string | null; parse: (xml: string) => SituationSnapshot }[] = [
+    { source: "situations", prefix: null, parse: parseSituationData },
+    { source: "a2Events", prefix: "AZM:E:", parse: (xml) => prefixed(parseSituationData(xml), "AZM:E:") },
+    { source: "a2Roadworks", prefix: "AZM:R:", parse: (xml) => prefixed(parseSituationData(xml), "AZM:R:") },
+    { source: "hakEvents", prefix: "HAK:E:", parse: (xml) => prefixed(parseHakSituations(xml), "HAK:E:") },
+    { source: "hakRoadworks", prefix: "HAK:R:", parse: (xml) => prefixed(parseHakSituations(xml), "HAK:R:") },
+  ];
+  const stateRoadEvents: RoadEvent[] = [];
+  for (const feed of feeds) {
+    await guard(feed.source, async () => {
+      // Up to now, not just the complete hours: event ends should show up as soon as possible.
+      const keys = await listSnapshots(raw, feed.source, fromMs, now.getTime() + 1);
+      const snapshots: Snapshot[] = [];
+      for (const k of keys) {
+        const xml = await getText(raw, k.key);
+        if (xml) snapshots.push({ atUtc: k.atUtc, records: feed.parse(xml).records });
+      }
+      if (snapshots.length === 0) throw new Error("no snapshots in window");
+      if (feed.prefix?.startsWith("HAK")) {
+        stateRoadEvents.push(...mergeEvents([], snapshots).filter((e) => e.endedAtUtc === null));
+        for (const s of snapshots) s.records = s.records.filter((r) => /^A\d+$/.test(r.road ?? ""));
+      }
+      const months = new Set<string>([now.toISOString().slice(0, 7)]);
+      for (const s of snapshots) {
+        months.add(s.atUtc.slice(0, 7));
+        for (const r of s.records) if (r.startedAtUtc) months.add(r.startedAtUtc.slice(0, 7));
+      }
+      const stored: RoadEvent[] = [];
+      for (const m of months) stored.push(...((await getJsonGz<{ events: RoadEvent[] }>(raw, `events/${m}.json.gz`))?.events ?? []));
+      const mine = (e: RoadEvent) => (feed.prefix ? e.id.startsWith(feed.prefix) : !/^(HAK|AZM):/.test(e.id));
+      const merged = mergeEvents(stored.filter(mine), snapshots);
+      if (opts.network) for (const e of merged) e.segmentIds = locateEvent(e, opts.network);
+      const byMonth = groupBy([...stored.filter((e) => !mine(e)), ...merged], eventMonth);
+      for (const [m, events] of byMonth) {
+        events.sort((a, b) => a.startedAtUtc.localeCompare(b.startedAtUtc) || a.id.localeCompare(b.id));
+        await putJsonGz(raw, `events/${m}.json.gz`, { version: 1, month: m, events });
+      }
+      log(`${feed.source}: ${snapshots.length} snapshots, ${merged.length} events in ${months.size} month(s)`);
+    });
+  }
+
+  if (opts.oldRoads) {
+    await guard("stateRoads", async () => {
+      const keys = (await listSnapshots(raw, "stateRoads", now.getTime() - HOUR_MS, now.getTime() + 1)).slice(-4);
+      if (keys.length === 0) throw new Error("no snapshots in window");
+      const readings = new Map<string, CounterReading>();
+      for (const k of keys) {
+        const xml = await getText(raw, k.key);
+        // Some counters repeat one reading for months.
+        for (const r of xml ? parseCounterBlocks(xml) : []) if (now.getTime() - Date.parse(r.measuredAtUtc) <= 2 * HOUR_MS) readings.set(`${r.siteId}|${r.measuredAtUtc}`, r);
+      }
+      const file = oldRoadsNow({ now, roads: opts.oldRoads!, readings: [...readings.values()], events: stateRoadEvents });
+      await putJson(pub, "old-roads-now.json", file);
+      log(`stateRoads: ${keys.length} snapshots, ${Object.keys(file.sites).length} counters on the old roads`);
+    });
+  }
 
   // Storage guard: stop collection before R2 leaves the free tier.
   let rawBytes: number | null = null;
@@ -385,7 +457,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
   }
 
   const sources = {} as Status["sources"];
-  for (const id of ["traffic", "situations", "travelTimes", "meteo", "locations", "parking", "sites", "signTable"] as const) {
+  for (const id of SOURCE_IDS) {
     sources[id] = { lastSnapshotUtc: (await newestSnapshot(raw, id))?.atUtc ?? null, lastError: errors[id] ?? null };
   }
   const status: Status = {
@@ -398,8 +470,9 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
   await putJson(pub, "status.json", status);
   if (opts.network) {
     try {
-      await publishNetwork(pub, opts.network);
-      await publishStats({ raw, pub, now, network: opts.network, log });
+      await publishFixed(pub, NETWORK_KEY, opts.network);
+      if (opts.oldRoads) await publishFixed(pub, "old-roads.json", opts.oldRoads);
+      await publishStats({ raw, pub, now, network: opts.network, extraSites: opts.extraSites, pictureTime: opts.pictureTime, log });
     } catch (err) {
       log(`publish failed: ${(err as Error).stack ?? err}`);
     }
@@ -409,12 +482,14 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
 
 export const NETWORK_KEY = "network/segments.geojson";
 
-/** Upload the segment map when it changed (it lives in the repo and changes rarely). */
-async function publishNetwork(pub: Store, network: Network): Promise<void> {
-  const body = new TextEncoder().encode(JSON.stringify(network));
-  const current = await pub.get(NETWORK_KEY);
+const prefixed = (s: SituationSnapshot, prefix: string): SituationSnapshot => ({ ...s, records: s.records.map((r) => ({ ...r, id: prefix + r.id.replace(/^HAK:/, "") })) });
+
+/** Upload a file that lives in the repo and changes rarely, but only when it changed. */
+async function publishFixed(pub: Store, key: string, value: unknown): Promise<void> {
+  const body = new TextEncoder().encode(JSON.stringify(value));
+  const current = await pub.get(key);
   if (current && current.length === body.length && current.every((b, i) => b === body[i])) return;
-  await pub.put(NETWORK_KEY, body, "application/geo+json");
+  await pub.put(key, body, key.endsWith(".geojson") ? "application/geo+json" : "application/json");
 }
 
 /**

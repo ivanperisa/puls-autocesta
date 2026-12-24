@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<d2LogicalModel xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" modelBaseVersion="2" xmlns="http://datex2.eu/schema/2/2_0">
+  <exchange>
+    <supplierIdentification>
+      <country>hr</country>
+      <nationalIdentifier>HAK</nationalIdentifier>
+    </supplierIdentification>
+  </exchange>
+  <payloadPublication xsi:type="SituationPublication" lang="en">
+    <publicationTime>2026-12-24T18:24:48.5741811Z</publicationTime>
+    <publicationCreator>
+      <country>hr</country>
+      <nationalIdentifier>HAK</nationalIdentifier>
+    </publicationCreator>
+    <situation id="045dbabd-b66a-42dc-b2e1-dc8e272aeb10" version="40">
+      <headerInformation>
+        <confidentiality>noRestriction</confidentiality>
+        <informationStatus>real</informationStatus>
+        <urgency>urgent</urgency>
+      </headerInformation>
+      <situationRecord xsi:type="MaintenanceWorks" id="045dbabd-b66a-42dc-b2e1-dc8e272aeb10" version="40">
+        <situationRecordCreationTime>2026-11-27T07:36:42.916743Z</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-12-24T18:19:42.039249Z</situationRecordVersionTime>
+        <probabilityOfOccurrence>certain</probabilityOfOccurrence>
+        <validity>
+          <validityStatus>definedByValidityTimeSpec</validityStatus>
+          <validityTimeSpecification>
+            <overallStartTime>2026-11-27T07:32:43.001Z</overallStartTime>
+            <overallEndTime>2026-12-25T18:18:40.001Z</overallEndTime>
+          </validityTimeSpecification>
+        </validity>
+        <impact>
+          <trafficConstrictionType>lanesPartiallyObstructed</trafficConstrictionType>
+        </impact>
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="de">Bauarbeiten – vorübergehend geänderte Verkehrsführung</value>
+              <value lang="en">speed limit - due to maintenence works</value>
+              <value lang="hr">zbog radova održavanja vozi se uz ograničenje brzine</value>
+              <value lang="it">lavori - segnaletica stradale temporanea</value>
+            </values>
+          </comment>
+          <commentType>description</commentType>
+        </generalPublicComment>
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="hr">Zbog izvođenja radova izvanrednog održavanja državne ceste DC1, dionica Otrić-Zrmanja promet će se odvijati sukladno postavljenoj privremenoj regulaciji prometa</value>
+            </values>
+          </comment>
+          <commentType>other</commentType>
+        </generalPublicComment>
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="hr">DC1 [Poljice (g.ž. LS) - Gračac (DC27/LC63030) - Mokro Polje (g.ž. ŠK)]</value>
+            </values>
+          </comment>
+          <commentType>locationDescriptor</commentType>
+        </generalPublicComment>
+        <groupOfLocations xsi:type="Linear">
+          <locationForDisplay>
+            <latitude>44.259266</latitude>
+            <longitude>16.047018</longitude>
+          </locationForDisplay>
+          <linearWithinLinearElement>
+            <directionRelativeOnLinearSection>unknown</directionRelativeOnLinearSection>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>D1-15;D1-15</linearElementIdentifier>
+            </linearElement>
+            <fromPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>17500</distanceAlong>
+            </fromPoint>
+            <toPoint xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>27000</distanceAlong>
+            </toPoint>
+          </linearWithinLinearElement>
+        </groupOfLocations>
+        <roadMaintenanceType>roadworks</roadMaintenanceType>
+      </situationRecord>
+    </situation>
+    <situation id="40667c47-bbe5-4028-a8b0-e4975a165187" version="8">
+      <headerInformation>
+        <confidentiality>noRestriction</confidentiality>
+        <informationStatus>real</informationStatus>
+        <urgency>urgent</urgency>
+      </headerInformation>
+      <situationRecord xsi:type="MaintenanceWorks" id="40667c47-bbe5-4028-a8b0-e4975a165187" version="8">
+        <situationRecordCreationTime>2025-11-20T12:47:10.955057Z</situationRecordCreationTime>
+        <situationRecordVersionTime>2026-08-12T10:21:14.646774Z</situationRecordVersionTime>
+        <probabilityOfOccurrence>certain</probabilityOfOccurrence>
+        <validity>
+          <validityStatus>definedByValidityTimeSpec</validityStatus>
+          <validityTimeSpecification>
+            <overallStartTime>2025-11-20T12:35:00Z</overallStartTime>
+            <overallEndTime>2027-06-11T21:59:00Z</overallEndTime>
+          </validityTimeSpecification>
+        </validity>
+        <impact>
+          <trafficConstrictionType>lanesPartiallyObstructed</trafficConstrictionType>
+        </impact>
+        <generalPublicComment>
+          <comment>
+            <values>
+              <value lang="de">Bauarbeiten - Fahrbahnverengung</value>
+              <value lang="en">Maintenance works on motorway A7 at interchange Učka on carriageway in direction of Rupa. Speed limit is 40 km/h. Forseen duration of works is till 12.06.2026. Users are asked to be cautious.</value>
+              <value lang="hr">Zbog radova na rekonstrukciji raskrižja državne ceste D8 s državnom cestom D66 (Kuk) na području čvora Matulji – Opatija, na spoju autoceste A8 i državne ceste D8, promet se u oba smjera odvija suženim kolnikom uz privremenu regulaciju prometa. Predviđeno trajanje radova je do 11.06.2027. godine. Molimo korisnike za oprez i strpljenje.</value>
+              <value lang="it">per lavori - restringimento carreggiata</value>
+            </values>
+          </comment>
+          <commentType>description</commentType>
+        </generalPublicComment>
+        <groupOfLocations xsi:type="Point">
+          <locationForDisplay>
+            <latitude>45.36114</latitude>
+            <longitude>14.337399</longitude>
+          </locationForDisplay>
+          <pointAlongLinearElement>
+            <directionRelativeAtPoint>opposite</directionRelativeAtPoint>
+            <linearElement xsi:type="LinearElementByCode">
+              <linearElementIdentifier>A7</linearElementIdentifier>
+            </linearElement>
+            <distanceAlongLinearElement xsi:type="DistanceFromLinearElementStart">
+              <distanceAlong>16600</distanceAlong>
+            </distanceAlongLinearElement>
+          </pointAlongLinearElement>
+          <pointByCoordinates>
+            <pointCoordinates>
+              <latitude>45.36114</latitude>
+              <longitude>14.337399</longitude>
+            </pointCoordinates>
+          </pointByCoordinates>
+          <pointExtension>
+            <openlrExtendedPoint>
+              <openlrPointLocationReference>
+                <openlrPointAlongLine>
+                  <openlrSideOfRoad>onRoadOrUnknown</openlrSideOfRoad>
+                  <openlrOrientation>noOrientationOrUnknown</openlrOrientation>
+                  <openlrPositiveOffset>490</openlrPositiveOffset>
+                  <openlrLocationReferencePoint>
+                    <openlrCoordinate>
+                      <latitude>45.35965</latitude>
+                      <longitude>14.340465</longitude>
+                    </openlrCoordinate>
+                    <openlrLineAttributes>
+                      <openlrFunctionalRoadClass>FRC0</openlrFunctionalRoadClass>
+                      <openlrFormOfWay>motorway</openlrFormOfWay>
+                      <openlrBearing>305</openlrBearing>
+                    </openlrLineAttributes>
+                    <openlrPathAttributes>
+                      <openlrLowestFRCToNextLRPoint>FRC0</openlrLowestFRCToNextLRPoint>
+                      <openlrDistanceToNextLRPoint>786</openlrDistanceToNextLRPoint>
+                    </openlrPathAttributes>
+                  </openlrLocationReferencePoint>
+                  <openlrLastLocationReferencePoint>
+                    <openlrCoordinate>
+                      <latitude>45.36435</latitude>
+                      <longitude>14.33306</longitude>
+                    </openlrCoordinate>
+                    <openlrLineAttributes>
+                      <openlrFunctionalRoadClass>FRC0</openlrFunctionalRoadClass>
+                      <openlrFormOfWay>motorway</openlrFormOfWay>
+                      <openlrBearing>129</openlrBearing>
+                    </openlrLineAttributes>
+                  </openlrLastLocationReferencePoint>
+                </openlrPointAlongLine>
+              </openlrPointLocationReference>
+            </openlrExtendedPoint>
+          </pointExtension>
+        </groupOfLocations>
+        <roadMaintenanceType>roadworks</roadMaintenanceType>
+      </situationRecord>
+    </situation>
+    </payloadPublication>
+</d2LogicalModel>

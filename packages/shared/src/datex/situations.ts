@@ -55,7 +55,7 @@ export function parseSituationData(xml: string): SituationSnapshot {
       const spec = at(rec, "validity", "validityTimeSpecification");
       const loc = rec.groupOfLocations as Node | undefined;
       const linear = (at(loc, "linearWithinLinearElement") ?? at(loc, "pointAlongLinearElement")) as Node | undefined;
-      const comment = multilingual(at(rec, "generalPublicComment", "comment"));
+      const comment = multilingual(at(list(rec.generalPublicComment)[0], "comment"));
       const lanes = text(at(rec, "impact", "numberOfOperationalLanes"));
       records.push({
         id,
@@ -76,4 +76,31 @@ export function parseSituationData(xml: string): SituationSnapshot {
     }
   }
   return { publishedAtUtc: utc(pub.publicationTime), records };
+}
+
+/**
+ * Events and roadworks from the Croatian Auto Club (b2b.hak.events.datex, b2b.hak.roadworks.datex).
+ * The end time is always "one day after the last edit", so it only counts once it has passed.
+ */
+export function parseHakSituations(xml: string): SituationSnapshot {
+  const snap = parseSituationData(xml);
+  const own = new Map<string, string>();
+  for (const sit of list<Node>(payload(xml, "SituationPublication").situation)) {
+    for (const rec of list<Node>(sit.situationRecord)) {
+      const other = list<Node>(rec.generalPublicComment).find((c) => text(c.commentType) === "other");
+      const hr = other && multilingual(other.comment).hr;
+      if (hr) own.set(text(rec["@id"]) ?? "", hr);
+    }
+  }
+  const now = snap.publishedAtUtc ?? "";
+  return {
+    publishedAtUtc: snap.publishedAtUtc,
+    records: snap.records.map((r) => ({
+      ...r,
+      id: `HAK:${r.id}`,
+      road: r.road?.split(";")[0] ?? null,
+      endedAtUtc: r.endedAtUtc && r.endedAtUtc <= now ? r.endedAtUtc : null,
+      description: { hr: own.get(r.id) ?? r.description.hr, en: r.description.en },
+    })),
+  };
 }

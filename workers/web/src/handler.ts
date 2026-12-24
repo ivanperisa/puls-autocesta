@@ -39,7 +39,8 @@ const SECURITY_HEADERS: Record<string, string> = {
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://tiles.openfreemap.org",
+    // The last three serve the pictures of the roadside cameras.
+    "img-src 'self' data: blob: https://tiles.openfreemap.org https://cro3-tmp.hac.hr https://kamere.binaistra.com https://www.hak.hr",
     "font-src 'self' https://tiles.openfreemap.org",
     "connect-src 'self' https://tiles.openfreemap.org",
     "worker-src 'self' blob:",

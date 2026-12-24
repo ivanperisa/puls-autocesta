@@ -87,6 +87,13 @@ describe("live-only sources", () => {
   });
 });
 
+it("keeps pipeline-only sources out of the public bucket", async () => {
+  const e = env({ PUBLISH_LIVE: "true" });
+  await collectSource({ id: "stateRoads", dataset: "x", rawOnly: true }, e, at, respond(xml));
+  expect(e.RAW.store.size).toBe(1);
+  expect(e.PUBLIC.store.size).toBe(0);
+});
+
 describe("collectAll", () => {
   it("keeps going when one source throws", async () => {
     const f: typeof fetch = async (input) => {
@@ -128,7 +135,7 @@ describe("shouldRun", () => {
     const f: typeof fetch = async (input) => { urls.push(String(input)); return new Response(xml); };
     await collectAll(env(), new Date("2026-12-21T10:05:00Z"), f, SOURCES);
     expect(urls.map((u) => u.split("/").pop()).sort()).toEqual([
-      "b2b.hac.situationData", "b2b.hac.trafficData", "b2b.hac.travelTimeData", "b2b.hac.vmsData", "b2b.hac.weatherStationsData",
+      "b2b.azm.counters.datex", "b2b.azm.vms.status.datex", "b2b.azm.weather.datex", "b2b.hac.situationData", "b2b.hac.trafficData", "b2b.hac.travelTimeData", "b2b.hac.vmsData", "b2b.hac.weatherStationsData",
     ]);
   });
 });

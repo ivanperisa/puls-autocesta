@@ -1,7 +1,7 @@
 {
-  "segments": 211,
+  "segments": 257,
   "composite": 6,
-  "osm": 211,
+  "osm": 257,
   "routed": [],
   "straight": [],
   "weakAnchors": [
@@ -192,7 +192,7 @@
       "lengthRatio": 0.497
     }
   ],
-  "countersMatched": 1489,
+  "countersMatched": 1529,
   "countersUnmatched": 255,
   "unmatched": [
     {
@@ -1226,7 +1226,45 @@
     "a7-sveti-kuzam-hreljin",
     "a6-cavle-orehovica",
     "a7-rijeka-istok-orehovica",
-    "a7-hreljin-sveti-kuzam"
+    "a7-hreljin-sveti-kuzam",
+    "a2-zabok-zapresic",
+    "a2-zapresic-zabok",
+    "a2-krapina-sveti-kriz-zacretje",
+    "a2-durmanec-trakoscan",
+    "a8-zminj-kanfanar",
+    "a8-kanfanar-zminj",
+    "a8-rogovici-zminj",
+    "a8-zminj-rogovici",
+    "a8-ivoli-rogovici",
+    "a8-rogovici-ivoli",
+    "a8-cerovlje-ivoli",
+    "a8-ivoli-cerovlje",
+    "a8-lupoglav-cerovlje",
+    "a8-cerovlje-lupoglav",
+    "a8-vranja-lupoglav",
+    "a8-lupoglav-vranja",
+    "a8-veprinac-vranja",
+    "a8-vranja-veprinac",
+    "a8-matulji-veprinac",
+    "a8-veprinac-matulji",
+    "a9-buje-umag",
+    "a9-umag-buje",
+    "a9-novigrad-buje",
+    "a9-buje-novigrad",
+    "a9-visnjan-novigrad",
+    "a9-novigrad-visnjan",
+    "a9-baderna-visnjan",
+    "a9-visnjan-baderna",
+    "a9-medaki-baderna",
+    "a9-baderna-medaki",
+    "a9-kanfanar-medaki",
+    "a9-medaki-kanfanar",
+    "a9-vodnjan-sjever-kanfanar",
+    "a9-kanfanar-vodnjan-sjever",
+    "a9-vodnjan-jug-vodnjan-sjever",
+    "a9-vodnjan-sjever-vodnjan-jug",
+    "a9-pula-vodnjan-jug",
+    "a9-vodnjan-jug-pula"
   ],
   "wrongSide": [
     {
@@ -2410,6 +2448,18 @@
       "segmentId": "a7-hreljin-krizisce",
       "ownM": 20,
       "otherM": 1
+    },
+    {
+      "sensorId": "AZM:MQ20",
+      "segmentId": "a2-durmanec-krapina",
+      "ownM": 7,
+      "otherM": 5
+    },
+    {
+      "sensorId": "AZM:MQ21",
+      "segmentId": "a2-krapina-durmanec",
+      "ownM": 7,
+      "otherM": 3
     }
   ]
 }

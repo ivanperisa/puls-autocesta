@@ -60,7 +60,8 @@ type Placement = { coords: Coord[]; source: "osm" | "routed" | "straight"; lengt
  * HAC junction points are anchors that tie chainage to distance along the line; points off the road or
  * out of order (wrong coordinates in the feed) are dropped, and those junctions follow from chainage instead.
  */
-export function placeDirection(graph: RoadGraph, segs: SegmentDef[]): Map<string, Placement> {
+/** `line`: the carriageway, when it is already known. */
+export function placeDirection(graph: RoadGraph, segs: SegmentDef[], line?: Coord[]): Map<string, Placement> {
   const out = new Map<string, Placement>();
   const sign = segs[0]?.direction === "decreasing" ? -1 : 1;
   const fallback = () => {
@@ -74,7 +75,7 @@ export function placeDirection(graph: RoadGraph, segs: SegmentDef[]): Map<string
 
   // Pick the carriageway on which most segments run forwards.
   let best: { coords: Coord[]; cum: number[]; score: number } | null = null;
-  for (const coords of carriageways(graph)) {
+  for (const coords of line ? [line] : carriageways(graph)) {
     const cum = measure(coords);
     let score = 0;
     for (const seg of segs) {
@@ -185,6 +186,8 @@ export function buildNetwork(input: {
   sites: MeasurementSite[];
   osm: OsmWay[];
   overrides?: SensorOverrides;
+  /** Known carriageways: "A2|increasing" → line. */
+  lines?: Map<string, Coord[]>;
   now?: Date;
 }): { network: Network; report: NetworkReport } {
   const { segments } = buildSegments(input.locations);
@@ -238,7 +241,7 @@ export function buildNetwork(input: {
     (groups.get(k) ?? groups.set(k, []).get(k)!).push(seg);
   }
   for (const segs of groups.values()) {
-    for (const [id, p] of placeDirection(graphOf(segs[0]!.road), segs)) placed.set(id, p);
+    for (const [id, p] of placeDirection(graphOf(segs[0]!.road), segs, input.lines?.get(`${segs[0]!.road}|${segs[0]!.direction}`))) placed.set(id, p);
   }
 
   for (const seg of segments) {
@@ -289,7 +292,7 @@ export function buildNetwork(input: {
   return {
     network: {
       type: "FeatureCollection",
-      attribution: "Geometrija © OpenStreetMap contributors (ODbL); dionice i mjerači: HAC / promet-info.hr",
+      attribution: "Geometrija © OpenStreetMap contributors (ODbL); dionice i mjerači: HAC, AZM / promet-info.hr",
       generatedAtUtc: (input.now ?? new Date()).toISOString(),
       features,
     },

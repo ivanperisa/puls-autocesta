@@ -108,3 +108,62 @@ export function parseSigns(xml: string): { publishedAtUtc: string | null; signs:
   }
   return { publishedAtUtc: Number.isNaN(nowMs) ? null : new Date(nowMs).toISOString(), signs };
 }
+
+/** Signs on the A2 (b2b.azm.vms.table.datex): only a position, no direction. */
+export function parseA2SignTable(xml: string): SignPlace[] {
+  const out: SignPlace[] = [];
+  for (const unit of xml.split(/<vmsUnitRecord\b/).slice(1)) {
+    const id = /<vmsUnitIdentifier>([^<]+)/.exec(unit)?.[1];
+    const lat = Number(/<latitude>([^<]+)/.exec(unit)?.[1] ?? NaN);
+    const lon = Number(/<longitude>([^<]+)/.exec(unit)?.[1] ?? NaN);
+    if (!id || Number.isNaN(lat) || Number.isNaN(lon)) continue;
+    const m = Number(/<distanceAlong>([^<]+)/.exec(unit)?.[1] ?? NaN);
+    out.push({ id: `AZM:${id}`, road: "A2", distanceAlongM: Number.isNaN(m) ? null : m, direction: null, position: { lat, lon } });
+  }
+  return out;
+}
+
+const A2_KINDS: [RegExp, SignKind][] = [
+  [/^Zabrana prometa/, "laneClosed"],
+  [/^Klizav/, "slippery"],
+  [/^Opasnost/, "warning"],
+  [/^Radov/, "roadworks"],
+  [/^(Kolona|Zastoj)/, "queue"],
+  [/^Magla/, "fog"],
+];
+
+/** What the A2 signs show (b2b.azm.vms.status.datex). Pictograms are named in plain Croatian. */
+export function parseA2Signs(xml: string): { publishedAtUtc: string | null; signs: SignState[] } {
+  const nowMs = Date.parse(/<publicationTime>([^<]+)</.exec(xml)?.[1] ?? "");
+  const signs: SignState[] = [];
+  for (const unit of xml.split("<vmsUnit>").slice(1)) {
+    const id = /<vmsUnitReference[^>]*\bid="([^"]+)"/.exec(unit)?.[1];
+    if (!id) continue;
+    let setAtUtc: string | null = null;
+    let limitKmh: number | null = null;
+    const kinds = new Set<SignKind>();
+    for (const panel of unit.split(/<vms vmsIndex=/).slice(1)) {
+      if (panel.includes("<vmsWorking>false<")) continue;
+      const shows = [...panel.matchAll(/<additionalPictogramDescription>\s*<values>\s*<value lang="hr">([^<]+)</g)].map((m) => decode(m[1]!));
+      const setMs = Date.parse(/<timeLastSet>([^<]+)</.exec(panel)?.[1] ?? "");
+      let used = false;
+      for (const s of shows) {
+        const limit = Number(/^Ograničenje brzine (\d+)/.exec(s)?.[1] ?? NaN);
+        if (limit >= 20 && limit <= 130) {
+          limitKmh = Math.min(limitKmh ?? 130, limit);
+          used = true;
+        }
+        const kind = A2_KINDS.find(([re]) => re.test(s))?.[1];
+        if (kind && nowMs - setMs <= (kind === "laneClosed" ? LANE_CLOSED_MAX_AGE_MS : KIND_MAX_AGE_MS)) {
+          kinds.add(kind);
+          used = true;
+        }
+      }
+      const at = Number.isNaN(setMs) ? null : new Date(setMs).toISOString();
+      if (used && at && (!setAtUtc || at > setAtUtc)) setAtUtc = at;
+    }
+    if (limitKmh === null && kinds.size === 0) continue;
+    signs.push({ id: `AZM:${id}`, setAtUtc, limitKmh, kinds: SIGN_KINDS.filter((k) => kinds.has(k)), message: null });
+  }
+  return { publishedAtUtc: Number.isNaN(nowMs) ? null : new Date(nowMs).toISOString(), signs };
+}
