@@ -12,6 +12,7 @@ import { buildPlaces, findRoute, loadTravel, placeNamed, type Place, type Travel
 import { colorFor, METRICS, NO_DATA, SCALES, valueOf, type Metric } from "../lib/scale";
 import { useSheet } from "../lib/useSheet";
 import { Choice } from "./Board";
+import { cameraDirection } from "./Cameras";
 import { CameraViewer } from "./CameraViewer";
 import { Icon } from "./Icons";
 import { MapView, type SegmentStyle, type View } from "./MapView";
@@ -234,6 +235,7 @@ export function Home() {
   const oldRoad = useOldRoad(legs);
   const oldLines = trip && oldRoad ? oldRoad.lines : NO_LINES;
   const mapCameras = useMemo(() => (onRoute ? cameras.filter((c) => onRoute.has(c.segmentId)) : cameras), [cameras, onRoute]);
+  const cameraTitle = useCallback((c: Camera) => `${c.title}\n${cameraDirection(c, t)}`, [t]);
   // The rest of the trip, or of the same motorway, in order.
   const openCamera = (id: string) => {
     if (viewing?.some((c) => c.id === id)) return setViewingId(id);
@@ -339,6 +341,7 @@ export function Home() {
           restAreas={rest?.areas ?? []}
           restTitle={restTitle}
           cameras={mapCameras}
+          cameraTitle={cameraTitle}
           onCamera={openCamera}
           watching={watching}
           trucks={mapTrucks}

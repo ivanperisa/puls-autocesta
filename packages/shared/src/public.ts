@@ -258,8 +258,19 @@ export type RevenueFile = {
 export type RevenueDayFile = Pick<RevenueFile, "version" | "date" | "segments" | "roads" | "a2">;
 
 /** cameras.json: working cameras along the motorways. The browser loads the pictures from their owners. */
-export type Camera = { id: string; url: string; title: string; segmentId: string; lon: number; lat: number };
-export type CamerasFile = { version: 1; checkedAtUtc: string; cameras: Camera[] };
+export type Camera = {
+  id: string;
+  url: string;
+  title: string;
+  segmentId: string;
+  lon: number;
+  lat: number;
+  /** Where the camera's carriageway leads; missing when the operator does not say. */
+  towards?: string;
+  /** What the picture looks towards, with the compass direction; only where someone checked it. */
+  looks?: { to: string; bearing: number };
+};
+export type CamerasFile = { version: 2; checkedAtUtc: string; cameras: Camera[] };
 
 /** old-roads.json: state roads next to the motorways as a small graph (from OpenStreetMap). */
 export type OldRoadEdge = {

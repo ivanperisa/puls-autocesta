@@ -1,3 +1,4 @@
+import type { CameraViews } from "./cameras";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -228,6 +229,7 @@ async function main() {
     now,
     hours: values.hours ? Number(values.hours) : undefined,
     network: net,
+    cameraViews: loadRepoFile<CameraViews>("camera-views.json"),
     extraSites: loadRepoFile<MeasurementSite[]>("a2-sites.json"),
     oldRoads: loadRepoFile<OldRoadsFile>("old-roads.json"),
     log: (m) => console.log(m),

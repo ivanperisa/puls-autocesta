@@ -31,6 +31,7 @@ type Props = {
   restTitle: (r: RestArea) => string;
   cameras: Camera[];
   onCamera: (id: string) => void;
+  cameraTitle: (c: Camera) => string;
   /** The camera being watched: marked and kept in sight beside its picture. */
   watching: Camera | null;
   trucks: TruckPark[];
@@ -97,6 +98,7 @@ export function MapView(p: Props) {
         m.addImage("sign-closed", drawClosed(), { pixelRatio: 3 });
         m.addImage("charger", drawCharger(), { pixelRatio: 3 });
         m.addImage("camera", drawCamera(), { pixelRatio: 3 });
+        m.addImage("view", drawView(), { pixelRatio: 3 });
         m.addImage("truck", drawLetter("P", "#1f5fa8", "#fff", 8), { pixelRatio: 3 });
         m.addImage("toll", drawLetter("€", "#fff", "#0b6b45", 24), { pixelRatio: 3 });
         // Each direction is drawn on its right-hand side of the road (driving on the right).
@@ -165,6 +167,7 @@ export function MapView(p: Props) {
         const size = ["interpolate", ["linear"], ["zoom"], 7, 0.7, 12, 1.1] as unknown as number;
         m.addLayer({ id: "tolls", type: "symbol", source: "tolls", minzoom: 7, layout: { "icon-image": "toll", "icon-size": size, "icon-padding": 0 } });
         m.addLayer({ id: "trucks", type: "symbol", source: "trucks", minzoom: 6.5, layout: { "icon-image": "truck", "icon-size": size, "icon-padding": 0 } });
+        m.addLayer({ id: "watching-view", type: "symbol", source: "watching", filter: ["has", "bearing"], layout: { "icon-image": "view", "icon-rotate": ["get", "bearing"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true } });
         m.addLayer({ id: "watching", type: "circle", source: "watching", paint: { "circle-radius": 17, "circle-color": "#ffffff", "circle-stroke-color": "#0b6b45", "circle-stroke-width": 4 } });
         m.addLayer({ id: "cameras", type: "symbol", source: "cameras", minzoom: 8.5, layout: { "icon-image": "camera", "icon-size": size, "icon-padding": 0 } });
         m.addLayer({ id: "watching-icon", type: "symbol", source: "watching", layout: { "icon-image": "camera", "icon-size": 1.2, "icon-allow-overlap": true } });
@@ -290,8 +293,8 @@ export function MapView(p: Props) {
     );
     points("chargers", q.show.chargers ? q.chargers.map((c) => ({ type: "Feature", geometry: { type: "Point", coordinates: [c.position.lon, c.position.lat] }, properties: { title: q.restTitle(c) } })) : []);
     const point = (at: { lon: number; lat: number }, properties: GeoJSON.GeoJsonProperties): GeoJSON.Feature => ({ type: "Feature", geometry: { type: "Point", coordinates: [at.lon, at.lat] }, properties });
-    points("cameras", q.show.cameras ? q.cameras.map((c) => point(c, { title: c.title, camera: c.id })) : []);
-    points("watching", q.watching ? [point(q.watching, {})] : []);
+    points("cameras", q.show.cameras ? q.cameras.map((c) => point(c, { title: q.cameraTitle(c), camera: c.id })) : []);
+    points("watching", q.watching ? [point(q.watching, q.watching.looks ? { bearing: q.watching.looks.bearing } : {})] : []);
     points("trucks", q.show.trucks ? q.trucks.map((c) => point(c, { title: q.truckTitle(c) })) : []);
     points("tolls", q.show.tolls ? q.tolls.map((c) => ((l) => point(c, { title: q.tollTitle(c), href: l?.href, link: l?.text }))(q.tollLink(c))) : []);
     points("oldroad", q.oldRoad.map((coordinates) => ({ type: "Feature", geometry: { type: "LineString", coordinates }, properties: {} })));
@@ -299,7 +302,7 @@ export function MapView(p: Props) {
     m.setFilter("segments-selected", ["==", ["get", "id"], q.selectedId ?? ""]);
   };
 
-  useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.cameras, p.trucks, p.truckTitle, p.tolls, p.tollTitle, p.tollLink, p.oldRoad, p.road, p.route, p.show, p.selectedId, p.watching, p.eventTitle, p.meteoTitle, p.restTitle]);
+  useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.cameras, p.cameraTitle, p.trucks, p.truckTitle, p.tolls, p.tollTitle, p.tollLink, p.oldRoad, p.road, p.route, p.show, p.selectedId, p.watching, p.eventTitle, p.meteoTitle, p.restTitle]);
 
   // Bring a selected segment into the part of the map the panel does not cover.
   useEffect(() => {
@@ -377,6 +380,23 @@ function keepClear(m: MlMap) {
   m.jumpTo({ center, padding: next });
 }
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
+
+/** The part of the map the camera sees, pointing north; the layer turns it. */
+function drawView(): ImageData {
+  const c = document.createElement("canvas");
+  c.width = c.height = 450;
+  const g = c.getContext("2d")!;
+  g.translate(225, 225);
+  const fade = g.createRadialGradient(0, 0, 50, 0, 0, 220);
+  fade.addColorStop(0, "rgba(11, 107, 69, 0.8)");
+  fade.addColorStop(1, "rgba(11, 107, 69, 0.12)");
+  g.fillStyle = fade;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.arc(0, 0, 220, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42);
+  g.fill();
+  return g.getImageData(0, 0, 450, 450);
+}
 
 /** What a tapped point says; toll stations bring a link. */
 function card(p: GeoJSON.GeoJsonProperties): HTMLElement {

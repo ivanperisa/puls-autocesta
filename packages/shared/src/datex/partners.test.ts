@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseA2Signs, parseA2SignTable, parseA2Weather, parseCameras, parseCounterBlocks, parseHakSituations } from "./index";
+import { parseA2Signs, parseA2SignTable, parseA2Weather, cameraWay, parseCameras, parseCounterBlocks, parseHakSituations } from "./index";
 
 const fixture = (name: string) => readFileSync(new URL(`../../../../fixtures/${name}`, import.meta.url), "utf8");
 
@@ -35,4 +35,12 @@ it("names Bina-Istra cameras after their file and refuses pictures from other ho
   const xml = fixture("hac/cameras.xml");
   expect(parseCameras(xml).map((c) => c.title)).toEqual(["Čvor Novigrad", "Čvor Vodnjan jug"]);
   expect(parseCameras(xml.replace("https://cro3-tmp.hac.hr", "https://example.com"))).toHaveLength(1);
+});
+
+it("reads the direction of a HAC camera from its name", () => {
+  expect(parseCameras(fixture("hac/cameras.xml")).map((c) => c.way?.to ?? null)).toEqual(["Dubrovnik", null]);
+  expect(cameraWay("A4 7 ZG 046+900 Čvor Novi Marof VK01", "A4", "aligned")).toEqual({ to: "Zagreb", from: "Goričan", increasing: true, spot: "A4 ZG 046+900 Čvor Novi Marof VK01" });
+  expect(cameraWay("A1 15 Zg 229+631 Tunel Ledenik VK02", "A1", "opposite")).toMatchObject({ to: "Zagreb", from: "Dubrovnik", increasing: false });
+  // Name and direction field disagree.
+  expect(cameraWay("A1 31 DU 414+700 Čvor Šestanovac VK01", "A1", "opposite")).toBeNull();
 });

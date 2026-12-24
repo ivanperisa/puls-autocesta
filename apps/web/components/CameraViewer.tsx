@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Camera } from "@puls/shared";
 import { useLang } from "../lib/i18n";
-import { pictureUrl } from "./Cameras";
+import { cameraDirection, pictureUrl } from "./Cameras";
 import { Icon } from "./Icons";
 
 const REFRESH_MS = 60_000;
@@ -50,6 +50,7 @@ export function CameraViewer({ cameras, id, onShow, onClose }: { cameras: Camera
     if (d.open) d.close();
     if (full) d.showModal();
     else d.show();
+    d.focus(); // not the first button: that would draw a ring around it
     el.scrollLeft = at.current * el.clientWidth;
   }, [full]);
   // Another camera chosen on the map.
@@ -81,6 +82,7 @@ export function CameraViewer({ cameras, id, onShow, onClose }: { cameras: Camera
   return createPortal(
     <dialog
       ref={dialog}
+      tabIndex={-1}
       className={full ? "viewer" : "viewer docked"}
       aria-label={t.cameras}
       // Changing size closes and reopens it at once; that is not the end.
@@ -110,6 +112,7 @@ export function CameraViewer({ cameras, id, onShow, onClose }: { cameras: Camera
           <span>
             {index + 1} / {cameras.length}
           </span>
+          {current && <span className="viewer-way">{cameraDirection(current, t)}</span>}
         </p>
         <button className="icon-btn" onClick={() => setFull(!full)} aria-label={full ? t.cameraSmall : t.cameraFull} title={full ? t.cameraSmall : t.cameraFull}>
           <Icon name={full ? "shrink" : "expand"} />
@@ -118,6 +121,7 @@ export function CameraViewer({ cameras, id, onShow, onClose }: { cameras: Camera
           <Icon name="close" />
         </button>
       </div>
+      <div className="viewer-stage">
       <ul
         ref={track}
         className="viewer-track"
@@ -148,6 +152,7 @@ export function CameraViewer({ cameras, id, onShow, onClose }: { cameras: Camera
           </button>
         </>
       )}
+      </div>
     </dialog>,
     document.body,
   );

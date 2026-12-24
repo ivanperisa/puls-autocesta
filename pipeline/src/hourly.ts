@@ -33,7 +33,7 @@ import {
 } from "@puls/shared";
 import { eventMonth, mergeEvents, type Snapshot } from "./events";
 import { locateEvent } from "./locate";
-import type { PictureTime } from "./cameras";
+import type { CameraViews, PictureTime } from "./cameras";
 import { oldRoadsNow } from "./oldroads";
 import { publishStats } from "./publish";
 import type { Network } from "./network";
@@ -56,6 +56,7 @@ export type HourlyOptions = {
   network?: Network;
   /** Counters and stations of the A2, which have no table of their own in the feeds (data/network/a2-sites.json). */
   extraSites?: readonly MeasurementSite[];
+  cameraViews?: CameraViews;
   /** Graph of the state roads next to the motorways (data/network/old-roads.json). */
   oldRoads?: OldRoadsFile;
   pictureTime?: PictureTime;
@@ -91,7 +92,7 @@ async function newestSnapshot(raw: Store, source: string): Promise<SnapshotKey |
 
 type Reference<T> = { sourceKey: string; parser?: number; items: T[] };
 /** Raise when a table parser changes, so stored tables are parsed again. */
-const PARSER_VERSION = 2;
+const PARSER_VERSION = 3;
 
 /** Keep the newest static table (sites, locations, parking) beyond the 48-hour XML lifetime. */
 async function refreshReference<T>(raw: Store, source: string, parse: (xml: string) => T[]): Promise<Reference<T> | null> {
@@ -472,7 +473,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
     try {
       await publishFixed(pub, NETWORK_KEY, opts.network);
       if (opts.oldRoads) await publishFixed(pub, "old-roads.json", opts.oldRoads);
-      await publishStats({ raw, pub, now, network: opts.network, extraSites: opts.extraSites, pictureTime: opts.pictureTime, log });
+      await publishStats({ raw, pub, now, network: opts.network, extraSites: opts.extraSites, cameraViews: opts.cameraViews, pictureTime: opts.pictureTime, log });
     } catch (err) {
       log(`publish failed: ${(err as Error).stack ?? err}`);
     }

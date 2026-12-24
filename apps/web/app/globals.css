@@ -1591,6 +1591,17 @@ a.btn {
   color: #fff;
   overflow: hidden;
 }
+.viewer:focus {
+  outline: 0;
+}
+.viewer-stage {
+  position: relative;
+  min-height: 0;
+}
+:root:has(.viewer[open]:not(.docked)),
+:root:has(.viewer[open]:not(.docked)) body {
+  background: #000;
+}
 .viewer :focus-visible {
   outline-color: #fff;
 }
@@ -1601,7 +1612,11 @@ a.btn {
   gap: 1rem;
   padding: calc(0.4rem + var(--safe-top)) calc(0.5rem + env(safe-area-inset-right, 0px)) 0.4rem calc(1rem + env(safe-area-inset-left, 0px));
 }
+.viewer-head {
+  gap: 0;
+}
 .viewer-head p {
+  flex: 1;
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.75rem;
@@ -1641,15 +1656,15 @@ a.btn {
 }
 .viewer-step {
   position: absolute;
-  bottom: calc(1.25rem + var(--safe-bottom));
+  top: calc(50% - 26px);
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgb(40 40 40 / 0.8);
+  background: rgb(20 32 27 / 0.7);
   color: #fff;
   transition: transform 120ms var(--ease-out);
 }
@@ -1660,10 +1675,10 @@ a.btn {
   opacity: 0.3;
 }
 .prev {
-  left: calc(1.25rem + env(safe-area-inset-left, 0px));
+  left: calc(0.5rem + env(safe-area-inset-left, 0px));
 }
 .next {
-  right: calc(1.25rem + env(safe-area-inset-right, 0px));
+  right: calc(0.5rem + env(safe-area-inset-right, 0px));
 }
 .next svg,
 .day .next svg {
@@ -1684,9 +1699,18 @@ a.btn {
   padding: 0.15rem 0.15rem 0.15rem 1rem;
 }
 .docked .viewer-head p {
-  flex: 1;
-  flex-wrap: nowrap;
+  display: grid;
+  grid-template-columns: auto 1fr;
   min-width: 0;
+  line-height: 1.25;
+}
+.docked .viewer-way {
+  grid-column: 1 / -1;
+}
+.viewer-way {
+  flex-basis: 100%;
+  font-size: 0.9rem;
+  color: #a9dcc3;
 }
 .docked .viewer-head strong {
   overflow: hidden;
@@ -1704,7 +1728,7 @@ a.btn {
   cursor: zoom-in;
 }
 .viewer.docked .viewer-step {
-  bottom: calc((100% - 48px) / 2 - 22px);
+  top: calc(50% - 22px);
   width: 44px;
   height: 44px;
   background: rgb(20 32 27 / 0.7);
@@ -1723,11 +1747,6 @@ a.btn {
   }
   .home.with-camera .side {
     visibility: hidden;
-  }
-}
-@media (min-width: 761px), (orientation: landscape) {
-  .viewer:not(.docked) .viewer-step {
-    bottom: calc(50% - 28px);
   }
 }
 .cams figcaption {
@@ -1990,4 +2009,7 @@ a.btn {
   .figures.three .figure-value {
     font-size: 1.5rem;
   }
+}
+.cams figcaption .muted {
+  display: block;
 }

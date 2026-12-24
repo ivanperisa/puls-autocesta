@@ -25,6 +25,19 @@ describe("cameras", () => {
     expect(f.cameras.map((c) => c.id)).toEqual(["fresh", "fills"]);
   });
 
+  it("puts a camera on its own carriageway and gives the view only when it was checked", async () => {
+    const line = (id: string, direction: string, coordinates: number[][]) => ({ type: "Feature", id, geometry: { type: "LineString", coordinates }, properties: { road: "A1", direction } }) as unknown as SegmentFeature;
+    const features = [line("east", "increasing", [[15, 45], [15.1, 45]]), line("west", "decreasing", [[15.1, 45.0001], [15, 45.0001]])];
+    const way = (spot: string) => ({ to: "Zagreb", from: "Dubrovnik", increasing: false, spot });
+    const operators = ["along", "along", "against", "unchecked"].map((id, i) => ({ ...cam(i === 1 ? "twin" : id, 15.02 + i / 100), way: way(id) }));
+    const f = await selectCameras({ operators, hak: [], features, now, time: async () => null, views: { along: ["along"], against: ["against"] } });
+    expect(f.cameras.map((c) => [c.id, c.segmentId, c.towards, c.looks])).toEqual([
+      ["along", "west", "Zagreb", { to: "Zagreb", bearing: 270 }],
+      ["against", "west", "Zagreb", { to: "Dubrovnik", bearing: 90 }],
+      ["unchecked", "west", "Zagreb", undefined],
+    ]);
+  });
+
   it("keeps the list when the picture server does not answer", async () => {
     const f = await selectCameras({ operators, hak: [], features: [seg("a", 45)], now, time: async () => Promise.reject(new Error("blocked")) });
     expect(f.cameras).toHaveLength(2);

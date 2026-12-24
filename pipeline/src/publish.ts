@@ -39,7 +39,7 @@ import {
   type SegmentNow,
   type TollFile,
 } from "@puls/shared";
-import { selectCameras, type PictureTime } from "./cameras";
+import { selectCameras, type CameraViews, type PictureTime } from "./cameras";
 import { CONCESSION_ROADS } from "./concessions";
 import { distanceM, pointToLineM } from "./geometry";
 import type { TravelTimeHour, WeatherHour } from "./hourly";
@@ -70,6 +70,7 @@ export type PublishOptions = {
   network: Network;
   /** Sites that no feed table lists (A2). */
   extraSites?: readonly MeasurementSite[];
+  cameraViews?: CameraViews;
   pictureTime?: PictureTime;
   log?: (msg: string) => void;
 };
@@ -423,7 +424,7 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
   await publishMeteo(raw, pub, now, features, opts.extraSites ?? []);
   await publishRestAreas(raw, pub, now, features);
   await publishSigns(raw, pub, now, features);
-  await publishCameras(raw, pub, now, features, opts.pictureTime);
+  await publishCameras(raw, pub, now, features, opts.pictureTime, opts.cameraViews);
   log(`publish: ${features.length} segments, latest hour ${latestHour ?? "none"}, ${events.length} events`);
 }
 
@@ -679,13 +680,13 @@ async function publishSigns(raw: Store, pub: Store, now: Date, features: Segment
 const CAMERA_CHECK_MS = 3 * HOUR_MS;
 
 /** Every camera is asked for the age of its picture, so not on every run. */
-async function publishCameras(raw: Store, pub: Store, now: Date, features: SegmentFeature[], time?: PictureTime): Promise<void> {
+async function publishCameras(raw: Store, pub: Store, now: Date, features: SegmentFeature[], time?: PictureTime, views?: CameraViews): Promise<void> {
   const last = await getJson<CamerasFile>(pub, "cameras.json");
-  if (last && now.getTime() - Date.parse(last.checkedAtUtc) < CAMERA_CHECK_MS) return;
+  if (last?.version === 2 && now.getTime() - Date.parse(last.checkedAtUtc) < CAMERA_CHECK_MS) return;
   const table = async (source: string) => (await getJsonGz<{ items: CameraPlace[] }>(raw, `reference/${source}.json.gz`))?.items ?? [];
   const operators = await table("cameras");
   if (operators.length === 0) return;
-  await putJson(pub, "cameras.json", await selectCameras({ operators, hak: await table("hakCameras"), features, now, time }));
+  await putJson(pub, "cameras.json", await selectCameras({ operators, hak: await table("hakCameras"), features, now, time, views }));
 }
 
 const TWIN_M = 1500;
