@@ -3,7 +3,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, type PredefinedLocation } from "@puls/shared";
-import { OVERPASS_QUERY, type OsmWay } from "./geometry";
+import { OLD_ROADS_QUERY, OVERPASS_QUERY, type OsmWay } from "./geometry";
 import { runHourly } from "./hourly";
 import { lateness } from "./check";
 import { updateTolls } from "./tolls";
@@ -47,7 +47,7 @@ network (map segments):
             in R2, or in DIR/raw with --local)
   --out     output directory (default data/network)
 
-osm: download the motorways from Overpass into reference/osm-motorways.json.gz
+osm: download the motorways and the state roads next to them from Overpass into reference/osm-*.json.gz
 
 check: exit 1 when counter data or the published statistics are more than 2 hours old
 
@@ -57,13 +57,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 type OsmData = { osm3s?: { timestamp_osm_base?: string }; elements: OsmWay[] };
 const OSM_KEY = "reference/osm-motorways.json.gz";
+const OLD_ROADS_KEY = "reference/osm-old-roads.json.gz";
 
 function rawStore(): Store {
   return values.local ? new FsStore(`${values.local}/raw`) : R2Store.fromEnv(process.env.RAW_BUCKET ?? "puls-raw");
 }
 
 /** Download the motorways from Overpass into the raw bucket. Runs in GitHub Actions: Overpass refuses this repo's cloud sandbox. */
-async function osmDownload() {
+async function osmDownload(query: string, key: string) {
   const servers = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
   let res: Response | null = null;
   for (let attempt = 0; attempt < 6 && !res; attempt++) {
@@ -72,7 +73,7 @@ async function osmDownload() {
       const r = await fetch(url, {
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "puls-autocesta (github.com/ivanperisa/puls-autocesta)" },
-        body: new URLSearchParams({ data: OVERPASS_QUERY }),
+        body: new URLSearchParams({ data: query }),
         signal: AbortSignal.timeout(200_000),
       });
       if (r.ok) res = r;
@@ -86,8 +87,8 @@ async function osmDownload() {
   const data = (await res.json()) as OsmData;
   const ways = data.elements.filter((e) => e.type === "way").length;
   if (ways < 100) throw new Error(`Overpass returned only ${ways} ways; keeping the previous file`);
-  await putJsonGz(rawStore(), OSM_KEY, data);
-  console.log(`osm: ${ways} ways, OSM data as of ${data.osm3s?.timestamp_osm_base ?? "?"} → ${OSM_KEY}`);
+  await putJsonGz(rawStore(), key, data);
+  console.log(`osm: ${ways} ways, OSM data as of ${data.osm3s?.timestamp_osm_base ?? "?"} → ${key}`);
 }
 
 async function network() {
@@ -169,7 +170,10 @@ function siteType(path: string): string {
 async function main() {
   const [command] = positionals;
   if (command === "network") return network();
-  if (command === "osm") return osmDownload();
+  if (command === "osm") {
+    await osmDownload(OVERPASS_QUERY, OSM_KEY);
+    return osmDownload(OLD_ROADS_QUERY, OLD_ROADS_KEY);
+  }
   if (command === "site") return uploadSite();
   if (command !== "hourly" && command !== "check") {
     console.error(usage);

@@ -252,6 +252,14 @@ export function pointToLineM(p: LatLon, coords: readonly Coord[]): number {
 export const OVERPASS_QUERY = `[out:json][timeout:180];
 area["ISO3166-1"="HR"][admin_level=2]->.hr;
 way["highway"~"^(motorway|trunk)$"]["ref"~"A[0-9]"](area.hr);
+out body geom;
+node["highway"="motorway_junction"](area.hr);
+out body;`;
+
+/** State roads that people take instead of a motorway, to compare the traffic on both. */
+export const OLD_ROADS_QUERY = `[out:json][timeout:180];
+area["ISO3166-1"="HR"][admin_level=2]->.hr;
+way["highway"~"^(trunk|primary|secondary)$"]["ref"~"^DC? ?(1|3|7|8|21|44|64|66|75|77|500)(;|$)"](area.hr);
 out body geom;`;
 
 /** Undirected neighbour counts, to find the free ends of a road. */
