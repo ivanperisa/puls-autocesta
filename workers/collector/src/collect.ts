@@ -12,6 +12,8 @@ export type SourceConfig = {
    * Static tables are fetched once a day at 03:00 UTC (1440 would hit only 00:00; see shouldRun).
    */
   everyMinutes?: number;
+  /** Minutes after the usual time. The CPU limit is per run, so other operators' feeds get runs of their own. */
+  delay?: number;
   /** Only for the hourly pipeline: no copy for the browser. */
   rawOnly?: boolean;
   /** Only the latest copy for the map; no 48-hour history in the raw bucket (signs would add 1.2 GB a day). */
@@ -37,26 +39,26 @@ export const SOURCES: readonly SourceConfig[] = [
   { id: "signs", dataset: "b2b.hac.vmsData", liveOnly: true },
   { id: "signTable", dataset: "b2b.hac.vmsTablePublicationData", everyMinutes: DAILY },
   // A2 Zagreb–Macelj (AZM): own counters, stations and signs. Values cover the last minute.
-  { id: "a2Traffic", dataset: "b2b.azm.counters.datex" },
-  { id: "a2Meteo", dataset: "b2b.azm.weather.datex" },
-  { id: "a2Events", dataset: "b2b.azm.events.datex", everyMinutes: 15, rawOnly: true },
-  { id: "a2Roadworks", dataset: "b2b.azm.roadworks.datex", everyMinutes: 15, rawOnly: true },
-  { id: "a2Signs", dataset: "b2b.azm.vms.status.datex", liveOnly: true },
-  { id: "a2SignTable", dataset: "b2b.azm.vms.table.datex", everyMinutes: DAILY, rawOnly: true },
+  { id: "a2Traffic", dataset: "b2b.azm.counters.datex", delay: 2 },
+  { id: "a2Meteo", dataset: "b2b.azm.weather.datex", delay: 2 },
+  { id: "a2Events", dataset: "b2b.azm.events.datex", everyMinutes: 15, rawOnly: true, delay: 7 },
+  { id: "a2Roadworks", dataset: "b2b.azm.roadworks.datex", everyMinutes: 15, rawOnly: true, delay: 7 },
+  { id: "a2Signs", dataset: "b2b.azm.vms.status.datex", liveOnly: true, delay: 2 },
+  { id: "a2SignTable", dataset: "b2b.azm.vms.table.datex", everyMinutes: DAILY, rawOnly: true, delay: 2 },
   // Croatian Auto Club: covers A2, A8, A9 and the state roads next to the motorways.
-  { id: "hakEvents", dataset: "b2b.hak.events.datex", everyMinutes: 15, rawOnly: true },
-  { id: "hakRoadworks", dataset: "b2b.hak.roadworks.datex", everyMinutes: 15, rawOnly: true },
-  { id: "cameras", dataset: "b2b.hac.cameras", everyMinutes: DAILY, rawOnly: true },
-  { id: "hakCameras", dataset: "b2b.hak.cameras.datex", everyMinutes: DAILY, rawOnly: true },
+  { id: "hakEvents", dataset: "b2b.hak.events.datex", everyMinutes: 15, rawOnly: true, delay: 7 },
+  { id: "hakRoadworks", dataset: "b2b.hak.roadworks.datex", everyMinutes: 15, rawOnly: true, delay: 7 },
+  { id: "cameras", dataset: "b2b.hac.cameras", everyMinutes: DAILY, rawOnly: true, delay: 2 },
+  { id: "hakCameras", dataset: "b2b.hak.cameras.datex", everyMinutes: DAILY, rawOnly: true, delay: 2 },
   // 2.7 MB each: four an hour are enough for the comparison with the old roads.
-  { id: "stateRoads", dataset: "b2b.counters.datex", everyMinutes: 15, rawOnly: true },
+  { id: "stateRoads", dataset: "b2b.counters.datex", everyMinutes: 15, rawOnly: true, delay: 12 },
 ];
 
 const DAILY_AT_UTC_MINUTE = 3 * 60;
 
 export function shouldRun(source: SourceConfig, at: Date): boolean {
   const every = source.everyMinutes ?? 5;
-  const minuteOfDay = at.getUTCHours() * 60 + at.getUTCMinutes();
+  const minuteOfDay = (at.getUTCHours() * 60 + at.getUTCMinutes() - (source.delay ?? 0) + DAILY) % DAILY;
   if (every >= DAILY) return minuteOfDay === DAILY_AT_UTC_MINUTE;
   return minuteOfDay % every === 0;
 }

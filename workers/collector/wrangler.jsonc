@@ -7,7 +7,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
-  "triggers": { "crons": ["*/5 * * * *"] },
+  // The second one is for sources with a delay (src/collect.ts).
+  "triggers": { "crons": ["*/5 * * * *", "2-59/5 * * * *"] },
   "r2_buckets": [
     { "binding": "RAW", "bucket_name": "puls-raw" },
     { "binding": "PUBLIC", "bucket_name": "puls-public" }

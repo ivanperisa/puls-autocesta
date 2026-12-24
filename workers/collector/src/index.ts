@@ -5,7 +5,7 @@ type Env = CollectEnv & DispatchEnv & { RAW: R2Bucket; PUBLIC: R2Bucket };
 
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
-    // Use the scheduled time, not "now", so keys line up on the 5-minute grid.
+    // Use the scheduled time, not "now", so keys line up on the schedule.
     const at = new Date(controller.scheduledTime);
     const results = await collectAll(env, at);
     for (const r of results) {

@@ -135,14 +135,19 @@ describe("shouldRun", () => {
     const f: typeof fetch = async (input) => { urls.push(String(input)); return new Response(xml); };
     await collectAll(env(), new Date("2026-12-21T10:05:00Z"), f, SOURCES);
     expect(urls.map((u) => u.split("/").pop()).sort()).toEqual([
-      "b2b.azm.counters.datex", "b2b.azm.vms.status.datex", "b2b.azm.weather.datex", "b2b.hac.situationData", "b2b.hac.trafficData", "b2b.hac.travelTimeData", "b2b.hac.vmsData", "b2b.hac.weatherStationsData",
+      "b2b.hac.situationData", "b2b.hac.trafficData", "b2b.hac.travelTimeData", "b2b.hac.vmsData", "b2b.hac.weatherStationsData",
     ]);
   });
 });
 
-it("fetches every configured source at 03:00 UTC", async () => {
-  const urls: string[] = [];
-  const f: typeof fetch = async (input) => { urls.push(String(input)); return new Response(xml); };
-  await collectAll(env(), new Date("2026-12-21T03:00:00Z"), f, SOURCES);
-  expect(urls).toHaveLength(SOURCES.filter((s) => s.dataset).length);
+it("fetches every configured source once the night runs are over, a few at a time", async () => {
+  const perRun: string[][] = [];
+  for (let minute = 0; minute < 15; minute++) {
+    if (minute % 5 !== 0 && minute % 5 !== 2) continue; // the two crons
+    const urls: string[] = [];
+    await collectAll(env(), new Date(Date.UTC(2026, 11, 21, 3, minute)), async (input) => { urls.push(String(input)); return new Response(xml); }, SOURCES);
+    perRun.push(urls);
+  }
+  expect(new Set(perRun.flat()).size).toBe(SOURCES.filter((s) => s.dataset).length);
+  expect(Math.max(...perRun.map((r) => r.length))).toBeLessThanOrEqual(9);
 });
