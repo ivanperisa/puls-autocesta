@@ -11,6 +11,13 @@ import { LangProvider } from "../lib/i18n";
 export const metadata: Metadata = {
   title: "Puls autocesta",
   description: "Promet na hrvatskim autocestama uživo i kroz vrijeme: karta, brzina, kašnjenja, događaji i statistika.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff" };
