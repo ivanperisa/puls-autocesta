@@ -4,7 +4,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, type OldRoadsFile, type PredefinedLocation } from "@puls/shared";
-import { OLD_ROADS_QUERY, OVERPASS_QUERY, type OsmWay } from "./geometry";
+import { OLD_ROADS_QUERY, OVERPASS_QUERY, STATE_ROADS_QUERY, type OsmWay } from "./geometry";
 import { runHourly } from "./hourly";
 import { lateness } from "./check";
 import { updateTolls } from "./tolls";
@@ -52,7 +52,7 @@ network (map segments):
   --old     Overpass JSON with the state roads (default: reference/osm-old-roads.json.gz)
   --out     output directory (default data/network)
 
-osm: download the motorways and the state roads next to them from Overpass into reference/osm-*.json.gz
+osm: download the motorways, the state roads next to them and all state roads from Overpass into reference/osm-*.json.gz
 
 check: exit 1 when counter data or the published statistics are more than 2 hours old
 
@@ -63,6 +63,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 type OsmData = { osm3s?: { timestamp_osm_base?: string }; elements: (OsmWay | OsmNode)[] };
 const OSM_KEY = "reference/osm-motorways.json.gz";
 const OLD_ROADS_KEY = "reference/osm-old-roads.json.gz";
+const STATE_ROADS_KEY = "reference/osm-state-roads.json.gz";
 
 function rawStore(): Store {
   return values.local ? new FsStore(`${values.local}/raw`) : R2Store.fromEnv(process.env.RAW_BUCKET ?? "puls-raw");
@@ -197,7 +198,8 @@ async function main() {
   if (command === "network") return network();
   if (command === "osm") {
     await osmDownload(OVERPASS_QUERY, OSM_KEY);
-    return osmDownload(OLD_ROADS_QUERY, OLD_ROADS_KEY);
+    await osmDownload(OLD_ROADS_QUERY, OLD_ROADS_KEY);
+    return osmDownload(STATE_ROADS_QUERY, STATE_ROADS_KEY);
   }
   if (command === "site") return uploadSite();
   if (command !== "hourly" && command !== "check") {

@@ -262,6 +262,14 @@ area["ISO3166-1"="HR"][admin_level=2]->.hr;
 way["highway"~"^(trunk|primary|secondary)$"]["ref"~"^DC? ?(1|3|7|8|21|44|64|66|75|77|500)(;|$)"](area.hr);
 out body geom;`;
 
+/** Every state road, and the settlements that give its counters a name. */
+export const STATE_ROADS_QUERY = `[out:json][timeout:180];
+area["ISO3166-1"="HR"][admin_level=2]->.hr;
+way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"]["ref"~"(^|;) ?DC? ?[0-9]"](area.hr);
+out body geom;
+node["place"~"^(city|town|village)$"]["name"](area.hr);
+out;`;
+
 /** Undirected neighbour counts, to find the free ends of a road. */
 function terminals(graph: RoadGraph): number[] {
   const nb = new Map<number, Set<number>>();
