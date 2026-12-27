@@ -19,6 +19,7 @@ import {
   SOURCE_IDS,
   type CounterReading,
   parseRoadReports,
+  siteTraffic,
   parseWeatherBlocks,
   type CameraPlace,
   type RoadReport,
@@ -40,7 +41,7 @@ import { eventMonth, mergeEvents, type Snapshot } from "./events";
 import { locateEvent } from "./locate";
 import type { CameraViews, PictureTime } from "./cameras";
 import { oldRoadsNow } from "./oldroads";
-import { freeSpeeds, siteTraffic, stateCameras, stateHours, stateNow, stateReports, stateWeather, type StateHour } from "./stateroads";
+import { freeSpeeds, stateCameras, stateHours, stateNow, stateReports, stateWeather, type StateHour } from "./stateroads";
 import { publishStats } from "./publish";
 import type { Network } from "./network";
 import { getJsonGz, getText, putJson, putJsonGz, putJsonlGz, type Store } from "./store";

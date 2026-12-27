@@ -197,7 +197,7 @@ export function Panel({ segment, now, live, hourUtc, events, weather, signs, res
   );
 }
 
-function Figure({ value, unit, label, children }: { value: string; unit: string; label: string; children?: ReactNode }) {
+export function Figure({ value, unit, label, children }: { value: string; unit: string; label: string; children?: ReactNode }) {
   return (
     <div className="figure">
       <div className="figure-value">

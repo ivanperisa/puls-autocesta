@@ -5,6 +5,7 @@ import type { Segment } from "../lib/data";
 import type { Signs } from "../lib/conditions";
 import { useLang } from "../lib/i18n";
 import type { Road } from "../lib/roads";
+import { ALL_STATE, isState } from "../lib/stateroads";
 import { LimitSign } from "./Conditions";
 import { titleCase } from "./Panel";
 
@@ -23,6 +24,9 @@ export function RoadPicker({ roads, road, onRoad }: { roads: Road[]; road: strin
     <div ref={row} className="roads" role="group" aria-label={t.roads}>
       <button aria-pressed={road === null} onClick={() => onRoad(null)}>
         {t.allRoads}
+      </button>
+      <button className="wide state" aria-pressed={isState(road)} onClick={() => onRoad(isState(road) ? null : ALL_STATE)}>
+        {t.stateRoads}
       </button>
       {roads.length === 0 &&
         KNOWN.map((r) => (

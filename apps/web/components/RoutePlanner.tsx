@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Segment } from "../lib/data";
+import { load, type Segment } from "../lib/data";
 import { duration } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { searchStretches, type Road, type Stretch } from "../lib/roads";
@@ -19,11 +19,12 @@ type Props = {
   to: Place | null;
   onChange: (from: Place | null, to: Place | null) => void;
   onStretch: (s: Stretch) => void;
+  onStateRoad: (road: string) => void;
 };
 type Field = "from" | "to";
 
 /** Start and destination on the map screen. Folds to one line once both are known. */
-export function RoutePlanner({ kept, places, roads, network, from, to, onChange, onStretch }: Props) {
+export function RoutePlanner({ kept, places, roads, network, from, to, onChange, onStretch, onStateRoad }: Props) {
   const { t, lang } = useLang();
   const [text, setText] = useState({ from: "", to: "" });
   const [active, setActive] = useState<Field | null>(null);
@@ -52,6 +53,14 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
   const found = typed ? searchPlaces(places, query).slice(0, 6) : [];
   // Before a trip is entered, the first field also finds single segments.
   const stretches = typed && active === "from" && !to ? searchStretches(roads, query).slice(0, 4) : [];
+
+  // "D8" or "DC8": the roads themselves are only fetched when someone asks for one.
+  const number = typed && active === "from" && !to ? /^dc?\s*(\d+)$/i.exec(query.trim())?.[1] : undefined;
+  const [stateRoads, setStateRoads] = useState<string[]>([]);
+  useEffect(() => {
+    if (number && !stateRoads.length) void load.stateNetwork().then((n) => n && setStateRoads(Object.keys(n.roads)));
+  }, [number, stateRoads.length]);
+  const numbered = number ? stateRoads.filter((r) => r.slice(1).startsWith(number)).slice(0, 5) : [];
 
   const set = (field: Field, place: Place | null) => {
     const next = { from, to, [field]: place };
@@ -120,7 +129,12 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
           if (e.target.value === "" && chosen[f]) set(f, null);
         }}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && found[0]) set(f, found[0]);
+          if (e.key === "Enter" && numbered[0]) {
+            setText({ ...text, from: "" });
+            setActive(null);
+            e.currentTarget.blur();
+            onStateRoad(numbered[0]);
+          } else if (e.key === "Enter" && found[0]) set(f, found[0]);
           if (e.key === "Escape") {
             e.stopPropagation();
             setActive(null);
@@ -205,7 +219,23 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
               </button>
             </li>
           ))}
-          {typed && found.length + stretches.length === 0 && <li className="muted search-none">{t.placeNone}</li>}
+          {numbered.map((r) => (
+            <li key={r}>
+              <button
+                onClick={() => {
+                  setText({ ...text, from: "" });
+                  setActive(null);
+                  onStateRoad(r);
+                }}
+              >
+                <span className="seg-label">
+                  <span className="shield shield-state">{r}</span>
+                  {t.stateRoad}
+                </span>
+              </button>
+            </li>
+          ))}
+          {typed && found.length + stretches.length + numbered.length === 0 && <li className="muted search-none">{t.placeNone}</li>}
         </ul>
       )}
     </div>

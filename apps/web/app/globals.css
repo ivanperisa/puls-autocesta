@@ -635,6 +635,106 @@ main,
   background: var(--accent);
   color: #fff;
 }
+/* State roads have blue signs, here as on the road. */
+.shield-state,
+.board .shield-state,
+.roads .state[aria-pressed="true"] {
+  background: #1f5fa8;
+}
+.board .shield-state {
+  color: #fff;
+}
+.shield-local {
+  background: var(--muted);
+  color: var(--card);
+}
+.home > .roads {
+  grid-template-columns: repeat(7, 1fr);
+}
+.roads .wide {
+  grid-column: span 2;
+}
+.legend-note {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+}
+.state-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.state-search input {
+  width: 100%;
+  height: 46px;
+  margin-bottom: 0.6rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.state-line {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.state-line button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+}
+.state-line button:active {
+  background: var(--bg);
+}
+/* The road itself, from the first counter to the last. */
+.state-line button::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: #1f5fa8;
+}
+.state-line li:first-child button::before {
+  top: 50%;
+}
+.state-line li:last-child button::before {
+  bottom: 50%;
+}
+.state-line li:only-child button::before {
+  content: none;
+}
+.state-dot {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid var(--card);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.weather-value > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.weather-value > span + span {
+  min-width: 5.6rem;
+  justify-content: flex-end;
+}
 .strip ol {
   list-style: none;
   margin: 0;
@@ -2026,6 +2126,15 @@ a.btn {
   }
   .roads button {
     flex: 1 0 46px;
+  }
+  .state-search .roads {
+    display: grid;
+    margin: 0;
+    padding: 0;
+  }
+  .home > .roads .wide {
+    flex-basis: auto;
+    padding: 0 0.9rem;
   }
   .home > .roads button {
     box-shadow: 0 1px 4px rgb(20 40 30 / 0.22);

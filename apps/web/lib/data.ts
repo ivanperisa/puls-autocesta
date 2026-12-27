@@ -11,6 +11,9 @@ import type {
   RevenueFile,
   SeasonFile,
   SegmentFile,
+  StateHoursFile,
+  StateNetworkFile,
+  StateNowFile,
   Status,
   DayFile,
 } from "@puls/shared";
@@ -76,6 +79,9 @@ export const load = {
   accuracy: () => getData<ForecastAccuracyFile>("forecast-accuracy.json"),
   meteo: () => getData<MeteoFile>("meteo.json"),
   restAreas: () => getData<RestAreasFile>("rest-areas.json"),
+  stateNetwork: () => getData<StateNetworkFile>("state-network.json"),
+  stateNow: () => getData<StateNowFile>("state-now.json"),
+  stateHours: () => getData<StateHoursFile>("state-hours.json"),
   day: (date: string) => getData<DayFile>(`network/day/${date}.json`),
 };
 

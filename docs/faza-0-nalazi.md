@@ -115,7 +115,7 @@ Vjetar je po svemu sudeći u m/s, iako DATEX propisuje km/h: vrijednosti su u ko
 
 ## Svi odobreni skupovi (24. 12. 2026.)
 
-Točan naziv svakog skupa piše na njegovoj stranici u katalogu `https://www.promet-info.hr/hr/datasets` (`datasets_details?id=…`). Od 141 naziva 137 vraća `200`. Ne rade: `b2b.hc.roadworks.datex` (401, nije odobren), `b2b.siri.service` (403), `b2b.hc.roadnetwork.wfs` i `b2b.ojp.openapi` (404 na osnovnoj adresi).
+Točan naziv svakog skupa piše na njegovoj stranici u katalogu `https://www.promet-info.hr/hr/datasets` (`datasets_details?id=…`). Od 141 naziva 137 vraća `200`. Ne rade: `b2b.hc.roadworks.datex` (401; isti podaci u v3, `b2b.hc.roadworks.datex3`, rade), `b2b.hc.roadnetwork.wfs` i `b2b.ojp.openapi` (404 na osnovnoj adresi). `b2b.siri.service` odgovara na SIRI zahtjev POST-om, ali nema podataka za većinu linija.
 
 | Skup | Sadržaj |
 | --- | --- |
@@ -144,3 +144,11 @@ Točan naziv svakog skupa piše na njegovoj stranici u katalogu `https://www.pro
 - **HAK događaji** uglavnom ponavljaju HAC-ove bez zajedničke oznake; prikazuju se samo gdje upravitelj nema svoj (`withoutTwins`).
 - **Državne ceste:** brojila Hrvatskih cesta (5 min) uz D1, D3, D7, D8, D66, D75 i druge; graf je `data/network/old-roads.json`. Uz A3 istočno od Zagreba nema prikladne ceste u tom skupu.
 - **Parkirališta za kamione:** HAC-ova tablica je iz 2017.; objavljuju se samo mjesta i sadržaji, bez kontakata.
+
+## Državne ceste (27. 12. 2026.)
+
+- **Mreža:** `data/network/state-network.json` (209 cesta iz OpenStreetMapa i 446 brojila) gradi naredba `network` iz `reference/osm-state-roads.json.gz`; trakovi s položajima su u `data/network/state-lanes.json`. Oznake SVIL s nastavkom `_n_n_n_n` su razredi vozila i preskaču se.
+- **Obavijesti Hrvatskih cesta:** `b2b.hc.events.datex3` i `b2b.hc.roadworks.datex3`, s linijom dionice. Oznaka ceste često nedostaje, pa se čita iz teksta („DC8”). HAK te obavijesti ponavlja od riječi do riječi pod drugim oznakama; prepoznaju se po tekstu.
+- **Vjetar:** `b2b.weather.datex` šalje km/h, osim postaja na Pelješcu, koje šalju m/s.
+- **Brojila** šalju `0` i `255` kad ne mjere brzinu, a neka mjesecima ponavljaju isto očitanje.
+- **Kamere HAK-a** izvan autocesta: granični prijelazi, trajektne luke, mostovi i dio cesta (oko 150).

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { CounterReading, RoadReport } from "@puls/shared";
+import { siteTraffic, type CounterReading, type RoadReport } from "@puls/shared";
 import type { OsmWay } from "./geometry";
-import { buildStateNetwork, freeSpeeds, siteTraffic, stateHours, stateReports, stateWeather } from "./stateroads";
+import { buildStateNetwork, freeSpeeds, stateHours, stateReports, stateWeather } from "./stateroads";
 
 const way = (id: number, ref: string, nodes: number[], lons: number[]): OsmWay => ({ type: "way", id, nodes, geometry: lons.map((lon) => ({ lat: 45, lon })), tags: { ref } });
 const net = buildStateNetwork(

@@ -13,17 +13,19 @@ import { icy, loadSigns, loadWeather, weatherFor, type Signs, type SignSpot, typ
 import { buildRoads, opposite } from "../lib/roads";
 import { buildPlaces, findRoute, loadTravel, placeNamed, routeTime, type Place, type Travel } from "../lib/route";
 import { colorFor, METRICS, NO_DATA, SCALES, valueOf, type Metric } from "../lib/scale";
+import { asCamera, asEvent, asWeather, isState, loadState, nearest, stateColour, type StateData, type StateMetric } from "../lib/stateroads";
 import { useTrips } from "../lib/trips";
 import { useSheet } from "../lib/useSheet";
 import { Choice } from "./Board";
 import { cameraDirection } from "./Cameras";
 import { CameraViewer } from "./CameraViewer";
 import { Icon } from "./Icons";
-import { MapView, type SegmentStyle, type View } from "./MapView";
+import { MapView, type SegmentStyle, type StateLayer, type View } from "./MapView";
 import { useOldRoad } from "./OldRoad";
 import { facilityList, Panel, segmentName, stationName, titleCase, truckFacilities } from "./Panel";
 import { DELAY_MIN_S, RoutePanel } from "./RoutePanel";
 import { RoutePlanner } from "./RoutePlanner";
+import { SitePanel, siteName, StatePanel, type StateLayers } from "./StatePanel";
 import { RoadPicker, RoadStrip } from "./RoadPicker";
 
 const DEFAULT_VIEW: View = { lon: 16.0, lat: 44.6, zoom: 6.4 };
@@ -43,6 +45,7 @@ function readUrl() {
   return {
     selected: q.get("s"),
     road: q.get("r"),
+    site: q.get("b"),
     metric: (METRICS as string[]).includes(q.get("m") ?? "") ? (q.get("m") as Metric) : "speed",
     view: v && v.length === 3 && v.every((x) => Number.isFinite(x)) ? { lon: v[0]!, lat: v[1]!, zoom: v[2]!, explicit: true } : DEFAULT_VIEW,
   };
@@ -57,6 +60,13 @@ export function Home({ away }: { away: boolean }) {
   const [rest, setRest] = useState<RestAreasFile | null>(null);
   const [metric, setMetric] = useState<Metric>("speed");
   const [road, setRoad] = useState<string | null>(null);
+  // State roads: chosen like a motorway ("D" for all, "D8" for one), with their own counters and layers.
+  const inState = isState(road);
+  const [state, setState] = useState<StateData | null | undefined>(undefined);
+  const [stateMetric, setStateMetric] = useState<StateMetric>("speed");
+  const [site, setSite] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ lon: number; lat: number; title: string } | null>(null);
+  const [stateShow, setStateShow] = useState<StateLayers>({ closures: true, roadworks: true, cameras: true, meteo: false, labels: true });
   const [signs, setSigns] = useState<Signs | null>(null);
   const [weather, setWeather] = useState<Weather[]>([]);
   const [from, setFrom] = useState<Place | null>(null);
@@ -69,7 +79,7 @@ export function Home({ away }: { away: boolean }) {
   const [cameras, setCameras] = useState<Camera[]>([]);
   const [viewing, setViewing] = useState<Camera[] | null>(null);
   const [viewingId, setViewingId] = useState("");
-  const watching = useMemo(() => (viewing ? (cameras.find((c) => c.id === viewingId) ?? null) : null), [viewing, viewingId, cameras]);
+  const watching = useMemo(() => viewing?.find((c) => c.id === viewingId) ?? null, [viewing, viewingId]);
   const [fixed, setFixed] = useState<Places>({ trucks: [], tolls: [] });
   const [needs, setNeeds] = useState<Set<string>>(new Set());
   const [types, setTypes] = useState<Set<string>>(new Set(["accident", "closure", "roadworks"]));
@@ -77,7 +87,7 @@ export function Home({ away }: { away: boolean }) {
   const [day, setDay] = useState<DayFile | null>(null);
   const [allEvents, setAllEvents] = useState(false);
   const side = useRef<HTMLElement>(null);
-  const sheet = useSheet(side, `${selected}|${trip}`);
+  const sheet = useSheet(side, `${selected}|${trip}|${inState}|${site}`);
   const select = useCallback(
     (id: string | null) => {
       setSelected(id);
@@ -93,6 +103,7 @@ export function Home({ away }: { away: boolean }) {
     setMetric(u.metric);
     setSelected(u.selected);
     setRoad(u.road);
+    if (isState(u.road)) setSite(u.site);
     if (u.road) sheet.setSnap("half");
     setView(u.view);
     load.network().then((n) => setNetwork(n ? n.features.filter((f) => !f.properties.composite) : null));
@@ -118,6 +129,14 @@ export function Home({ away }: { away: boolean }) {
     return () => clearInterval(id);
   }, [network, away]);
 
+  useEffect(() => {
+    if (!inState || away) return;
+    const tick = () => void loadState().then(setState);
+    tick();
+    const id = setInterval(tick, 5 * 60_000);
+    return () => clearInterval(id);
+  }, [inState, away]);
+
   const places = useMemo(() => buildPlaces(network ?? [], titleCase), [network]);
   // Leaving puts the map to rest; a link back can name a segment, a motorway or a trip, otherwise all stays as it was.
   const wasAway = useRef(away);
@@ -137,6 +156,7 @@ export function Home({ away }: { away: boolean }) {
     setTo(a && b ? b : null);
     setSelected(q.get("s"));
     setRoad(a && b ? null : q.get("r"));
+    setSite(isState(q.get("r")) ? q.get("b") : null);
     sheet.setSnap("half");
   }, [away, places, sheet.setSnap]);
 
@@ -150,23 +170,25 @@ export function Home({ away }: { away: boolean }) {
     if (!tripRead.current && u.searchParams.has("od")) return;
     selected ? u.searchParams.set("s", selected) : u.searchParams.delete("s");
     road ? u.searchParams.set("r", road) : u.searchParams.delete("r");
+    inState && site ? u.searchParams.set("b", site) : u.searchParams.delete("b");
     trip ? u.searchParams.set("od", from.name) : u.searchParams.delete("od");
     trip ? u.searchParams.set("do", to.name) : u.searchParams.delete("do");
     metric !== "speed" ? u.searchParams.set("m", metric) : u.searchParams.delete("m");
     u.searchParams.set("v", `${view.lon},${view.lat},${view.zoom}`);
     writeUrl(u);
-  }, [selected, road, trip, from, to, metric, view, away]);
+  }, [selected, road, inState, site, trip, from, to, metric, view, away]);
 
   useEffect(() => {
     if (away) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (viewing) setViewing(null);
+      else if (inState) setSite(null);
       else select(null);
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [select, viewing, away]);
+  }, [select, viewing, away, inState]);
 
   // Time slider: load the chosen day and animate.
   useEffect(() => {
@@ -271,6 +293,12 @@ export function Home({ away }: { away: boolean }) {
   // The rest of the trip, or of the same motorway, in order.
   const openCamera = (id: string) => {
     if (viewing?.some((c) => c.id === id)) return setViewingId(id);
+    if (inState) {
+      const c = stateCameras.find((x) => x.id === id);
+      if (!c) return;
+      setViewingId(id);
+      return setViewing(nearest(stateCameras, c, Infinity).slice(0, 12));
+    }
     const segmentId = cameras.find((c) => c.id === id)?.segmentId;
     const way = legs?.some((s) => s.id === segmentId) ? legs : (roads.find((r) => r.stretches.some((st) => st.down?.id === segmentId || st.up?.id === segmentId))?.stretches.flatMap((st) => [st.down, st.up]) ?? []);
     setViewingId(id);
@@ -337,11 +365,56 @@ export function Home({ away }: { away: boolean }) {
     },
     [network, t, lang],
   );
+  const stateCameras = useMemo(() => (state?.now?.cameras ?? []).map(asCamera), [state]);
+  const stateEvents = useMemo(() => (state?.now?.reports ?? []).filter((x) => (road === "D" || x.road === road) && (x.type === "roadworks" ? stateShow.roadworks : stateShow.closures)), [state, stateShow, road]);
+  const stateMapEvents = useMemo(() => stateEvents.map(asEvent), [stateEvents]);
+  const stateMeteo = useMemo(() => (state?.now?.weather ?? []).map(asWeather), [state]);
+  const stateMapShow = useMemo(() => ({ cameras: stateShow.cameras, meteo: stateShow.meteo, labels: stateShow.labels, events: true, trucks: false, tolls: false, signs: false, chargers: false, rest: false }), [stateShow]);
+  const stateEventTitle = useCallback((e: PublicEvent) => [`${e.road ? `${e.road}: ` : ""}${t.eventType[e.type]}`, (lang === "en" ? e.description.en : null) ?? e.description.hr].filter(Boolean).join("\n"), [t, lang]);
+  const chooseSite = useCallback(
+    (id: string | null) => {
+      setSite(id);
+      setFocus(null);
+      if (id && matchMedia("(max-width: 760px)").matches) setViewing(null);
+      if (id) sheet.setSnap("half");
+    },
+    [sheet.setSnap],
+  );
+  const stateLayer = useMemo<StateLayer | null>(
+    () =>
+      inState
+        ? {
+            roads: state?.network.roads ?? {},
+            road: road === "D" ? null : road,
+            sites: (state?.sites ?? []).map((v) => ({
+              id: v.id,
+              lon: v.site.lon,
+              lat: v.site.lat,
+              road: v.site.road,
+              color: stateColour(stateMetric, v),
+              label: stateMetric === "speed" ? (v.speed === null ? "" : num(v.speed, lang)) : v.vph === null ? "" : num(v.vph, lang),
+              title: `${[v.site.road, siteName(v, t.stateCounter)].filter(Boolean).join(", ")}\n${t.m_speed}: ${v.speed === null ? t.noData : `${num(v.speed, lang)} km/h`}\n${t.m_vph}: ${v.vph === null ? t.noData : num(v.vph, lang)}`,
+            })),
+            selectedSite: site,
+            works: stateEvents.flatMap((x) => (x.line ? [{ type: x.type, line: x.line }] : [])),
+            focus,
+            onSite: chooseSite,
+            onRoad: (r) => chooseRoadRef.current(r),
+          }
+        : null,
+    [inState, state, road, stateMetric, site, stateEvents, focus, chooseSite, t, lang],
+  );
+  const siteValue = inState ? (state?.sites.find((v) => v.id === site) ?? null) : null;
   const chooseRoad = (r: string | null) => {
+    if (isState(r) !== inState) setViewing(null);
+    setSite(null);
+    setFocus(null);
     setRoad(r);
     setSelected(null);
     if (r) sheet.setSnap("half");
   };
+  const chooseRoadRef = useRef(chooseRoad);
+  chooseRoadRef.current = chooseRoad;
   // The points of the network where the weather matters most now.
   const extremes = useMemo(() => {
     const pick = (value: (w: Weather) => number | null, better: (a: number, b: number) => boolean) =>
@@ -364,25 +437,27 @@ export function Home({ away }: { away: boolean }) {
   if (network === null) return <main className="center-msg">{t.loadFailed}</main>;
 
   return (
-    <main className={`home ${trip ? "on-trip" : ""} ${viewing ? "with-camera" : ""} ${away ? "away" : ""}`}>
+    <main className={`home ${inState ? "on-state" : ""} ${trip ? "on-trip" : ""} ${viewing ? "with-camera" : ""} ${away ? "away" : ""}`}>
       {view && network && (
         <MapView
           segments={network}
           styles={styles}
           selectedId={selected}
           onSelect={select}
-          events={onRoute ? events.filter((e) => e.segmentIds.some((id) => onRoute.has(id))) : events}
-          eventTitle={eventTitle}
-          road={road}
+          label={inState ? t.stateMap : t.roadMap}
+          state={stateLayer}
+          events={inState ? stateMapEvents : onRoute ? events.filter((e) => e.segmentIds.some((id) => onRoute.has(id))) : events}
+          eventTitle={inState ? stateEventTitle : eventTitle}
+          road={inState ? null : road}
           route={onRoute}
           signs={spots}
           signTitle={signTitle}
           chargers={onRoute ? chargers.filter((c) => c.nearestSegmentId && onRoute.has(c.nearestSegmentId)) : chargers}
-          meteo={weather}
+          meteo={inState ? stateMeteo : weather}
           meteoTitle={meteoTitle}
           restAreas={rest?.areas ?? []}
           restTitle={restTitle}
-          cameras={mapCameras}
+          cameras={inState ? stateCameras : mapCameras}
           cameraTitle={cameraTitle}
           onCamera={openCamera}
           watching={watching}
@@ -393,7 +468,7 @@ export function Home({ away }: { away: boolean }) {
           tollLink={tollLink}
           onLink={(href) => router.push(href, { scroll: false })}
           oldRoad={oldLines}
-          show={show}
+          show={inState ? stateMapShow : show}
           view={view}
           onView={setView}
         />
@@ -402,12 +477,41 @@ export function Home({ away }: { away: boolean }) {
       {network === undefined && <RoadLoader />}
 
       {!trip && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} />}
-      <RoutePlanner kept={keptTrips} places={places} roads={roads} network={network ?? []} from={from} to={to} onChange={chooseTrip} onStretch={(st) => select((st.down ?? st.up)!.id)} />
+      <RoutePlanner kept={keptTrips} places={places} roads={roads} network={network ?? []} from={from} to={to} onChange={chooseTrip} onStretch={(st) => {
+          if (inState) chooseRoad(null);
+          select((st.down ?? st.up)!.id);
+        }}
+        onStateRoad={chooseRoad}
+      />
 
       <aside className="side" ref={side} data-snap={sheet.snap} {...sheet.handlers}>
         <button className="grab" data-grab onClick={sheet.toggle} aria-label={t.sheetSize} />
         <div className="side-scroll" data-scroll>
-          {selectedSeg ? (
+          {inState ? (
+            siteValue && state ? (
+              <SitePanel key={siteValue.id} value={siteValue} data={state} cameras={stateCameras} onCamera={openCamera} onSite={chooseSite} onRoad={chooseRoad} onClose={() => chooseSite(null)} />
+            ) : (
+              <StatePanel
+                key={road}
+                data={state}
+                road={road!}
+                metric={stateMetric}
+                onMetric={setStateMetric}
+                onRoad={chooseRoad}
+                onSite={chooseSite}
+                onReport={(x) => {
+                  setFocus({ lon: x.lon, lat: x.lat, title: stateEventTitle(asEvent(x)) });
+                  sheet.setSnap("half");
+                }}
+                onStation={(w) => {
+                  setFocus({ lon: w.lon, lat: w.lat, title: meteoTitle(asWeather(w)) });
+                  sheet.setSnap("half");
+                }}
+                layers={stateShow}
+                onLayers={setStateShow}
+              />
+            )
+          ) : selectedSeg ? (
             <Panel
               key={selectedSeg.id}
               segment={selectedSeg}

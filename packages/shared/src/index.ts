@@ -4,3 +4,4 @@ export * from "./time";
 export * from "./datex";
 export * from "./holidays";
 export * from "./public";
+export * from "./stateroads";

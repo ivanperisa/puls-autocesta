@@ -62,7 +62,8 @@ export function About() {
           <h2>Sources</h2>
           <ul>
             <li>HAC traffic counters, events and roadworks, travel times, signs above the road, weather stations and rest areas, from the Croatian National Access Point (promet-info.hr), DATEX II.</li>
-            <li>AZM counters, signs, weather stations and events for the A2; Hrvatske ceste counters on state roads; HAK (Croatian Auto Club) events and roadworks.</li>
+            <li>AZM counters, signs, weather stations and events for the A2; HAK (Croatian Auto Club) events and roadworks.</li>
+            <li>State roads: counters, events, roadworks and weather stations of Hrvatske ceste, HAK notices for county and local roads, and HAK cameras at borders, ferry ports, bridges and mountain roads.</li>
             <li>Cameras: HAC, Bina-Istra and HAK. The pictures come straight from their servers; cameras whose picture is older than an hour are left out (checked every 3 hours).</li>
             <li>Truck parking: HAC list from 2017.</li>
             <li>Toll prices: HAC price list API (data.gov.hr), checked daily.</li>
@@ -93,6 +94,10 @@ export function About() {
               gaps are left out and named.
             </li>
             <li>
+              <strong>State roads:</strong> both directions of a counter are added up and their speeds weighted by flow. The speed on a clear road is the 85th percentile of hourly speeds over the last 14 days. The colour is
+              the present speed as a share of it; with few vehicles the mean of the last hour decides, and below 24 vehicles per hour there is no colour.
+            </li>
+            <li>
               <strong>Event impact</strong> describes how traffic differed while an event lasted; it does not prove the event caused it.
             </li>
           </ul>
@@ -104,6 +109,7 @@ export function About() {
             <li>The A8 and A9 have no public counters, so there are no speeds or vehicle numbers. Bina-Istra&apos;s signs have not changed in the feed since May 2025 and are not shown. Some new stretches (A1 south of Ploče) have no segment yet.</li>
             <li>The A2 counts one minute at a time: its speed is live, vehicles per hour are from the last full hour.</li>
             <li>The old road comparison uses speed limits from OpenStreetMap, so it leaves out traffic lights and queues. Not every state road is included.</li>
+            <li>A state road counter measures one point, so a queue between two counters does not show. A counter by a crossing or in a town also slows down because of traffic lights.</li>
             <li>HAK repeats most HAC events; its version is shown only where the operator has none.</li>
             <li>Counter coordinates and some junction positions in the feed are imprecise; segments follow HAC&apos;s junctions and kilometre posts.</li>
             <li>Statistics need weeks of data; until then the pages say how much is missing.</li>
@@ -118,7 +124,8 @@ export function About() {
           <h2>Izvori</h2>
           <ul>
             <li>HAC brojila prometa, događaji i radovi, vrijeme putovanja, znakovi iznad ceste, meteo postaje i odmorišta, preko Nacionalne pristupne točke RH (promet-info.hr), DATEX II.</li>
-            <li>AZM-ova brojila, znakovi, meteo postaje i događaji za A2; brojila Hrvatskih cesta na državnim cestama; HAK-ovi događaji i radovi.</li>
+            <li>AZM-ova brojila, znakovi, meteo postaje i događaji za A2; HAK-ovi događaji i radovi.</li>
+            <li>Državne ceste: brojila, događaji, radovi i meteo postaje Hrvatskih cesta, HAK-ove obavijesti za županijske i lokalne ceste te HAK-ove kamere na granicama, u trajektnim lukama, na mostovima i planinskim cestama.</li>
             <li>Kamere: HAC, Bina-Istra i HAK. Slike dolaze izravno s njihovih poslužitelja; kamere čija je slika starija od sat vremena ne prikazuju se (provjera svaka 3 sata).</li>
             <li>Parkirališta za kamione: HAC-ov popis iz 2017.</li>
             <li>Cijene cestarine: HAC-ov API cjenika (data.gov.hr), provjera jednom dnevno.</li>
@@ -149,6 +156,10 @@ export function About() {
               ne ulaze u iznos i navedene su.
             </li>
             <li>
+              <strong>Državne ceste:</strong> oba smjera brojila se zbrajaju, a brzine ponderiraju protokom. Brzina na slobodnoj cesti je 85. percentil satnih brzina u zadnjih 14 dana. Boja pokazuje
+              koliki je njezin dio sadašnja brzina; kad je vozila malo, odlučuje prosjek zadnjeg sata, a ispod 24 vozila na sat boje nema.
+            </li>
+            <li>
               <strong>Učinak događaja</strong> opisuje koliko je promet odstupao dok je događaj trajao, ali ne dokazuje uzrok.
             </li>
           </ul>
@@ -160,6 +171,7 @@ export function About() {
             <li>A8 i A9 nemaju javna brojila, pa za njih nema brzina ni broja vozila. Znakovi Bina-Istre u izvoru se ne mijenjaju od svibnja 2025., pa se ne prikazuju. Neke nove dionice (A1 južno od Ploča) još nisu u podacima.</li>
             <li>A2 broji vozila minutu po minutu: brzina je uživo, a vozila na sat su iz zadnjeg punog sata.</li>
             <li>Usporedba sa starom cestom računa po ograničenjima brzine iz OpenStreetMapa, bez semafora i zastoja. Nisu uključene sve državne ceste.</li>
+            <li>Brojilo na državnoj cesti mjeri jednu točku, pa se kolona između dva brojila ne vidi. Uz raskrižje ili u gradu brzinu smanjuju i semafori.</li>
             <li>HAK ponavlja većinu HAC-ovih događaja; njegova se verzija prikazuje samo gdje je upravitelj nema.</li>
             <li>Koordinate brojila i neki čvorovi u izvoru su netočni; dionice slijede HAC-ove čvorove i stacionaže.</li>
             <li>Statistika traži tjedne podataka; do tada stranice pišu koliko još nedostaje.</li>
