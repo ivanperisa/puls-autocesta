@@ -12,7 +12,7 @@ import { useLang, type Lang } from "../lib/i18n";
 import { buildPlaces, findRoute, loadTravel, placeNamed, routeTime, routeTolls, type Travel } from "../lib/route";
 import { buildFares, exitsBetween, placeOfStation, stationOptions } from "../lib/tolls";
 import { Board, Odometer } from "./Board";
-import { LangButton } from "./Header";
+import { Tools } from "./Header";
 import { Icon } from "./Icons";
 import { OldRoad, useOldRoad } from "./OldRoad";
 import { titleCase } from "./Panel";
@@ -107,7 +107,7 @@ export function Tolls() {
           <h1 className="sr-only">{t.tollsTitle}</h1>
           <div className="toll-ends">
             <StationField label={t.tollFrom} value={from} options={options} onChange={setFrom} />
-            <LangButton />
+            <Tools />
             <StationField label={t.tollTo} value={to} options={options} onChange={setTo} />
             <button className="icon-btn" onClick={() => (setFrom(to), setTo(from))} aria-label={t.tollSwap} title={t.tollSwap}>
               <Icon name="swap" size={20} />

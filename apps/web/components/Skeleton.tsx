@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { useLang } from "../lib/i18n";
-import { LangButton } from "./Header";
+import { Tools } from "./Header";
 
 const box = (w: string, h: string) => ({ "--w": w, "--h": h }) as CSSProperties;
 /** Uneven widths, so the lines look like names and not like a grille. */
@@ -57,7 +57,7 @@ export function ScreenBones() {
         <div className="board">
           <div className="board-head">
             <Bone w="45%" h="1.1rem" />
-            <LangButton />
+            <Tools />
           </div>
           <SignBones />
         </div>

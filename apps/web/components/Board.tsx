@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { LangButton } from "./Header";
+import { Tools } from "./Header";
 import { ShareButton } from "./Share";
 
 /** The motorway sign at the top of every screen: what is shown and the answer. */
@@ -12,7 +12,7 @@ export function Board({ title, share, children, className = "" }: { title?: Reac
         <div className="board-head">
           <h1>{title}</h1>
           {share && <ShareButton title={share} small />}
-          <LangButton />
+          <Tools />
         </div>
       )}
       {children}

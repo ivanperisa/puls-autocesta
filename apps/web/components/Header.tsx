@@ -7,18 +7,34 @@ import type { NowFile } from "@puls/shared";
 import { load } from "../lib/data";
 import { ago, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
+import { toggleTheme, useDark } from "../lib/theme";
 import { Icon } from "./Icons";
 
 /** Hourly statistics cover complete hours and can start late; past this something is wrong. */
 const STATS_LATE_MS = 4 * 3_600_000;
 
-export function LangButton() {
+function LangButton() {
   const { t, lang, setLang } = useLang();
   const other = lang === "hr" ? "en" : "hr";
   return (
     <button className="lang" onClick={() => setLang(other)} lang={other} aria-label={t.langSwitch}>
       {other.toUpperCase()}
     </button>
+  );
+}
+
+/** Theme and language, in the corner of every screen. */
+export function Tools() {
+  const { t } = useLang();
+  const dark = useDark();
+  const label = dark ? t.toLight : t.toDark;
+  return (
+    <span className="tools">
+      <button className="lang" onClick={toggleTheme} aria-label={label} title={label}>
+        <Icon name={dark ? "sun" : "moon"} size={20} />
+      </button>
+      <LangButton />
+    </span>
   );
 }
 
@@ -47,7 +63,7 @@ export function Header() {
         <Link href="/" scroll={false} className="brand">
           {t.appName}
         </Link>
-        <LangButton />
+        <Tools />
       </header>
       <nav className="tabs" aria-label={t.navLabel}>
         {links.map(([href, label, icon]) => (

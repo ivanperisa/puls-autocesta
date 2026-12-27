@@ -6,7 +6,7 @@ import { duration } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { searchStretches, type Road, type Stretch } from "../lib/roads";
 import { nearestPlace, searchPlaces, type Place } from "../lib/route";
-import { LangButton } from "./Header";
+import { Tools } from "./Header";
 import { Icon } from "./Icons";
 import { titleCase } from "./Panel";
 
@@ -134,7 +134,7 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
         enterKeyHint="next"
       />
       {f === "from" ? (
-        <LangButton />
+        <Tools />
       ) : (
         <button className="icon-btn" onClick={() => onChange(to, from)} disabled={!from && !to} aria-label={t.routeSwap} title={t.routeSwap}>
           <Icon name="swap" size={20} />
