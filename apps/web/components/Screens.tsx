@@ -1,5 +1,6 @@
 "use client";
 
+import { ScreenBones } from "./Skeleton";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Activity, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -13,9 +14,9 @@ const code = {
 type Path = keyof typeof code;
 const Home = dynamic(code["/"]);
 const PAGES = [
-  ["/statistika/", dynamic(code["/statistika/"])],
-  ["/cestarina/", dynamic(code["/cestarina/"])],
-  ["/o-podacima/", dynamic(code["/o-podacima/"])],
+  ["/statistika/", dynamic(code["/statistika/"], { loading: ScreenBones })],
+  ["/cestarina/", dynamic(code["/cestarina/"], { loading: ScreenBones })],
+  ["/o-podacima/", dynamic(code["/o-podacima/"], { loading: ScreenBones })],
 ] as const;
 
 /**

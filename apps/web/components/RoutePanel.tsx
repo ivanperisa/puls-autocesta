@@ -1,5 +1,6 @@
 "use client";
 
+import { Bone, RowBones } from "./Skeleton";
 import { useEffect, useMemo, useState } from "react";
 import { TOLL_CLASSES, type Camera, type NowFile, type PublicEvent, type RestArea, type TollFile } from "@puls/shared";
 import { icy, type Signs, type Weather } from "../lib/conditions";
@@ -90,7 +91,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
       <div data-peek>
         <div className="figures route-figures">
           <div className="figure">
-            <div className="figure-value">{now || travel.size ? duration(totalS, lang) : "–"}</div>
+            <div className="figure-value">{now || travel.size ? duration(totalS, lang) : <Bone w="8rem" />}</div>
             <div className={delayS >= DELAY_MIN_S ? "small warn" : "muted small"}>{delayS >= DELAY_MIN_S ? t.routeDelay(minutes(delayS, lang)) : t.routeNoDelay}</div>
           </div>
           <div className="figure">
@@ -117,7 +118,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
       <section>
         <h3>{t.onRoute}</h3>
         {events.length === 0 ? (
-          <p className="muted">{now ? t.onRoadNone : t.loading}</p>
+          now ? <p className="muted">{t.onRoadNone}</p> : <RowBones n={3} />
         ) : (
           <ul className="rows">
             {events.map((e) => (

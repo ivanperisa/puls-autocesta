@@ -1,4 +1,5 @@
 "use client";
+import { RoadLoader } from "./Skeleton";
 import type * as GeoJSON from "geojson";
 
 import { useEffect, useRef, useState } from "react";
@@ -406,7 +407,12 @@ export function MapView(p: Props) {
     if (c) m.easeTo({ center: [c.lon, c.lat], zoom: Math.max(m.getZoom(), WATCH_ZOOM), duration: 600 });
   }, [watchingId, mapReady]);
 
-  return <div ref={box} className="map" role="application" aria-label="Karta autocesta" />;
+  return (
+    <>
+      <div ref={box} className="map" role="application" aria-label="Karta autocesta" />
+      {!mapReady && <RoadLoader />}
+    </>
+  );
 }
 
 const WATCH_ZOOM = 11.5;

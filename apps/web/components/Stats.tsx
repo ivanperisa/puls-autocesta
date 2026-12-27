@@ -1,5 +1,7 @@
 "use client";
 
+import { Bone, ChartBones, RowBones, SignBones } from "./Skeleton";
+import { writeUrl } from "../lib/url";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { DayFile, ForecastAccuracyFile, RankingsFile, RevenueDayFile, RevenueFile, SeasonFile } from "@puls/shared";
@@ -76,7 +78,7 @@ export function Stats() {
   useEffect(() => {
     const u = new URL(location.href);
     compare.length ? u.searchParams.set("c", compare.join(",")) : u.searchParams.delete("c");
-    history.replaceState(null, "", u);
+    writeUrl(u);
   }, [compare]);
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export function Stats() {
     road ? u.searchParams.set("r", road) : u.searchParams.delete("r");
     picked ? u.searchParams.set("d", picked) : u.searchParams.delete("d");
     if (tab !== "zarada" || u.hash) u.hash = tab;
-    history.replaceState(null, "", u);
+    writeUrl(u);
   }, [road, tab, picked]);
 
   // Opens on the newest day with data: today, or yesterday until the first hour after midnight is in.
@@ -143,7 +145,7 @@ export function Stats() {
   const top = ranks.busiest[0];
   /** End of the last counted hour while the shown day is still running. */
   const until = shown && shown === lastDay && shown !== rank?.date && rank?.hourUtc ? time(new Date(Date.parse(rank.hourUtc) + 3_600_000).toISOString(), lang) : null;
-  const title = { zarada: t.revenueOf, godine: t.yearsCollected(lastYear.year), promet: until ? t.busiestSoFar(until) : t.busiestStretch(shown ? date(shown, lang) : "–"), usporedba: t.comparison }[tab];
+  const title = { zarada: t.revenueOf, godine: t.yearsCollected(lastYear.year), promet: until ? t.busiestSoFar(until) : shown ? t.busiestStretch(date(shown, lang)) : t.viewTraffic, usporedba: t.comparison }[tab];
   const dayNote = !shown ? t.insufficient : until ? t.rankSoFar(until) : t.rankFor(date(shown, lang));
   const paidSoFar = until && money?.date === shown ? until : null;
   const waiting = tab === "zarada" ? !!money && money.date !== shown : tab !== "godine" && !!day && day.date !== shown;
@@ -156,7 +158,7 @@ export function Stats() {
         <Board title={title} share={title}>
           {tab === "zarada" &&
             (road && !paidRoad ? (
-              <p className="board-sub">{money === undefined ? t.loading : t.revenueNone(road)}</p>
+              money === undefined ? <SignBones /> : <p className="board-sub">{t.revenueNone(road)}</p>
             ) : paid ? (
               <>
                 <Odometer text={euros(road ? paidRoad!.eur : paid.eur, lang)} />
@@ -166,7 +168,7 @@ export function Stats() {
                 {road === "A2" && <p className="board-sub">{t.revenueA2}</p>}
               </>
             ) : (
-              <p className="board-sub">{revenue === null ? t.loadFailed : money === undefined ? t.loading : t.dayMissing}</p>
+              money === undefined && revenue !== null ? <SignBones /> : <p className="board-sub">{revenue === null ? t.loadFailed : t.dayMissing}</p>
             ))}
           {tab === "godine" &&
             (road && !official ? (
@@ -199,7 +201,7 @@ export function Stats() {
                 </p>
               </>
             ) : (
-              <p className="board-sub">{rank === undefined ? t.loading : rank === null ? t.loadFailed : road ? t.rankNoRoad(road) : t.rankingsPending}</p>
+              rank === undefined ? <SignBones /> : <p className="board-sub">{rank === null ? t.loadFailed : road ? t.rankNoRoad(road) : t.rankingsPending}</p>
             ))}
           {tab === "usporedba" && (
             <>
@@ -232,20 +234,31 @@ export function Stats() {
           }}
         />
         <Choice label={t.statsView} name="view" options={[["zarada", t.viewRevenue], ["godine", t.viewYears], ["promet", t.viewTraffic], ["usporedba", t.viewCompare]] as const} value={tab} onChange={setTab} />
+        {tab !== "godine" && rank === undefined && <Bone h="46px" />}
         {tab !== "godine" && shown && firstDay && lastDay && <DayPicker value={shown} min={firstDay} max={lastDay} onChange={setPicked} />}
       </div>
 
       <div className={waiting ? "stage waiting" : "stage"} aria-busy={waiting}>
+        {tab === "zarada" && revenue !== null && (money === undefined || network.length === 0) && (
+          <>
+            <ChartBones />
+            <RowBones n={6} />
+          </>
+        )}
         {tab === "zarada" && money && network.length > 0 && (!road || (paidRoad && road !== "A2")) && <Revenue file={money} network={network} road={road} onDay={setPicked} onRoad={(r) => (setRoad(r), toTop())} />}
         {tab === "godine" && <RevenueYears road={road} />}
-        {tab === "promet" && (
+        {tab === "promet" && (rank === undefined || (day === undefined && shown) || network.length === 0) && (
           <>
-      {day === undefined && shown && <p className="muted">{t.loading}</p>}
+            <ChartBones />
+            <RowBones n={6} />
+          </>
+        )}
+        {tab === "promet" && rank !== undefined && (day !== undefined || !shown) && network.length > 0 && (
+          <>
       {day === null && <p className="muted">{t.dayMissing}</p>}
       {day && network.length > 0 && <DayTraffic firstDay={firstDay} day={day} segments={road ? network.filter((s) => s.properties.road === road) : network} />}
       <section>
         <h3>{t.rankings}</h3>
-        {rank === undefined && <p className="muted">{t.loading}</p>}
         {rank === null && <p className="muted">{t.loadFailed}</p>}
         {rank && ranks.busiest.length + ranks.slowest.length + ranks.heaviest.length + ranks.unusual.length === 0 && <p className="muted">{road ? t.rankNoRoad(road) : t.rankingsPending}</p>}
         {rank && (

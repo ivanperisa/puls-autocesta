@@ -8,6 +8,9 @@ import type { Road } from "../lib/roads";
 import { LimitSign } from "./Conditions";
 import { titleCase } from "./Panel";
 
+/** Hold the places until the network is loaded. */
+const KNOWN = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11"];
+
 export function RoadPicker({ roads, road, onRoad }: { roads: Road[]; road: string | null; onRoad: (r: string | null) => void }) {
   const { t } = useLang();
   const row = useRef<HTMLDivElement>(null);
@@ -21,6 +24,12 @@ export function RoadPicker({ roads, road, onRoad }: { roads: Road[]; road: strin
       <button aria-pressed={road === null} onClick={() => onRoad(null)}>
         {t.allRoads}
       </button>
+      {roads.length === 0 &&
+        KNOWN.map((r) => (
+          <button key={r} aria-pressed={false} disabled>
+            {r}
+          </button>
+        ))}
       {roads.map((r) => (
         <button key={r.road} aria-pressed={r.road === road} onClick={() => onRoad(r.road === road ? null : r.road)} title={`${titleCase(r.start)} – ${titleCase(r.end)}`}>
           {r.road}

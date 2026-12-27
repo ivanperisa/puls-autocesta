@@ -1,5 +1,7 @@
 "use client";
 
+import { Bone, RoadLoader, RowBones } from "./Skeleton";
+import { writeUrl } from "../lib/url";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, localParts, type Camera, type DayFile, type NowFile, type PublicEvent, type RestAreasFile } from "@puls/shared";
@@ -152,7 +154,7 @@ export function Home({ away }: { away: boolean }) {
     trip ? u.searchParams.set("do", to.name) : u.searchParams.delete("do");
     metric !== "speed" ? u.searchParams.set("m", metric) : u.searchParams.delete("m");
     u.searchParams.set("v", `${view.lon},${view.lat},${view.zoom}`);
-    history.replaceState(null, "", u);
+    writeUrl(u);
   }, [selected, road, trip, from, to, metric, view, away]);
 
   useEffect(() => {
@@ -397,7 +399,7 @@ export function Home({ away }: { away: boolean }) {
         />
       )}
       {viewing && <CameraViewer cameras={viewing} id={viewingId} onShow={setViewingId} onClose={() => setViewing(null)} />}
-      {network === undefined && <div className="center-msg">{t.loading}</div>}
+      {network === undefined && <RoadLoader />}
 
       {!trip && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} />}
       <RoutePlanner kept={keptTrips} places={places} roads={roads} network={network ?? []} from={from} to={to} onChange={chooseTrip} onStretch={(st) => select((st.down ?? st.up)!.id)} />
@@ -462,7 +464,7 @@ export function Home({ away }: { away: boolean }) {
                     </button>
                   ))}
                   <span className="muted small when-note">
-                    {slider ? (day ? "" : t.noData) : live ? (Date.now() - Date.parse(live.atUtc) > LIVE_LATE_MS ? "" : t.liveAt(time(live.atUtc, lang))) : now?.hourUtc ? t.hourAt(time(now.hourUtc, lang)) : t.loading}
+                    {slider ? (day ? "" : t.noData) : live ? (Date.now() - Date.parse(live.atUtc) > LIVE_LATE_MS ? "" : t.liveAt(time(live.atUtc, lang))) : now?.hourUtc ? t.hourAt(time(now.hourUtc, lang)) : <Bone w="5rem" />}
                   </span>
                 </div>
                 {slider && day && (
@@ -496,7 +498,7 @@ export function Home({ away }: { away: boolean }) {
                             {a.name} <span aria-hidden>→</span> {b.name}
                             {delayS >= DELAY_MIN_S && <span className="muted small row-note">{t.routeDelay(minutes(delayS, lang))}</span>}
                           </span>
-                          <span className="row-value">{now || travel.size ? duration(totalS, lang) : "–"}</span>
+                          <span className="row-value">{now || travel.size ? duration(totalS, lang) : <Bone w="4rem" />}</span>
                         </button>
                       </li>
                     ))}
@@ -509,7 +511,7 @@ export function Home({ away }: { away: boolean }) {
               <section>
                 <h2>{t[`list_${effMetric}`]}</h2>
                 {ranked.length === 0 ? (
-                  <p className="muted">{now ? t.metricPending : t.loading}</p>
+                  now ? <p className="muted">{t.metricPending}</p> : <RowBones n={LIST_ROWS} />
                 ) : (
                   <ul className="rows">
                     {ranked.map(({ s, v }) => (
@@ -564,6 +566,7 @@ export function Home({ away }: { away: boolean }) {
 
               <section>
                 <h2>{t.onRoad}</h2>
+                {!now && <RowBones n={3} />}
                 {now && roadEvents.length === 0 && <p className="muted">{t.onRoadNone}</p>}
                 <ul className="rows">
                   {(allEvents ? roadEvents : roadEvents.slice(0, LIST_ROWS)).map((e) => (

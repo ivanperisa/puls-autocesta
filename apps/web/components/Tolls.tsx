@@ -1,5 +1,7 @@
 "use client";
 
+import { ScreenBones } from "./Skeleton";
+import { writeUrl } from "../lib/url";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { FREE_ROAD, TOLL_CLASSES, isFreeRoad, type TollClass, type TollFile, type TollHistoryFile } from "@puls/shared";
@@ -55,7 +57,7 @@ export function Tolls() {
     u.searchParams.set("od", from);
     u.searchParams.set("do", to);
     u.searchParams.set("k", cls);
-    window.history.replaceState(null, "", u);
+    writeUrl(u);
   }, [ready, from, to, cls]);
 
   const byEntry = useMemo(() => buildFares(file), [file]);
@@ -69,12 +71,13 @@ export function Tolls() {
   const legs = useMemo(() => (a && b && a !== b ? findRoute(network, a, b) : null), [network, a, b]);
   const oldRoad = useOldRoad(legs);
 
-  if (file === undefined || file === null)
+  if (file === undefined) return <ScreenBones />;
+  if (file === null)
     return (
       <main className="screen">
         <div className="col">
           <Board title={t.tollsTitle}>
-            <p className="board-sub">{file === null ? t.loadFailed : t.loading}</p>
+            <p className="board-sub">{t.loadFailed}</p>
           </Board>
         </div>
       </main>

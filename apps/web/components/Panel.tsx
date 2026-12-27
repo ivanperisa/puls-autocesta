@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartBones } from "./Skeleton";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { RULES, type Camera, isCroatianHoliday, localParts, median, type MeteoStation, type PublicEvent, type RestArea, type RevenueFile, type SegmentFile, type SegmentNow } from "@puls/shared";
 import { load, type Segment, type TruckPark } from "../lib/data";
@@ -166,7 +167,7 @@ export function Panel({ segment, now, live, hourUtc, events, weather, signs, res
 
       {file && file.bestDeparture.length > 0 && <BestDeparture file={file} weekday={todayWd} />}
 
-      {file === undefined && <p className="muted">{t.loading}</p>}
+      {file === undefined && <ChartBones />}
       {file === null && <p className="muted">{t.loadFailed}</p>}
       {file && <SegmentCharts file={file} segment={segment} weekday={lp.weekday} />}
 

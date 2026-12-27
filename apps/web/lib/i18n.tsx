@@ -1,5 +1,6 @@
 "use client";
 
+import { writeUrl } from "./url";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type Lang = "hr" | "en";
@@ -695,7 +696,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     const u = new URL(location.href);
     if (l === "en") u.searchParams.set("lang", "en");
     else u.searchParams.delete("lang");
-    history.replaceState(null, "", u);
+    writeUrl(u);
   }, []);
   const value = useMemo(() => ({ lang, t: DICTS[lang], setLang }), [lang, setLang]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;

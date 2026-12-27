@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
-  manifest: "/manifest.webmanifest",
+  manifest: "/manifest.json",
   // Opens without the browser's bars from the home screen.
   appleWebApp: { capable: true, title: "Puls autocesta", statusBarStyle: "default" },
 };
