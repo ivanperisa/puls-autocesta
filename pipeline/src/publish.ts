@@ -396,7 +396,8 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
       if (v.some((x) => x !== null) || sp.some((x) => x !== null)) any = true;
       day.vph[f.id] = v;
       day.speed[f.id] = sp;
-      const heavy = daily.segments[f.id]?.[date]?.heavy;
+      // The running day has no daily total yet.
+      const heavy = date === today ? dayTotal(date, hoursUtc.flatMap((h) => (rows?.get(h)?.vehiclesPerHour != null ? [rows.get(h)!] : []))).heavy : daily.segments[f.id]?.[date]?.heavy;
       if (heavy != null) day.heavy![f.id] = heavy;
     }
     if (any) await putJson(pub, `network/day/${date}.json`, day);
@@ -549,6 +550,8 @@ async function publishAccuracy(
 
 /** Recent days can still get late hours; older ones keep the prices they were computed with. */
 const REVENUE_REDO_DAYS = 3;
+/** A stretch may miss this many hours of the running day before its neighbours are used instead. */
+const MAX_MISSING_HOURS = 24 - MIN_HOURS;
 
 async function publishRevenue(raw: Store, pub: Store, now: Date, features: SegmentFeature[], bySeg: Map<string, Map<string, SegRow>>, days: Set<string>, today: string): Promise<void> {
   const prices = await getJson<TollFile>(pub, "tolls.json");
@@ -579,30 +582,32 @@ async function publishRevenue(raw: Store, pub: Store, now: Date, features: Segme
   }
   await putJsonGz(raw, "stats/revenue.json.gz", store);
 
+  // Today so far, like a whole day: gaps scaled up, silent stretches taken from their neighbours.
+  const latest = [...tolls.keys()].flatMap((id) => hoursOf(id, today).map((h) => h.hourUtc)).reduce((a, b) => (b > a ? b : a), "");
+  const elapsed = latest ? utcHoursOfLocalDate(today).filter((h) => h <= latest).length : 0;
+  const throughUtc = latest ? new Date(Date.parse(latest) + HOUR_MS).toISOString() : "";
+  const running: RevenueStore["days"][string] = {};
   const heavy = usualHeavy(today);
+  for (const [id, toll] of tolls) {
+    const hours = hoursOf(id, today);
+    if (hours.length === 0 || hours.length < elapsed - MAX_MISSING_HOURS) continue;
+    running[id] = segmentRevenue(hours, toll, heavy).map((v) => (v * elapsed) / hours.length) as [number, number, number];
+  }
+  const oneDay = (date: string, day: RevenueStore["days"][string], own: SegmentFeature[]) => revenueFile({ now, store: { version: 1, days: { [date]: day } }, features: own, tolls, today: null });
   const file = (own: SegmentFeature[]) => {
-    let eur = 0;
-    let through = "";
-    for (const f of own) {
-      const toll = tolls.get(f.id);
-      if (!toll) continue;
-      const hours = hoursOf(f.id, today);
-      eur += segmentRevenue(hours, toll, heavy)[0];
-      for (const h of hours) if (h.hourUtc > through) through = h.hourUtc;
-    }
-    const soFar = through ? { date: today, eur: Math.round(eur), throughUtc: new Date(Date.parse(through) + HOUR_MS).toISOString() } : null;
-    return revenueFile({ now, store, features: own, tolls, today: soFar });
+    const eur = latest ? oneDay(today, running, own).days[0]?.eur : undefined;
+    return revenueFile({ now, store, features: own, tolls, today: eur === undefined ? null : { date: today, eur, throughUtc } });
   };
   const a2Part = (f: RevenueFile): RevenueFile["a2"] => ({ date: f.date, eur: f.days.at(-1)?.eur ?? 0, km: f.days.at(-1)?.km ?? 0, tollKm: f.tollKm, today: f.today && { eur: f.today.eur, throughUtc: f.today.throughUtc } });
   await putJson(pub, "revenue.json", { ...file(hac), a2: a2Part(file(a2)) } satisfies RevenueFile);
 
   // One file per day, for the date picker.
-  for (const date of Object.keys(store.days)) {
-    if (date < addDays(today, -REVENUE_REDO_DAYS)) continue;
-    const one = (own: SegmentFeature[]) => revenueFile({ now, store: { version: 1, days: { [date]: store.days[date]! } }, features: own, tolls, today: null });
-    const { version, segments, roads } = one(hac);
-    await putJson(pub, `revenue/${date}.json`, { version, date, segments, roads, a2: a2Part(one(a2)) } satisfies RevenueDayFile);
-  }
+  const save = async (date: string, day: RevenueStore["days"][string], live: boolean) => {
+    const { version, segments, roads, days } = oneDay(date, day, hac);
+    await putJson(pub, `revenue/${date}.json`, { version, date, segments, roads, a2: a2Part(oneDay(date, day, a2)), ...(live && days[0] ? { soFar: { ...days[0], throughUtc } } : {}) } satisfies RevenueDayFile);
+  };
+  for (const date of Object.keys(store.days)) if (date >= addDays(today, -REVENUE_REDO_DAYS)) await save(date, store.days[date]!, false);
+  if (Object.keys(running).length) await save(today, running, true);
 }
 
 async function publishMeteo(raw: Store, pub: Store, now: Date, features: SegmentFeature[], extraSites: readonly MeasurementSite[]): Promise<void> {

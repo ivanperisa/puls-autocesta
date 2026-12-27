@@ -248,14 +248,14 @@ export type RevenueFile = {
   segments: RevenueSegment[];
   roads: { road: string; eur: number; km: number; tollKm: number }[];
   days: RevenueDay[];
-  /** Today up to the last processed hour; missing stretches are not filled in. */
+  /** Today up to the last processed hour, worked out like a whole day. */
   today: { date: string; eur: number; throughUtc: string } | null;
   /** The A2 is run and tolled by AZM, so it stays out of the numbers above. */
   a2?: { date: string | null; eur: number; km: number; tollKm: number; today: { eur: number; throughUtc: string } | null };
 };
 
-/** revenue/{date}.json: the same split for one past day. */
-export type RevenueDayFile = Pick<RevenueFile, "version" | "date" | "segments" | "roads" | "a2">;
+/** revenue/{date}.json: the same split for one day; soFar only while that day is still running. */
+export type RevenueDayFile = Pick<RevenueFile, "version" | "date" | "segments" | "roads" | "a2"> & { soFar?: RevenueDay & { throughUtc: string } };
 
 /** cameras.json: working cameras along the motorways. The browser loads the pictures from their owners. */
 export type Camera = {

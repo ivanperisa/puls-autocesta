@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { localParts, type ForecastAccuracyFile, type MeteoFile, type NowFile, type RankingsFile, type RestAreasFile, type RevenueFile, type RoadEvent, type SegmentFile } from "@puls/shared";
+import { localParts, type ForecastAccuracyFile, type MeteoFile, type NowFile, type RankingsFile, type RestAreasFile, type RevenueDayFile, RevenueFile, type RoadEvent, type SegmentFile } from "@puls/shared";
 import type { Network } from "./network";
 import { publishStats } from "./publish";
 import { getJson, MemoryStore, putJson, putJsonGz } from "./store";
@@ -170,6 +170,10 @@ describe("publishStats", () => {
     expect(a.date).toBe("2026-03-09");
     expect(a.days.at(-1)).toMatchObject({ eur: day, heavyEur: Math.round(day * 0.2), filledEur: 0, km: 16 });
     expect(a.today).toMatchObject({ date: "2026-03-10", throughUtc: "2026-03-10T12:00:00.000Z" });
+    const running = (await getJson<RevenueDayFile>(pub, "revenue/2026-03-10.json"))!;
+    expect(running.soFar).toMatchObject({ date: "2026-03-10", eur: a.today!.eur, km: 16, throughUtc: "2026-03-10T12:00:00.000Z" });
+    expect(Math.abs(running.segments.reduce((n, x) => n + x.eur, 0) - a.today!.eur)).toBeLessThanOrEqual(1);
+    expect((await getJson<RevenueDayFile>(pub, "revenue/2026-03-09.json"))!.soFar).toBeUndefined();
     await putJson(pub, "tolls.json", list(2.5));
     await publishStats({ raw, pub, now: NOW, network: named });
     const b = (await getJson<RevenueFile>(pub, "revenue.json"))!;
