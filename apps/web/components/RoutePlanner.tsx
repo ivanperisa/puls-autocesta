@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Segment } from "../lib/data";
+import { duration } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { searchStretches, type Road, type Stretch } from "../lib/roads";
 import { nearestPlace, searchPlaces, type Place } from "../lib/route";
@@ -10,6 +11,7 @@ import { Icon } from "./Icons";
 import { titleCase } from "./Panel";
 
 type Props = {
+  kept: { a: Place; b: Place; totalS: number }[];
   places: Place[];
   roads: Road[];
   network: Segment[];
@@ -21,8 +23,8 @@ type Props = {
 type Field = "from" | "to";
 
 /** Start and destination on the map screen. Folds to one line once both are known. */
-export function RoutePlanner({ places, roads, network, from, to, onChange, onStretch }: Props) {
-  const { t } = useLang();
+export function RoutePlanner({ kept, places, roads, network, from, to, onChange, onStretch }: Props) {
+  const { t, lang } = useLang();
   const [text, setText] = useState({ from: "", to: "" });
   const [active, setActive] = useState<Field | null>(null);
   const [editing, setEditing] = useState(false);
@@ -157,6 +159,24 @@ export function RoutePlanner({ places, roads, network, from, to, onChange, onStr
               </button>
             </li>
           )}
+          {active === "from" &&
+            query === "" &&
+            kept.map(({ a, b, totalS }) => (
+              <li key={`${a.name}|${b.name}`}>
+                <button
+                  onClick={() => {
+                    setActive(null);
+                    onChange(a, b);
+                  }}
+                >
+                  <span className="seg-label">
+                    <Icon name="star" size={20} />
+                    {a.name} → {b.name}
+                    <span className="muted small">{duration(totalS, lang)}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
           {found.map((p) => (
             <li key={p.name}>
               <button onClick={() => set(active!, p)}>

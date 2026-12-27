@@ -8,6 +8,7 @@ import "./globals.css";
 import { Header } from "../components/Header";
 import { Screens } from "../components/Screens";
 import { LangProvider } from "../lib/i18n";
+import { THEME_SCRIPT } from "../lib/theme-script";
 
 export const metadata: Metadata = {
   title: "Puls autocesta",
@@ -19,13 +20,19 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
+  manifest: "/manifest.webmanifest",
+  // Opens without the browser's bars from the home screen.
+  appleWebApp: { capable: true, title: "Puls autocesta", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="hr">
+    <html lang="hr" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <LangProvider>
           <Header />

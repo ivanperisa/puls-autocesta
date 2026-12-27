@@ -4,13 +4,14 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, localParts, type Camera, type DayFile, type NowFile, type PublicEvent, type RestAreasFile } from "@puls/shared";
 import { camerasOn, load, type Places, type Segment, type TollStation, type TruckPark } from "../lib/data";
-import { date, minutes, num, pct, time } from "../lib/format";
+import { date, duration, minutes, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { loadLive, type Live } from "../lib/live";
 import { icy, loadSigns, loadWeather, weatherFor, type Signs, type SignSpot, type Weather } from "../lib/conditions";
 import { buildRoads, opposite } from "../lib/roads";
-import { buildPlaces, findRoute, loadTravel, placeNamed, type Place, type Travel } from "../lib/route";
+import { buildPlaces, findRoute, loadTravel, placeNamed, routeTime, type Place, type Travel } from "../lib/route";
 import { colorFor, METRICS, NO_DATA, SCALES, valueOf, type Metric } from "../lib/scale";
+import { useTrips } from "../lib/trips";
 import { useSheet } from "../lib/useSheet";
 import { Choice } from "./Board";
 import { cameraDirection } from "./Cameras";
@@ -19,7 +20,7 @@ import { Icon } from "./Icons";
 import { MapView, type SegmentStyle, type View } from "./MapView";
 import { useOldRoad } from "./OldRoad";
 import { facilityList, Panel, segmentName, stationName, titleCase, truckFacilities } from "./Panel";
-import { RoutePanel } from "./RoutePanel";
+import { DELAY_MIN_S, RoutePanel } from "./RoutePanel";
 import { RoutePlanner } from "./RoutePlanner";
 import { RoadPicker, RoadStrip } from "./RoadPicker";
 
@@ -137,11 +138,14 @@ export function Home({ away }: { away: boolean }) {
     sheet.setSnap("half");
   }, [away, places, sheet.setSnap]);
 
+  const tripRead = useRef(false);
   // URL keeps segment, metric and map position, so links can be shared.
   useEffect(() => {
     if (!view || away) return;
     const u = new URL(location.href);
     if (!view.explicit) return;
+    // A trip in the link waits for the network; until then it must not be wiped.
+    if (!tripRead.current && u.searchParams.has("od")) return;
     selected ? u.searchParams.set("s", selected) : u.searchParams.delete("s");
     road ? u.searchParams.set("r", road) : u.searchParams.delete("r");
     trip ? u.searchParams.set("od", from.name) : u.searchParams.delete("od");
@@ -288,7 +292,6 @@ export function Home({ away }: { away: boolean }) {
     [sheet.setSnap],
   );
   // A shared link names both ends of the trip.
-  const tripRead = useRef(false);
   useEffect(() => {
     if (tripRead.current || places.length === 0) return;
     tripRead.current = true;
@@ -301,6 +304,17 @@ export function Home({ away }: { away: boolean }) {
     setRoad(null);
     sheet.setSnap("half");
   }, [places, sheet.setSnap]);
+  const kept = useTrips();
+  const keptTrips = useMemo(
+    () =>
+      kept.flatMap((k) => {
+        const a = placeNamed(places, k.od);
+        const b = placeNamed(places, k.do);
+        const way = a && b && network ? findRoute(network, a, b) : null;
+        return a && b && way ? [{ a, b, ...routeTime(way, travel, now?.segments ?? {}) }] : [];
+      }),
+    [kept, places, network, travel, now],
+  );
   const roadShown = roads.find((r) => r.road === road) ?? null;
   const other = selectedSeg ? opposite(roads, selectedSeg) : null;
   const selectedWeather = useMemo(() => (selectedSeg ? weatherFor(weather, selectedSeg, other) : null), [weather, selectedSeg, other]);
@@ -386,7 +400,7 @@ export function Home({ away }: { away: boolean }) {
       {network === undefined && <div className="center-msg">{t.loading}</div>}
 
       {!trip && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} />}
-      <RoutePlanner places={places} roads={roads} network={network ?? []} from={from} to={to} onChange={chooseTrip} onStretch={(st) => select((st.down ?? st.up)!.id)} />
+      <RoutePlanner kept={keptTrips} places={places} roads={roads} network={network ?? []} from={from} to={to} onChange={chooseTrip} onStretch={(st) => select((st.down ?? st.up)!.id)} />
 
       <aside className="side" ref={side} data-snap={sheet.snap} {...sheet.handlers}>
         <button className="grab" data-grab onClick={sheet.toggle} aria-label={t.sheetSize} />
@@ -470,6 +484,25 @@ export function Home({ away }: { away: boolean }) {
                 )}
                 {live && !slider && Date.now() - Date.parse(live.atUtc) > LIVE_LATE_MS && <p className="small warn">{t.stale(time(live.atUtc, lang, true))}</p>}
               </div>
+
+              {!roadShown && keptTrips.length > 0 && (
+                <section>
+                  <h2>{t.trips}</h2>
+                  <ul className="rows">
+                    {keptTrips.map(({ a, b, totalS, delayS }) => (
+                      <li key={`${a.name}|${b.name}`}>
+                        <button onClick={() => chooseTrip(a, b)}>
+                          <span>
+                            {a.name} <span aria-hidden>→</span> {b.name}
+                            {delayS >= DELAY_MIN_S && <span className="muted small row-note">{t.routeDelay(minutes(delayS, lang))}</span>}
+                          </span>
+                          <span className="row-value">{now || travel.size ? duration(totalS, lang) : "–"}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               {roadShown && <RoadStrip road={roadShown} colour={(id) => styles.get(id)?.color ?? NO_DATA} label={(id) => styles.get(id)?.label ?? ""} signs={slider ? null : signs} onSelect={select} />}
 

@@ -2,14 +2,16 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { LangButton } from "./Header";
+import { ShareButton } from "./Share";
 
 /** The motorway sign at the top of every screen: what is shown and the answer. */
-export function Board({ title, children, className = "" }: { title?: ReactNode; children?: ReactNode; className?: string }) {
+export function Board({ title, share, children, className = "" }: { title?: ReactNode; /** Text that goes with a shared link to this page. */ share?: string; children?: ReactNode; className?: string }) {
   return (
     <div className={`board ${className}`}>
       {title !== undefined && (
         <div className="board-head">
           <h1>{title}</h1>
+          {share && <ShareButton title={share} small />}
           <LangButton />
         </div>
       )}

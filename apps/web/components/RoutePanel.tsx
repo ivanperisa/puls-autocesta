@@ -8,15 +8,18 @@ import { date, duration, eur, minutes, num, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { routeTime, routeTolls, type Place, type Travel } from "../lib/route";
 import type { OldTrip } from "../lib/oldroad";
+import { sameTrip, toggleTrip, useTrips } from "../lib/trips";
 import { Cameras } from "./Cameras";
 import { LimitSign } from "./Conditions";
+import { Departure } from "./Departure";
 import { Icon } from "./Icons";
 import { OldRoad } from "./OldRoad";
+import { ShareButton } from "./Share";
 import { facilityList, stationName, titleCase, TruckList } from "./Panel";
 
 const CAR = TOLL_CLASSES.indexOf("I");
 /** Below this the delay is noise in HAC's estimate. */
-const DELAY_MIN_S = 120;
+export const DELAY_MIN_S = 120;
 const ORDER = ["closure", "accident", "roadworks"];
 
 type Props = {
@@ -41,6 +44,9 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
   const { t, lang } = useLang();
   const [tolls, setTolls] = useState<TollFile | null>(null);
   useEffect(() => void getData<TollFile>("tolls.json").then(setTolls), []);
+
+  const trip = { od: from.name, do: to.name };
+  const kept = useTrips().some((x) => sameTrip(x, trip));
 
   const order = useMemo(() => new Map((legs ?? []).map((s, i) => [s.id, i])), [legs]);
   const events = useMemo(() => {
@@ -95,6 +101,13 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
           </div>
         </div>
       </div>
+      <div className="actions">
+        <button className="btn with-icon" aria-pressed={kept} onClick={() => toggleTrip(trip)}>
+          <Icon name="star" size={20} />
+          {kept ? t.tripSaved : t.tripSave}
+        </button>
+        <ShareButton title={`${from.name} – ${to.name}`} path={`/?od=${encodeURIComponent(from.name)}&do=${encodeURIComponent(to.name)}`} />
+      </div>
       <p className="muted small">
         {t.routeScope(start, end)}
         {(from.off || to.off) && ` ${t.routeOff}`}
@@ -122,6 +135,8 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
           </ul>
         )}
       </section>
+
+      <Departure legs={legs} />
 
       {paid.length > 0 && (
         <section>

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Popup as MlPopup } from "maplibre-gl";
 import type { Camera, PublicEvent, RestArea } from "@puls/shared";
 import { icy, type SignSpot, type Weather } from "../lib/conditions";
+import { useDark } from "../lib/theme";
 import { titleCase } from "./Panel";
 import type { Segment, TollStation, TruckPark } from "../lib/data";
 
@@ -52,6 +53,55 @@ type Props = {
 const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE ?? "https://tiles.openfreemap.org/styles/positron";
 const EVENT_COLORS: Record<string, string> = { accident: "#b3261e", closure: "#1b2420", roadworks: "#b45f06", weather: "#2b6cb0", other: "#5f6b66" };
 
+const isDark = () => document.documentElement.dataset.theme === "dark";
+
+/** Night colours for the base map, by layer. The first match counts. */
+const NIGHT: [RegExp, Record<string, string>][] = [
+  [/^background$/, { "background-color": "#18211d" }],
+  [/^water$/, { "fill-color": "#0e181f" }],
+  [/^waterway$/, { "line-color": "#0e181f" }],
+  [/^(park|landcover)/, { "fill-color": "#1c2722" }],
+  [/^landuse/, { "fill-color": "#1f2925" }],
+  [/^building/, { "fill-color": "#232e29", "fill-outline-color": "#2b3732" }],
+  [/^(aeroway-area|road_area)/, { "fill-color": "#1f2925" }],
+  [/casing|dashline/, { "line-color": "#1f2925" }],
+  [/^highway_(major|motorway)|^tunnel/, { "line-color": "#3c4a44" }],
+  [/^(highway|road|railway|aeroway)[_-](?!name|shield)|^railway$/, { "line-color": "#2c3833" }],
+  [/^boundary/, { "line-color": "#66756e" }],
+  [/^water.*label/, { "text-color": "#7f9db3", "text-halo-color": "#0e181f" }],
+  [/^highway-name/, { "text-color": "#8e9c95", "text-halo-color": "#18211d" }],
+  [/^(label|airport)/, { "text-color": "#c3cdc8", "text-halo-color": "#18211d" }],
+];
+/** The site's own layers: [layer, property, by day, by night]. */
+const OWN: [string, string, string, string][] = [
+  ["oldroad-casing", "line-color", "#ffffff", "#0c110f"],
+  ["oldroad", "line-color", "#1f5fa8", "#6ea8e8"],
+  ["segments-casing", "line-color", "#ffffff", "#0c110f"],
+  ["segments-selected", "line-color", "#111111", "#ffffff"],
+  ["segments-labels", "text-color", "#1d2730", "#e6ece9"],
+  ["segments-labels", "text-halo-color", "#ffffff", "#0c110f"],
+  ["junction-names", "text-color", "#1b2420", "#ffffff"],
+  ["junction-names", "text-halo-color", "#ffffff", "#0c110f"],
+];
+const byDay = new WeakMap<MlMap, Map<string, unknown>>();
+
+/** Recolours the map in place, so changing the look loads nothing again. */
+function paintMap(m: MlMap, night: boolean) {
+  const day = byDay.get(m) ?? byDay.set(m, new Map()).get(m)!;
+  const set = (layer: string, prop: string, value: unknown) => m.setPaintProperty(layer, prop as "line-color", value as string);
+  for (const { id } of m.getStyle().layers) {
+    const own = OWN.filter((o) => o[0] === id);
+    for (const [, prop, light, dark] of own) set(id, prop, night ? dark : light);
+    if (own.length) continue;
+    const found = NIGHT.find(([re]) => re.test(id));
+    for (const [prop, value] of Object.entries(found?.[1] ?? {})) {
+      const k = `${id}|${prop}`;
+      if (!day.has(k)) day.set(k, m.getPaintProperty(id, prop as "line-color"));
+      if (night || day.has(k)) set(id, prop, night ? value : day.get(k));
+    }
+  }
+}
+
 type FC = GeoJSON.FeatureCollection;
 
 export function MapView(p: Props) {
@@ -59,6 +109,7 @@ export function MapView(p: Props) {
   const map = useRef<MlMap | null>(null);
   const ready = useRef(false);
   const [mapReady, setMapReady] = useState(false);
+  const dark = useDark();
   const latest = useRef(p);
   latest.current = p;
 
@@ -87,6 +138,7 @@ export function MapView(p: Props) {
       m.addControl(new ml.GeolocateControl({ trackUserLocation: false }), "top-right");
       popup = new ml.Popup({ closeButton: false, closeOnClick: false, maxWidth: "260px", className: "hover-popup" });
 
+      m.on("style.load", () => paintMap(m, isDark()));
       m.on("load", () => {
         const empty: FC = { type: "FeatureCollection", features: [] };
         m.addSource("segments", { type: "geojson", data: empty, promoteId: "id" });
@@ -175,6 +227,7 @@ export function MapView(p: Props) {
         m.addLayer({ id: "watching-icon", type: "symbol", source: "watching", layout: { "icon-image": "camera", "icon-size": 1.2, "icon-allow-overlap": true } });
         m.addLayer({ id: "ends", type: "circle", source: "ends", paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
         ready.current = true;
+        paintMap(m, isDark());
         sync();
         // Credits are readable at first, then fold into the (i) button on phones.
         if (isPhone(m.getContainer())) setTimeout(() => m.getContainer().querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"), 5000);
@@ -303,6 +356,10 @@ export function MapView(p: Props) {
     m.setLayoutProperty("segments-labels", "visibility", q.show.labels ? "visible" : "none");
     m.setFilter("segments-selected", ["==", ["get", "id"], q.selectedId ?? ""]);
   };
+
+  useEffect(() => {
+    if (map.current && ready.current) paintMap(map.current, dark);
+  }, [dark]);
 
   useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.cameras, p.cameraTitle, p.trucks, p.truckTitle, p.tolls, p.tollTitle, p.tollLink, p.oldRoad, p.road, p.route, p.show, p.selectedId, p.watching, p.eventTitle, p.meteoTitle, p.restTitle]);
 

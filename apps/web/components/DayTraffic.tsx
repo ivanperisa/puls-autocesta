@@ -1,16 +1,35 @@
 "use client";
 
-import type { DayFile } from "@puls/shared";
-import type { Segment } from "../lib/data";
+import { useEffect, useState } from "react";
+import { addDays, type DayFile } from "@puls/shared";
+import { load, type Segment } from "../lib/data";
 import { daySummary } from "../lib/day";
-import { num, time } from "../lib/format";
+import { date, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
+import { Choice } from "./Board";
 import { Plot, PlotFigure } from "./Charts";
 
-export function DayTraffic({ day, segments }: { day: DayFile; segments: Segment[] }) {
+export function DayTraffic({ day, segments, firstDay }: { day: DayFile; segments: Segment[]; firstDay: string | null }) {
   const { t, lang } = useLang();
+  const [against, setAgainst] = useState<"none" | "day" | "week">("none");
+  const [other, setOther] = useState<DayFile | null>(null);
+  const has = (back: number) => firstDay !== null && addDays(day.date, -back) >= firstDay;
+  const back = against === "day" && has(1) ? 1 : against === "week" && has(7) ? 7 : 0;
+  const otherDate = back ? addDays(day.date, -back) : null;
+  useEffect(() => {
+    let current = true;
+    if (!otherDate) setOther(null);
+    else void load.day(otherDate).then((d) => current && setOther(d));
+    return () => {
+      current = false;
+    };
+  }, [otherDate]);
   const s = daySummary(day, segments);
   if (!s) return <p className="muted">{t.dayMissing}</p>;
+  // The same hour of both days; a day still running is compared up to now.
+  const then = new Map((other && other.date === otherDate ? daySummary(other, segments)?.hours : [])?.map((h) => [time(h.h, lang), h.vph]));
+  const pairs = s.hours.flatMap((h) => ((v) => (v === undefined ? [] : [{ h: h.h, vph: h.vph, then: v }]))(then.get(time(h.h, lang))));
+  const change = pairs.length ? pairs.reduce((a, p) => a + p.vph, 0) / pairs.reduce((a, p) => a + p.then, 0) - 1 : null;
   return (
     <section>
       <div className="figures three">
@@ -35,10 +54,12 @@ export function DayTraffic({ day, segments }: { day: DayFile; segments: Segment[
       </div>
       <h3>{t.dayTraffic}</h3>
       <p className="muted small">{t.dayTrafficNote}</p>
+      {has(1) && <Choice label={t.dayAgainst} name="against" options={[["none", t.againstNone], ["day", t.againstDay], ...(has(7) ? ([["week", t.againstWeek]] as const) : [])] as const} value={back === 7 ? "week" : back ? "day" : "none"} onChange={setAgainst} />}
+      {change !== null && otherDate && <p>{t.againstChange(pct(change, lang, true), date(otherDate, lang, true))}</p>}
       <PlotFigure
         label={t.dayTraffic}
-        deps={[day, segments, lang]}
-        points={s.hours.map((h) => ({ x: h.h, text: `${time(h.h, lang)}, ${num(h.vph, lang)} ${t.unitVph}` }))}
+        deps={[day, segments, other, otherDate, lang]}
+        points={s.hours.map((h) => ({ x: h.h, text: `${time(h.h, lang)}, ${num(h.vph, lang)} ${t.unitVph}${then.has(time(h.h, lang)) ? `, ${t.againstThen} ${num(then.get(time(h.h, lang)), lang)}` : ""}` }))}
         start={s.hours.findIndex((h) => h.h === s.peak!.h)}
         make={(width) =>
           Plot.plot({
@@ -47,7 +68,7 @@ export function DayTraffic({ day, segments }: { day: DayFile; segments: Segment[
             marginLeft: 48,
             y: { label: null, grid: true, zero: true, tickFormat: (v: number) => num(v, lang) },
             x: { type: "band", label: null, domain: day.hoursUtc, ticks: day.hoursUtc.filter((_, i) => i % 4 === 0), tickFormat: (h: string) => time(h, lang) },
-            marks: [Plot.barY(s.hours, { x: "h", y: "vph", fill: (d: { h: string }) => (d.h === s.peak!.h ? "#0b6b45" : "#9cc4b1") })],
+            marks: [Plot.barY(s.hours, { x: "h", y: "vph", fill: (d: { h: string }) => (d.h === s.peak!.h ? "var(--bar)" : "var(--bar-soft)") }), Plot.lineY(pairs, { x: "h", y: "then", stroke: "var(--c2)", strokeWidth: 2.5 })],
           })
         }
       />

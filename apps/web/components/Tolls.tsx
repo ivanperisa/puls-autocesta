@@ -15,6 +15,7 @@ import { Icon } from "./Icons";
 import { OldRoad, useOldRoad } from "./OldRoad";
 import { titleCase } from "./Panel";
 import { StationField } from "./StationField";
+import { ShareButton } from "./Share";
 import { Vehicle } from "./Vehicle";
 
 const perKm = (price: number, km: number, lang: Lang) => `${((price / km) * 100).toLocaleString(lang === "en" ? "en-GB" : "hr-HR", { maximumFractionDigits: 1 })} c/km`;
@@ -134,11 +135,14 @@ export function Tolls() {
         <p className="muted small vehicle-name">
           {cls}: {t.tollClasses[cls]}
         </p>
+        <div className="actions">
         {onMap && (
-          <Link prefetch={false} className="btn" href={`/?od=${encodeURIComponent(a.name)}&do=${encodeURIComponent(b.name)}${lang === "en" ? "&lang=en" : ""}`}>
+          <Link prefetch={false} className="btn with-icon" href={`/?od=${encodeURIComponent(a.name)}&do=${encodeURIComponent(b.name)}${lang === "en" ? "&lang=en" : ""}`}>
             <Icon name="route" size={20} /> {t.tollOnMap}
           </Link>
         )}
+        <ShareButton title={`${t.tollsTitle}: ${from} – ${to}`} path={`/cestarina/?od=${encodeURIComponent(from)}&do=${encodeURIComponent(to)}&k=${cls}`} />
+        </div>
       </div>
 
       <div className="stage narrow">

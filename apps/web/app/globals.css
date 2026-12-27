@@ -5,6 +5,17 @@
   --bg: #f2f5f3;
   --card: #ffffff;
   --accent: #0b6b45; /* green of Croatian motorway signs */
+  --link: #0b6b45;
+  --pill: #ffffff;
+  --bar: #0b6b45;
+  --bar-soft: #9cc4b1;
+  --c1: #2a5f9e;
+  --c2: #d8613c;
+  --c3: #1b7f79;
+  --bad: #b3261e;
+  --works: #8f4a00;
+  --warn-ink: #7a3d00;
+  --warn-bg: #fff1dc;
   --radius: 10px;
   --shadow: 0 1px 2px rgba(27, 36, 32, 0.12), 0 6px 20px rgba(27, 36, 32, 0.12);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -17,6 +28,27 @@
   background: var(--card);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e6ece9;
+  --muted: #9daba4;
+  --line: #2f3b36;
+  --bg: #212b27;
+  --card: #141b18;
+  --link: #63c79b;
+  --pill: #3a4842;
+  --bar: #4fbd8b;
+  --bar-soft: #2c5e49;
+  --c1: #6ea8e8;
+  --c2: #ef8258;
+  --c3: #4cc0b8;
+  --bad: #ff8f85;
+  --works: #f0ad63;
+  --warn-ink: #ffd39a;
+  --warn-bg: #3a2b14;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
 * {
@@ -57,7 +89,7 @@ button:disabled {
   cursor: default;
 }
 a {
-  color: var(--accent);
+  color: var(--link);
 }
 h1,
 h2,
@@ -68,10 +100,10 @@ h3 {
 }
 input[type="checkbox"],
 input[type="range"] {
-  accent-color: var(--accent);
+  accent-color: var(--link);
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--link);
   outline-offset: 2px;
 }
 .sr-only {
@@ -89,8 +121,8 @@ input[type="range"] {
   font-size: 0.875rem;
 }
 .warn {
-  color: #7a3d00;
-  background: #fff1dc;
+  color: var(--warn-ink);
+  background: var(--warn-bg);
   padding: 0.4rem 0.6rem;
   border-radius: 6px;
 }
@@ -161,7 +193,7 @@ input[type="range"] {
 }
 .tabs a[aria-current] {
   color: var(--ink);
-  box-shadow: inset 0 -3px 0 var(--accent);
+  box-shadow: inset 0 -3px 0 var(--link);
 }
 .banner {
   grid-area: 2 / 1 / auto / -1;
@@ -350,7 +382,7 @@ main,
   inset: 3px auto 3px 3px;
   width: calc((100% - 6px) / var(--n));
   border-radius: 7px;
-  background: var(--card);
+  background: var(--pill);
   box-shadow: 0 1px 3px rgba(27, 36, 32, 0.2);
   transform: translateX(calc(var(--i) * 100%));
   transition: transform 180ms var(--ease-out);
@@ -372,7 +404,7 @@ main,
   color: var(--ink);
 }
 .seg label:has(:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--link);
 }
 .seg input {
   position: absolute;
@@ -516,17 +548,17 @@ main,
   color: var(--muted);
 }
 .type-accident {
-  color: #b3261e;
+  color: var(--bad);
 }
 .type-roadworks {
-  color: #8f4a00;
+  color: var(--works);
 }
 .link {
   border: 0;
   background: none;
   min-height: 44px;
   padding: 0;
-  color: var(--accent);
+  color: var(--link);
   font-weight: 500;
 }
 .toggles label {
@@ -722,7 +754,7 @@ main,
   min-height: 40px;
 }
 .signs li > svg {
-  color: #c8201a;
+  color: var(--bad);
   flex: none;
 }
 .sign-row {
@@ -740,7 +772,7 @@ main,
   align-items: center;
   gap: 0.15rem;
   margin-left: 0.5rem;
-  color: var(--accent);
+  color: var(--link);
   font-weight: 500;
 }
 .tiles {
@@ -777,7 +809,7 @@ main,
 }
 .tile.alert dd,
 .tile.alert svg {
-  color: #b3261e;
+  color: var(--bad);
 }
 .wind {
   display: block;
@@ -832,10 +864,10 @@ main,
   font-weight: 600;
 }
 .event-accident .event-type {
-  color: #b3261e;
+  color: var(--bad);
 }
 .event-roadworks .event-type {
-  color: #8f4a00;
+  color: var(--works);
 }
 .panel-actions {
   display: flex;
@@ -1092,7 +1124,7 @@ main,
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--accent);
+  background: var(--bar);
 }
 .bar > .faint {
   opacity: 0.5;
@@ -1426,7 +1458,7 @@ a.btn {
   cursor: pointer;
 }
 .day label:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--link);
   border-radius: 8px;
 }
 .day input {
@@ -1557,7 +1589,7 @@ a.btn {
   color: #fff;
 }
 .vehicles label:has(:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--link);
   outline-offset: 2px;
 }
 .vehicles input {
@@ -1935,7 +1967,7 @@ a.btn {
     display: block;
   }
   .tabs a[aria-current] {
-    color: var(--accent);
+    color: var(--link);
     box-shadow: none;
   }
   .topbar ~ .banner {
@@ -2071,7 +2103,8 @@ a.btn {
     height: 4px;
     margin: 0 auto;
     border-radius: 2px;
-    background: #b9c3be;
+    background: var(--muted);
+    opacity: 0.55;
   }
   .panel-head {
     touch-action: none;
@@ -2124,10 +2157,10 @@ a.btn {
 }
 .split-bar span {
   flex-basis: 0;
-  background: #0b6b45;
+  background: var(--bar);
 }
 .split-bar span + span {
-  background: #d8613c;
+  background: var(--c2);
 }
 .split dl {
   display: grid;
@@ -2145,10 +2178,10 @@ a.btn {
   height: 10px;
   margin-right: 0.4rem;
   border-radius: 3px;
-  background: #0b6b45;
+  background: var(--bar);
 }
 .split div + div dt::before {
-  background: #d8613c;
+  background: var(--c2);
 }
 .split dd {
   margin: 0.1rem 0 0;
@@ -2159,4 +2192,62 @@ a.btn {
 .split dd .muted {
   font-size: 1rem;
   font-weight: 400;
+}
+
+/* Saving, sharing */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.with-icon[aria-pressed="true"] svg {
+  fill: var(--link);
+  stroke: var(--link);
+}
+.board-head h1 {
+  flex: 1;
+}
+.map {
+  background: #f2f3f0;
+}
+[data-theme="dark"] .map {
+  background: #18211d;
+}
+[data-theme="dark"] .maplibregl-ctrl-group {
+  background: var(--card);
+}
+[data-theme="dark"] .maplibregl-ctrl-group button + button {
+  border-color: var(--line);
+}
+[data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon,
+[data-theme="dark"] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+[data-theme="dark"] .maplibregl-ctrl-attrib {
+  background-color: rgb(20 27 24 / 0.8);
+  color: var(--muted);
+}
+[data-theme="dark"] .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+[data-theme="dark"] .maplibregl-popup-content {
+  background: var(--card);
+}
+[data-theme="dark"] .maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--card);
+}
+[data-theme="dark"] .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--card);
+}
+[data-theme="dark"] .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--card);
+}
+[data-theme="dark"] .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--card);
 }

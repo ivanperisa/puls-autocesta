@@ -7,7 +7,7 @@ import { Plot, PlotFigure } from "./Charts";
 import { Bar } from "./Revenue";
 
 const MLN = 1_000_000;
-const COLORS = ["#9aa3ab", "#0b6b45"];
+const COLORS = ["#9aa3ab", "var(--bar)"];
 
 /** What HAC reports it collected, year by year. */
 export function RevenueYears({ road }: { road: string | null }) {

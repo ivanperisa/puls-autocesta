@@ -96,7 +96,7 @@ export function Revenue({ file, network, road, onDay, onRoad }: { file: RevenueF
                 Plot.barY(days, {
                   x: "date",
                   y: "eur",
-                  fill: (d: RevenueFile["days"][number]) => (d.date === file.date ? "#0b6b45" : "#9cc4b1"),
+                  fill: (d: RevenueFile["days"][number]) => (d.date === file.date ? "var(--bar)" : "var(--bar-soft)"),
                 }),
               ],
             })

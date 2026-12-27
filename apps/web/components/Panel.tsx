@@ -12,6 +12,7 @@ import type { SegmentSigns, Weather } from "../lib/conditions";
 import { Meter, SignSummary, WeatherTiles } from "./Conditions";
 import { Cameras } from "./Cameras";
 import { Icon } from "./Icons";
+import { ShareButton } from "./Share";
 
 type Props = {
   segment: Segment;
@@ -186,6 +187,7 @@ export function Panel({ segment, now, live, hourUtc, events, weather, signs, res
             {t.downloadCsv}
           </button>
         )}
+        <ShareButton title={`${p.road} ${titleCase(p.fromJunction)} – ${titleCase(p.toJunction)}`} path={`/?s=${encodeURIComponent(segment.id)}`} />
         <button className="btn" onClick={() => onCompare(segment.id)}>
           {t.compare}
         </button>
@@ -322,9 +324,9 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
                   x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleTimeString(lang === "en" ? "en-GB" : "hr-HR", { ...tz, hour: "2-digit" }) },
                   marks: [
                     Plot.areaY(last24, { x: "x", y1: "lo", y2: "hi", fill: "#9aa3ab", fillOpacity: 0.25 }),
-                    Plot.lineY(last24, { x: "x", y: "m", stroke: "#6b7680", strokeDasharray: "4,3" }),
-                    Plot.areaY(last24, { x: "x", y: "vph", fill: "#0b6b45", fillOpacity: 0.12, curve: "monotone-x" }),
-                    Plot.lineY(last24, { x: "x", y: "vph", stroke: "#0b6b45", strokeWidth: 2.5, curve: "monotone-x" }),
+                    Plot.lineY(last24, { x: "x", y: "m", stroke: "var(--muted)", strokeDasharray: "4,3" }),
+                    Plot.areaY(last24, { x: "x", y: "vph", fill: "var(--bar)", fillOpacity: 0.12, curve: "monotone-x" }),
+                    Plot.lineY(last24, { x: "x", y: "vph", stroke: "var(--bar)", strokeWidth: 2.5, curve: "monotone-x" }),
                   ],
                 })
               }
@@ -389,7 +391,7 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
                     x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleDateString(lang === "en" ? "en-GB" : "hr-HR", { weekday: "short", day: "numeric" }) },
                     marks: [
                       Plot.areaY(forecast, { x: "x", y1: "lo", y2: "hi", fill: "#6fb0cf", fillOpacity: 0.3 }),
-                      Plot.lineY(forecast, { x: "x", y: "m", stroke: "#2a5f9e" }),
+                      Plot.lineY(forecast, { x: "x", y: "m", stroke: "var(--c1)" }),
                     ],
                   })
                 }
@@ -429,7 +431,7 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
                 marginLeft: 50,
                 y: { label: null, grid: true, tickFormat: (v: number) => num(v, lang) },
                 x: { type: "band", label: null, tickFormat: (d: string) => d.slice(8), ticks: daily.filter((_, i) => i % 7 === 0).map((d) => d.date) },
-                marks: [Plot.barY(daily, { x: "date", y: "vehicles", fill: "#3d88b8" })],
+                marks: [Plot.barY(daily, { x: "date", y: "vehicles", fill: "var(--c1)" })],
               })
             }
           />

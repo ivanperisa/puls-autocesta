@@ -5,11 +5,15 @@ import { RULES, type NowFile, type SourceId, type Status } from "@puls/shared";
 import { load } from "../lib/data";
 import { ago, date } from "../lib/format";
 import { useLang } from "../lib/i18n";
-import { Board, Odometer } from "./Board";
+import { setTheme, useTheme } from "../lib/theme";
+import { Board, Choice, Odometer } from "./Board";
 
 export function About() {
   const { t, lang } = useLang();
   const [now, setNow] = useState<NowFile | null>(null);
+  const theme = useTheme();
+  const [installed, setInstalled] = useState(false);
+  useEffect(() => setInstalled(matchMedia("(display-mode: standalone)").matches), []);
   const [status, setStatus] = useState<Status | null>(null);
   useEffect(() => {
     load.now().then(setNow);
@@ -24,6 +28,16 @@ export function About() {
           <Odometer text={start} />
           <p className="board-sub">{t.collectedEvery}</p>
         </Board>
+        <section>
+          <h3>{t.theme}</h3>
+          <Choice label={t.theme} name="theme" options={[["auto", t.themeAuto], ["light", t.themeLight], ["dark", t.themeDark]] as const} value={theme} onChange={setTheme} />
+        </section>
+        {!installed && (
+          <section>
+            <h3>{t.install}</h3>
+            <p className="small">{t.installHow}</p>
+          </section>
+        )}
         {status && (
           <section className="wide-only">
             <h3>{t.sourcesNow}</h3>

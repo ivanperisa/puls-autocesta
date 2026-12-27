@@ -26,7 +26,7 @@ const FULL_DAY_HOURS = 20;
 const RANK_ROWS = 10;
 /** Rows shown before the list is opened. */
 const RANK_SHORT = 5;
-const COMPARE_COLORS = ["#2a5f9e", "#d8613c", "#1b7f79"];
+const COMPARE_COLORS = ["var(--c1)", "var(--c2)", "var(--c3)"];
 
 /** A time axis with a few whole days, written the Croatian way in both languages. */
 const dayAxis = (dates: string[]) => ({
@@ -153,7 +153,7 @@ export function Stats() {
   return (
     <main className="screen">
       <div className="col">
-        <Board title={title}>
+        <Board title={title} share={title}>
           {tab === "zarada" &&
             (road && !paidRoad ? (
               <p className="board-sub">{money === undefined ? t.loading : t.revenueNone(road)}</p>
@@ -242,7 +242,7 @@ export function Stats() {
           <>
       {day === undefined && shown && <p className="muted">{t.loading}</p>}
       {day === null && <p className="muted">{t.dayMissing}</p>}
-      {day && network.length > 0 && <DayTraffic day={day} segments={road ? network.filter((s) => s.properties.road === road) : network} />}
+      {day && network.length > 0 && <DayTraffic firstDay={firstDay} day={day} segments={road ? network.filter((s) => s.properties.road === road) : network} />}
       <section>
         <h3>{t.rankings}</h3>
         {rank === undefined && <p className="muted">{t.loading}</p>}
@@ -307,7 +307,7 @@ export function Stats() {
                       marginLeft: 56,
                       y: { label: null, grid: true, zero: true, tickFormat: (v: number) => num(v, lang) },
                       x: dayAxis(r.days.map((d) => d.date)),
-                      color: { domain: [t.toSea, t.fromSea], range: ["#1b7f79", "#d8613c"], legend: true },
+                      color: { domain: [t.toSea, t.fromSea], range: ["var(--c3)", "var(--c2)"], legend: true },
                       marks: [Plot.lineY(rows, { x: "x", y: "v", stroke: "dir", strokeWidth: 2 }), Plot.dot(rows, { x: "x", y: "v", fill: "dir", r: 2 })],
                     })
                   }
@@ -336,7 +336,7 @@ export function Stats() {
                 y: { label: "%", grid: true, zero: true, tickFormat: (v: number) => `${Math.round(v * 100)}` },
                 x: dayAxis(acc.days.map((d) => d.date)),
                 marks: [
-                  Plot.lineY(acc.days, { x: (d: { date: string }) => new Date(`${d.date}T12:00:00Z`), y: "mape", stroke: "#2a5f9e" }),
+                  Plot.lineY(acc.days, { x: (d: { date: string }) => new Date(`${d.date}T12:00:00Z`), y: "mape", stroke: "var(--c1)" }),
                   Plot.dot(acc.days, { x: (d: { date: string }) => new Date(`${d.date}T12:00:00Z`), y: "mape", r: 2 }),
                 ],
               })
