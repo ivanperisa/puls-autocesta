@@ -296,3 +296,57 @@ export type OldRoadsNowFile = {
   sites: Record<string, [number, number | null]>;
   events: { edge: number; type: PublicEvent["type"]; hr: string | null }[];
 };
+
+/** state-network.json: all state roads and the counters beside them (from OpenStreetMap and the counter feed). */
+export type StateSite = {
+  lon: number;
+  lat: number;
+  /** "D8"; null where the counter stands on another road. */
+  road: string | null;
+  /** Nearest settlement. */
+  near: string;
+  /** Feed ids of the lanes, both directions together. */
+  lanes: string[];
+};
+export type StateNetworkFile = { version: 1; roads: Record<string, [number, number][][]>; sites: Record<string, StateSite> };
+
+export type StateReport = {
+  id: string;
+  type: PublicEvent["type"];
+  road: string | null;
+  lon: number;
+  lat: number;
+  line?: [number, number][];
+  title: { hr: string | null; en: string | null };
+  /** The whole notice, Croatian only. */
+  text: string | null;
+  since: string | null;
+};
+export type StateWeather = {
+  id: string;
+  lon: number;
+  lat: number;
+  road: string | null;
+  near: string;
+  measuredAtUtc: string;
+  windSpeedKmh: number | null;
+  windGustKmh: number | null;
+  airTemperatureC: number | null;
+  roadSurfaceTemperatureC: number | null;
+};
+/** Vehicles per hour in both directions, mean speed, and speed when the road is clear. */
+export type StateNow = [vph: number | null, speed: number | null, free: number | null];
+
+/** state-now.json: traffic, notices, cameras and weather away from the motorways. */
+export type StateNowFile = {
+  version: 1;
+  generatedAtUtc: string;
+  measuredAtUtc: string | null;
+  sites: Record<string, StateNow>;
+  reports: StateReport[];
+  cameras: { id: string; url: string; title: string; lon: number; lat: number }[];
+  weather: StateWeather[];
+};
+
+/** state-hours.json: the last 48 hours at every counter. */
+export type StateHoursFile = { version: 1; hoursUtc: string[]; sites: Record<string, { vph: (number | null)[]; speed: (number | null)[] }> };

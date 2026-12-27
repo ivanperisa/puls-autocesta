@@ -18,6 +18,8 @@ export type SourceConfig = {
   rawOnly?: boolean;
   /** Only the latest copy for the map; no 48-hour history in the raw bucket (signs would add 1.2 GB a day). */
   liveOnly?: boolean;
+  /** The body is JSON, not XML. */
+  json?: boolean;
 };
 
 export const DAILY = 1440;
@@ -52,6 +54,12 @@ export const SOURCES: readonly SourceConfig[] = [
   { id: "hakCameras", dataset: "b2b.hak.cameras.datex", everyMinutes: DAILY, rawOnly: true, delay: 2 },
   // 2.7 MB each: four an hour are enough for the comparison with the old roads.
   { id: "stateRoads", dataset: "b2b.counters.datex", everyMinutes: 15, rawOnly: true, delay: 12 },
+  // The same counters for the browser; this version is smaller and has the time of each reading.
+  { id: "stateRoads", dataset: "b2b.counters.geojson.full.hr_HR", liveOnly: true, json: true, delay: 2 },
+  { id: "hcEvents", dataset: "b2b.hc.events.datex3", everyMinutes: 15, rawOnly: true, delay: 2 },
+  // The older format of this dataset answers 401.
+  { id: "hcRoadworks", dataset: "b2b.hc.roadworks.datex3", everyMinutes: 15, rawOnly: true, delay: 12 },
+  { id: "stateMeteo", dataset: "b2b.weather.datex", everyMinutes: 15, rawOnly: true, delay: 12 },
 ];
 
 const DAILY_AT_UTC_MINUTE = 3 * 60;
@@ -119,7 +127,7 @@ export async function collectSource(
   let res: Response;
   try {
     res = await fetchFn(new URL(source.dataset, env.BASE_URL).toString(), {
-      headers: { Accept: "application/xml, text/xml", ...authHeader(env) },
+      headers: { Accept: source.json ? "application/json" : "application/xml, text/xml", ...authHeader(env) },
       signal: AbortSignal.timeout(20_000),
     });
   } catch (err) {
@@ -129,17 +137,20 @@ export async function collectSource(
 
   const body = await res.arrayBuffer();
   if (body.byteLength === 0) return { source: source.id, ok: false, reason: "empty body" };
-  if (!looksLikeXml(body)) return { source: source.id, ok: false, reason: "not XML" };
+  if (source.json) {
+    if (new Uint8Array(body, 0, 1)[0] !== 0x7b) return { source: source.id, ok: false, reason: "not JSON" };
+  } else if (!looksLikeXml(body)) return { source: source.id, ok: false, reason: "not XML" };
 
   const key = rawKey(source.id, at);
-  const meta = { httpMetadata: { contentType: "application/xml" } };
+  const meta = { httpMetadata: { contentType: source.json ? "application/json" : "application/xml" } };
+  const liveKey = `live/${source.id}.${source.json ? "json" : "xml"}`;
   if (source.liveOnly) {
     if (env.PUBLISH_LIVE !== "true") return { source: source.id, ok: false, skipped: true, reason: "live publishing is off" };
-    await env.PUBLIC.put(`live/${source.id}.xml`, body, meta);
-    return { source: source.id, ok: true, key: `live/${source.id}.xml`, bytes: body.byteLength };
+    await env.PUBLIC.put(liveKey, body, meta);
+    return { source: source.id, ok: true, key: liveKey, bytes: body.byteLength };
   }
   await env.RAW.put(key, body, meta);
-  if (env.PUBLISH_LIVE === "true" && !source.rawOnly) await env.PUBLIC.put(`live/${source.id}.xml`, body, meta);
+  if (env.PUBLISH_LIVE === "true" && !source.rawOnly) await env.PUBLIC.put(liveKey, body, meta);
   return { source: source.id, ok: true, key, bytes: body.byteLength };
 }
 

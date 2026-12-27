@@ -1,4 +1,4 @@
-import { at, direction, latLon, list, multilingual, payload, text, utc, type Direction, type LatLon, type Node } from "./xml";
+import { at, direction, latLon, list, multilingual, parseXml, payload, text, utc, type Direction, type LatLon, type Node } from "./xml";
 
 export type EventType = "accident" | "roadworks" | "closure" | "weather" | "other";
 
@@ -103,4 +103,70 @@ export function parseHakSituations(xml: string): SituationSnapshot {
       description: { hr: own.get(r.id) ?? r.description.hr, en: r.description.en },
     })),
   };
+}
+
+/** A notice about a road other than a motorway, as the driver would read it. */
+export type RoadReport = {
+  id: string;
+  type: EventType;
+  /** "D8", "ŽC5119"; null when the source does not say. */
+  road: string | null;
+  position: LatLon;
+  line: [lon: number, lat: number][] | null;
+  /** What is going on in a few words, in both languages. */
+  title: { hr: string | null; en: string | null };
+  /** The whole notice, Croatian only. */
+  text: string | null;
+  startedAtUtc: string | null;
+};
+
+const CLOSED = /zatvorena cesta|cesta zatvorena|zatvorena (za|dionica|je)|zatvara se|zatvaranje|zabrana prometa za sva vozila|zatvoreno za sv/i;
+const ROADWORKS = new Set(["MaintenanceWorks", "ConstructionWorks"]);
+
+/** Closed only to some, or not the road itself. */
+const PARTLY = /teretn|otežan|odmorišt/i;
+
+/** "D60-3;D60-3" → "D60" */
+const reportRoad = (v: string | null) => /^(D|ŽC|LC|A)\d+/.exec(v?.replace(/^DC/, "D") ?? "")?.[0] ?? null;
+
+function lonLatLine(posList: string | null): [number, number][] | null {
+  const n = (posList ?? "").split(/\s+/).map(Number);
+  const line: [number, number][] = [];
+  for (let i = 1; i < n.length; i += 2) if (Number.isFinite(n[i - 1]) && Number.isFinite(n[i])) line.push([n[i]!, n[i - 1]!]);
+  return line.length > 1 ? line : null;
+}
+
+/** Hrvatske ceste (b2b.hc.*.datex3, DATEX II v3, with the stretch as a line) and the Auto Club (b2b.hak.*.datex, v2). */
+export function parseRoadReports(xml: string): RoadReport[] {
+  const root = parseXml(xml);
+  const pub = (root.SituationPublication ?? at(root, "messageContainer", "payload") ?? at(root, "d2LogicalModel", "payloadPublication")) as Node | undefined;
+  if (!pub) throw new Error("Not a DATEX II situation publication");
+  const out: RoadReport[] = [];
+  for (const sit of list<Node>(pub.situation)) {
+    for (const rec of list<Node>(sit.situationRecord)) {
+      const id = text(rec["@id"]);
+      const loc = (rec.locationReference ?? rec.groupOfLocations) as Node | undefined;
+      const position = latLon(at(loc, "coordinatesForDisplay")) ?? latLon(at(loc, "locationForDisplay"));
+      if (!id || !position) continue;
+      const comment = (kind: string) => multilingual(at(list<Node>(rec.generalPublicComment).find((c) => text(c.commentType) === kind), "comment"));
+      const title = comment("description");
+      const own = comment("other").hr?.replace(/\s+/g, " ").trim() || null;
+      const recordType = text(rec["@type"]) ?? "Unknown";
+      const said = `${title.hr ?? ""} ${/odmorišt/i.test(own ?? "") ? own : ""}`;
+      const closed = !PARTLY.test(said) && (CLOSED.test(title.hr ?? "") || (!ROADWORKS.has(recordType) && CLOSED.test(own ?? "")));
+      const linear = at(loc, "linearWithinLinearElement") ?? at(loc, "pointAlongLinearElement");
+      const where = multilingual(at(loc, "supplementaryPositionalDescription", "locationDescription")).hr ?? null;
+      out.push({
+        id,
+        type: closed ? "closure" : classify(recordType, rec),
+        road: reportRoad(text(at(linear, "linearElement", "linearElementIdentifier"))) ?? reportRoad(where) ?? reportRoad(/(?<!\p{L})(DC?|ŽC|LC)\d+/u.exec(own ?? "")?.[0] ?? null),
+        position,
+        line: lonLatLine(text(at(loc, "gmlLineString", "posList"))),
+        title: { hr: title.hr ?? null, en: title.en ?? null },
+        text: own,
+        startedAtUtc: utc(at(rec, "validity", "validityTimeSpecification", "overallStartTime")),
+      });
+    }
+  }
+  return out;
 }

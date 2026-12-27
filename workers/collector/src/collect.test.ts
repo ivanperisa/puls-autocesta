@@ -87,6 +87,13 @@ describe("live-only sources", () => {
   });
 });
 
+it("copies JSON for the browser and refuses anything else", async () => {
+  const e = env({ PUBLISH_LIVE: "true" });
+  const src = { id: "stateRoads", dataset: "x", liveOnly: true, json: true };
+  expect(await collectSource(src, e, at, respond('{"features":[]}'))).toMatchObject({ ok: true, key: "live/stateRoads.json" });
+  expect(await collectSource(src, e, at, respond("<html>login</html>"))).toMatchObject({ ok: false, reason: "not JSON" });
+});
+
 it("keeps pipeline-only sources out of the public bucket", async () => {
   const e = env({ PUBLISH_LIVE: "true" });
   await collectSource({ id: "stateRoads", dataset: "x", rawOnly: true }, e, at, respond(xml));

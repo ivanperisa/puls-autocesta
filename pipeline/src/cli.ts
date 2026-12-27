@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, type OldRoadsFile, type PredefinedLocation } from "@puls/shared";
+import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, type OldRoadsFile, type PredefinedLocation, type StateNetworkFile } from "@puls/shared";
 import { OLD_ROADS_QUERY, OVERPASS_QUERY, STATE_ROADS_QUERY, type OsmWay } from "./geometry";
 import { runHourly } from "./hourly";
 import { lateness } from "./check";
@@ -11,6 +11,7 @@ import { updateTolls } from "./tolls";
 import { buildNetwork, type Network } from "./network";
 import { CONCESSION_ROADS, buildConcessions, type BareSensor, type OsmNode } from "./concessions";
 import { buildOldRoads } from "./oldroads";
+import { buildStateNetwork, type OsmPlace } from "./stateroads";
 import type { SensorOverrides } from "./segments";
 import { R2Store } from "./s3";
 import { FsStore, getJsonGz, putJsonGz, type Store } from "./store";
@@ -24,6 +25,7 @@ const { positionals, values } = parseArgs({
     xml: { type: "string" },
     osm: { type: "string" },
     old: { type: "string" },
+    state: { type: "string" },
     out: { type: "string" },
     dir: { type: "string" },
   },
@@ -50,6 +52,7 @@ network (map segments):
   --osm     Overpass JSON with the motorways (default: reference/osm-motorways.json.gz
             in R2, or in DIR/raw with --local)
   --old     Overpass JSON with the state roads (default: reference/osm-old-roads.json.gz)
+  --state   Overpass JSON with all state roads and places (default: reference/osm-state-roads.json.gz)
   --out     output directory (default data/network)
 
 osm: download the motorways, the state roads next to them and all state roads from Overpass into reference/osm-*.json.gz
@@ -135,7 +138,13 @@ async function network() {
     overrides,
     lines: extra.lines,
   });
+  const state = values.state ? (JSON.parse(readFileSync(resolve(values.state), "utf8")) as OsmData) : await getJsonGz<OsmData>(rawStore(), STATE_ROADS_KEY);
+  if (!state) throw new Error(`${STATE_ROADS_KEY} missing: run the osm command (or the osm workflow) first, or pass --state`);
   mkdirSync(outDir, { recursive: true });
+  const lanes = known<[string, number, number][]>("state-lanes.json").map(([id, lon, lat]) => ({ id, position: { lat, lon } }));
+  const stateNet = buildStateNetwork(state.elements.filter((e): e is OsmWay => e.type === "way"), state.elements.filter((e) => e.type === "node") as OsmPlace[], lanes);
+  writeFileSync(resolve(outDir, "state-network.json"), JSON.stringify(stateNet));
+  console.log(`state roads: ${Object.keys(stateNet.roads).length} roads, ${Object.keys(stateNet.sites).length} counters`);
   writeFileSync(resolve(outDir, "a2-sites.json"), JSON.stringify(extra.sites) + "\n");
   const counters = known<[string, number, number][]>("state-counters.json").map(([id, lon, lat]) => ({ id, position: { lat, lon } }));
   const oldRoads = buildOldRoads(old.elements.filter((e): e is OsmWay => e.type === "way"), counters);
@@ -234,6 +243,7 @@ async function main() {
     cameraViews: loadRepoFile<CameraViews>("camera-views.json"),
     extraSites: loadRepoFile<MeasurementSite[]>("a2-sites.json"),
     oldRoads: loadRepoFile<OldRoadsFile>("old-roads.json"),
+    stateNetwork: loadRepoFile<StateNetworkFile>("state-network.json"),
     log: (m) => console.log(m),
   });
   // Prices change a few times a year; a failed check must not fail the traffic run.

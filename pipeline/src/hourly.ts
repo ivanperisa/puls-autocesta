@@ -18,6 +18,11 @@ import {
   parseHakSituations,
   SOURCE_IDS,
   type CounterReading,
+  parseRoadReports,
+  parseWeatherBlocks,
+  type CameraPlace,
+  type RoadReport,
+  type StateNetworkFile,
   type OldRoadsFile,
   type SituationSnapshot,
   type HourlyTraffic,
@@ -35,6 +40,7 @@ import { eventMonth, mergeEvents, type Snapshot } from "./events";
 import { locateEvent } from "./locate";
 import type { CameraViews, PictureTime } from "./cameras";
 import { oldRoadsNow } from "./oldroads";
+import { freeSpeeds, siteTraffic, stateCameras, stateHours, stateNow, stateReports, stateWeather, type StateHour } from "./stateroads";
 import { publishStats } from "./publish";
 import type { Network } from "./network";
 import { getJsonGz, getText, putJson, putJsonGz, putJsonlGz, type Store } from "./store";
@@ -59,6 +65,8 @@ export type HourlyOptions = {
   cameraViews?: CameraViews;
   /** Graph of the state roads next to the motorways (data/network/old-roads.json). */
   oldRoads?: OldRoadsFile;
+  /** All state roads and their counters (data/network/state-network.json). */
+  stateNetwork?: StateNetworkFile;
   pictureTime?: PictureTime;
   log?: (msg: string) => void;
 };
@@ -442,6 +450,54 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
     });
   }
 
+  if (opts.stateNetwork) {
+    const state = opts.stateNetwork;
+    const newestXml = async (source: SourceId) => {
+      const key = await newestSnapshot(raw, source);
+      if (!key || now.getTime() - Date.parse(key.atUtc) > 3 * HOUR_MS) throw new Error("no recent snapshot");
+      return (await getText(raw, key.key))!;
+    };
+    const reports: Partial<Record<SourceId, RoadReport[]>> = {};
+    for (const source of ["hcEvents", "hcRoadworks", "hakEvents", "hakRoadworks"] as const) await guard(source, async () => void (reports[source] = parseRoadReports(await newestXml(source))));
+    let weather: ReturnType<typeof stateWeather> = [];
+    await guard("stateMeteo", async () => void (weather = stateWeather(parseWeatherBlocks(await newestXml("stateMeteo")), state, now)));
+    await guard("stateRoads", async () => {
+      const since = now.getTime() - STATE_DAYS * 24 * HOUR_MS;
+      const rows: StateHour[] = [];
+      for (let d = Date.parse(isoDate(since)); d <= now.getTime(); d += 24 * HOUR_MS) rows.push(...((await getJsonGz<{ rows: StateHour[] }>(raw, `hourly/stateRoads/${isoDate(d)}.json.gz`))?.rows ?? []));
+      // Each snapshot is 2.7 MB, so hours that are already done stay as they are.
+      const done = new Set(rows.map((r) => r.hourUtc));
+      const missing = hours.filter((h) => !done.has(h));
+      const readings = async (keys: SnapshotKey[]) => (await Promise.all(keys.map(async (k) => parseCounterBlocks((await getText(raw, k.key)) ?? "")))).flat();
+      const added: StateHour[] = [];
+      for (const h of missing) {
+        const start = Date.parse(h);
+        const keys = await listSnapshots(raw, "stateRoads", start, start + HOUR_MS);
+        if (keys.length === 0) continue;
+        // Some counters repeat one reading for months.
+        const rs = (await readings(keys)).filter((r) => start - Date.parse(r.measuredAtUtc) <= HOUR_MS / 2);
+        for (const [siteId, v] of siteTraffic(state, rs)) added.push({ siteId, hourUtc: h, ...v });
+      }
+      const fresh = [...new Set(added.map((r) => r.hourUtc))];
+      if (fresh.length) await upsertHourly(raw, "stateRoads", fresh, added, (r) => r.siteId);
+      const all = [...rows, ...added];
+      const last = (await readings((await listSnapshots(raw, "stateRoads", now.getTime() - HOUR_MS, now.getTime() + 1)).slice(-4))).filter((r) => now.getTime() - Date.parse(r.measuredAtUtc) <= 1.5 * HOUR_MS);
+      const cameras = (await getJsonGz<Reference<CameraPlace>>(raw, "reference/hakCameras.json.gz"))?.items ?? [];
+      const file = stateNow({
+        now,
+        network: state,
+        readings: last,
+        free: freeSpeeds(all),
+        reports: stateReports([...(reports.hcEvents ?? []), ...(reports.hcRoadworks ?? [])], [...(reports.hakEvents ?? []), ...(reports.hakRoadworks ?? [])]),
+        cameras: stateCameras(cameras, opts.network?.features ?? []),
+        weather,
+      });
+      await putJson(pub, "state-now.json", file);
+      await putJson(pub, "state-hours.json", stateHours(all, Array.from({ length: 48 }, (_, i) => new Date(currentHour - (48 - i) * HOUR_MS).toISOString())));
+      log(`state roads: ${added.length} new site-hours, ${Object.keys(file.sites).length} counters, ${file.reports.length} notices, ${file.cameras.length} cameras, ${weather.length} stations`);
+    });
+  }
+
   // Storage guard: stop collection before R2 leaves the free tier.
   let rawBytes: number | null = null;
   let collectionDisabled = false;
@@ -473,6 +529,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
     try {
       await publishFixed(pub, NETWORK_KEY, opts.network);
       if (opts.oldRoads) await publishFixed(pub, "old-roads.json", opts.oldRoads);
+      if (opts.stateNetwork) await publishFixed(pub, "state-network.json", opts.stateNetwork);
       await publishStats({ raw, pub, now, network: opts.network, extraSites: opts.extraSites, cameraViews: opts.cameraViews, pictureTime: opts.pictureTime, log });
     } catch (err) {
       log(`publish failed: ${(err as Error).stack ?? err}`);
@@ -481,6 +538,8 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
   return status;
 }
 
+/** Days behind the "clear road" speed of the state roads. */
+const STATE_DAYS = 14;
 export const NETWORK_KEY = "network/segments.geojson";
 
 const prefixed = (s: SituationSnapshot, prefix: string): SituationSnapshot => ({ ...s, records: s.records.map((r) => ({ ...r, id: prefix + r.id.replace(/^HAK:/, "") })) });

@@ -1,4 +1,4 @@
-import { at, list, num, payload, text, utc, type Node } from "./xml";
+import { at, latLon, list, num, payload, text, utc, type LatLon, type Node } from "./xml";
 
 /** One reading of one station from b2b.hac.weatherStationsData. */
 export type WeatherReading = {
@@ -80,19 +80,24 @@ function fill(r: WeatherReading, d: Node, wind: (v: number | null) => number | n
   r.snowDepthM ??= valid(num(findSnowDepth(d)), 0, 5);
 }
 
-/** Stations on the A2 (b2b.azm.weather.datex): one block per station and kind, wind already in km/h. */
-export function parseA2Weather(xml: string): WeatherReading[] {
-  const out = new Map<string, WeatherReading>();
+/** Stations published as one block per station and kind, wind already in km/h: the A2 and state roads (b2b.weather.datex). */
+export function parseWeatherBlocks(xml: string, prefix = ""): (WeatherReading & { position: LatLon | null })[] {
+  const out = new Map<string, WeatherReading & { position: LatLon | null }>();
   for (const e of list<Node>(payload(xml, "ElaboratedDataPublication").elaboratedData)) {
     const id = text(at(e, "source", "sourceIdentification"));
     const d = e.basicData as Node | undefined;
     const time = utc(d?.measurementOrCalculationTime);
     if (!id || !d || !time) continue;
     const key = `${id}|${time}`;
-    fill(out.get(key) ?? out.set(key, emptyReading(`AZM:${id}`, time)).get(key)!, d, (v) => valid(v, 0, 250));
+    const r = out.get(key) ?? out.set(key, { ...emptyReading(prefix + id, time), position: null }).get(key)!;
+    r.position ??= latLon(at(d, "pertinentLocation", "locationForDisplay"));
+    fill(r, d, (v) => valid(v, 0, 250));
   }
   return [...out.values()];
 }
+
+/** Stations on the A2 (b2b.azm.weather.datex). */
+export const parseA2Weather = (xml: string): WeatherReading[] => parseWeatherBlocks(xml, "AZM:").map(({ position: _, ...r }) => r);
 
 export function parseWeatherData(xml: string): { publishedAtUtc: string | null; readings: WeatherReading[] } {
   const pub = payload(xml, "MeasuredDataPublication");
