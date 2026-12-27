@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, localParts, type Camera, type DayFile, type NowFile, type PublicEvent, type RestAreasFile } from "@puls/shared";
 import { camerasOn, load, type Places, type Segment, type TollStation, type TruckPark } from "../lib/data";
@@ -44,8 +45,9 @@ function readUrl() {
   };
 }
 
-export function Home() {
+export function Home({ away }: { away: boolean }) {
   const { t, lang } = useLang();
+  const router = useRouter();
   const [network, setNetwork] = useState<Segment[] | null | undefined>(undefined);
   const [now, setNow] = useState<NowFile | null>(null);
   const [live, setLive] = useState<Live | null>(null);
@@ -96,24 +98,48 @@ export function Home() {
     load.places().then(setFixed);
   }, [sheet.setSnap]);
 
-  // Hourly statistics and the live feed refresh every 5 minutes.
+  // Hourly statistics and the live feed refresh every 5 minutes while the map is in view.
+  const ticked = useRef(0);
   useEffect(() => {
-    if (!network) return;
+    if (!network || away) return;
     const tick = () => {
+      ticked.current = Date.now();
       load.now(true).then(setNow);
       loadLive(network).then(setLive);
       loadSigns().then(setSigns);
       loadTravel(network).then(setTravel);
       load.meteo().then((m) => loadWeather(m?.stations ?? [])).then(setWeather);
     };
-    tick();
+    if (Date.now() - ticked.current > 60_000) tick();
     const id = setInterval(tick, 5 * 60_000);
     return () => clearInterval(id);
-  }, [network]);
+  }, [network, away]);
+
+  const places = useMemo(() => buildPlaces(network ?? [], titleCase), [network]);
+  // Leaving puts the map to rest; a link back can name a segment, a motorway or a trip, otherwise all stays as it was.
+  const wasAway = useRef(away);
+  useEffect(() => {
+    if (wasAway.current === away) return;
+    wasAway.current = away;
+    if (away) {
+      setViewing(null);
+      setSlider((s) => s && { ...s, playing: false });
+      return;
+    }
+    const q = new URLSearchParams(location.search);
+    if (!["s", "r", "od", "do"].some((k) => q.has(k))) return;
+    const a = placeNamed(places, q.get("od"));
+    const b = placeNamed(places, q.get("do"));
+    setFrom(a && b ? a : null);
+    setTo(a && b ? b : null);
+    setSelected(q.get("s"));
+    setRoad(a && b ? null : q.get("r"));
+    sheet.setSnap("half");
+  }, [away, places, sheet.setSnap]);
 
   // URL keeps segment, metric and map position, so links can be shared.
   useEffect(() => {
-    if (!view) return;
+    if (!view || away) return;
     const u = new URL(location.href);
     if (!view.explicit) return;
     selected ? u.searchParams.set("s", selected) : u.searchParams.delete("s");
@@ -123,9 +149,10 @@ export function Home() {
     metric !== "speed" ? u.searchParams.set("m", metric) : u.searchParams.delete("m");
     u.searchParams.set("v", `${view.lon},${view.lat},${view.zoom}`);
     history.replaceState(null, "", u);
-  }, [selected, road, trip, from, to, metric, view]);
+  }, [selected, road, trip, from, to, metric, view, away]);
 
   useEffect(() => {
+    if (away) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (viewing) setViewing(null);
@@ -133,7 +160,7 @@ export function Home() {
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [select, viewing]);
+  }, [select, viewing, away]);
 
   // Time slider: load the chosen day and animate.
   useEffect(() => {
@@ -229,7 +256,6 @@ export function Home() {
   );
 
   const roads = useMemo(() => buildRoads(network ?? []), [network]);
-  const places = useMemo(() => buildPlaces(network ?? [], titleCase), [network]);
   const legs = useMemo(() => (network && from && to ? findRoute(network, from, to) : null), [network, from, to]);
   const onRoute = useMemo(() => (legs ? new Set(legs.map((s) => s.id)) : null), [legs]);
   const oldRoad = useOldRoad(legs);
@@ -322,7 +348,7 @@ export function Home() {
   if (network === null) return <main className="center-msg">{t.loadFailed}</main>;
 
   return (
-    <main className={`home ${trip ? "on-trip" : ""} ${viewing ? "with-camera" : ""}`}>
+    <main className={`home ${trip ? "on-trip" : ""} ${viewing ? "with-camera" : ""} ${away ? "away" : ""}`}>
       {view && network && (
         <MapView
           segments={network}
@@ -349,6 +375,7 @@ export function Home() {
           tolls={fixed.tolls}
           tollTitle={tollTitle}
           tollLink={tollLink}
+          onLink={(href) => router.push(href)}
           oldRoad={oldLines}
           show={show}
           view={view}

@@ -30,7 +30,7 @@ body {
   grid-template-columns: auto 1fr auto;
   grid-template-rows: auto auto 1fr;
 }
-body:has(.home) {
+body:has(.home:not(.away)) {
   height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
@@ -182,6 +182,13 @@ main,
   min-height: 0;
   overflow: clip;
   border-top: 1px solid var(--line);
+}
+/* Behind another page: not seen, but still full size, so the map does not have to be drawn anew. */
+.home.away {
+  position: fixed;
+  z-index: -1;
+  inset: 52px 0 0;
+  visibility: hidden;
 }
 .map,
 .map.maplibregl-map {
@@ -1875,6 +1882,9 @@ a.btn {
 
   .home {
     border: 0;
+  }
+  .home.away {
+    inset: 0 0 var(--tabs);
   }
   .map,
   .map.maplibregl-map,

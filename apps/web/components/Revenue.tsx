@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { RevenueFile, RevenueSegment } from "@puls/shared";
 import type { Segment } from "../lib/data";
@@ -122,9 +123,9 @@ export function Revenue({ file, network, road }: { file: RevenueFile; network: S
             {shown.map((r) => (
               <li key={r.key}>
                 <div className="bar-head">
-                  <a href={`/?s=${encodeURIComponent(r.id)}${lang === "en" ? "&lang=en" : ""}`}>
+                  <Link prefetch={false} href={`/?s=${encodeURIComponent(r.id)}${lang === "en" ? "&lang=en" : ""}`}>
                     <span className="shield">{r.road}</span> {r.from} – {r.to}
-                  </a>
+                  </Link>
                   <span className="num">
                     {r.filled && "≈ "}
                     {euros(r[by], lang)}

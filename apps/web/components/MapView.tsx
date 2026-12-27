@@ -38,6 +38,8 @@ type Props = {
   truckTitle: (p: TruckPark) => string;
   tolls: TollStation[];
   tollTitle: (s: TollStation) => string;
+  /** Opens another page without leaving the site, so the map stays. */
+  onLink: (href: string) => void;
   /** Link under a toll station that the price list knows. */
   tollLink: (s: TollStation) => { href: string; text: string } | null;
   /** The state road beside the trip. */
@@ -218,7 +220,7 @@ export function MapView(p: Props) {
         if (point?.layer.id === "cameras") return latest.current.onCamera(String(point.properties.camera));
         if (point) {
           pinned = true;
-          popup!.setLngLat(e.lngLat).setDOMContent(card(point.properties)).addTo(m);
+          popup!.setLngLat(e.lngLat).setDOMContent(card(point.properties, latest.current.onLink)).addTo(m);
           return;
         }
         const exact = m.queryRenderedFeatures(e.point, { layers: ["segments"] })[0];
@@ -399,13 +401,18 @@ function drawView(): ImageData {
 }
 
 /** What a tapped point says; toll stations bring a link. */
-function card(p: GeoJSON.GeoJsonProperties): HTMLElement {
+function card(p: GeoJSON.GeoJsonProperties, onLink: (href: string) => void): HTMLElement {
   const el = document.createElement("div");
   el.append(String(p?.title ?? ""));
   if (p?.href) {
     const a = document.createElement("a");
     a.href = String(p.href);
     a.textContent = String(p.link);
+    a.onclick = (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      onLink(a.pathname + a.search);
+    };
     el.append(a);
   }
   return el;

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { DayFile, ForecastAccuracyFile, RankingsFile, RevenueDayFile, RevenueFile, SeasonFile } from "@puls/shared";
 import { localParts } from "@puls/shared";
@@ -180,7 +181,7 @@ export function Stats() {
               <>
                 <Odometer text={num(top.value, lang)} />
                 <p className="board-sub">
-                  <a href={link(top.id)}>{name(top.id)}</a>
+                  <Link prefetch={false} href={link(top.id)}>{name(top.id)}</Link>
                 </p>
               </>
             ) : (
@@ -251,7 +252,7 @@ export function Stats() {
             <dd>
               {rank.records.busiestHour ? (
                 <>
-                  {num(rank.records.busiestHour.vph, lang)} {t.unitVph}, <a href={link(rank.records.busiestHour.id)}>{name(rank.records.busiestHour.id)}</a>, {time(rank.records.busiestHour.h, lang, true)}
+                  {num(rank.records.busiestHour.vph, lang)} {t.unitVph}, <Link prefetch={false} href={link(rank.records.busiestHour.id)}>{name(rank.records.busiestHour.id)}</Link>, {time(rank.records.busiestHour.h, lang, true)}
                 </>
               ) : (
                 "–"
@@ -261,7 +262,7 @@ export function Stats() {
               <>
                 <dt>{t.busiestDay}</dt>
                 <dd>
-                  {num(rank.records.busiestDay.vehicles, lang)}, <a href={link(rank.records.busiestDay.id)}>{name(rank.records.busiestDay.id)}</a>, {date(rank.records.busiestDay.date, lang)}
+                  {num(rank.records.busiestDay.vehicles, lang)}, <Link prefetch={false} href={link(rank.records.busiestDay.id)}>{name(rank.records.busiestDay.id)}</Link>, {date(rank.records.busiestDay.date, lang)}
                 </dd>
               </>
             )}
@@ -397,7 +398,7 @@ function RankTable({ title, note, rows, fmt, name, link }: { title: string; note
       <ol>
         {rows.map((r) => (
           <li key={r.id}>
-            <a href={link(r.id)}>{name(r.id)}</a> <span className="num">{fmt(r.value)}</span>
+            <Link prefetch={false} href={link(r.id)}>{name(r.id)}</Link> <span className="num">{fmt(r.value)}</span>
           </li>
         ))}
       </ol>

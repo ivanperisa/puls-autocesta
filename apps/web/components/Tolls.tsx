@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { FREE_ROAD, TOLL_CLASSES, isFreeRoad, type TollClass, type TollFile, type TollHistoryFile } from "@puls/shared";
 import { getData, load, type Segment } from "../lib/data";
@@ -134,9 +135,9 @@ export function Tolls() {
           {cls}: {t.tollClasses[cls]}
         </p>
         {onMap && (
-          <a className="btn" href={`/?od=${encodeURIComponent(a.name)}&do=${encodeURIComponent(b.name)}${lang === "en" ? "&lang=en" : ""}`}>
+          <Link prefetch={false} className="btn" href={`/?od=${encodeURIComponent(a.name)}&do=${encodeURIComponent(b.name)}${lang === "en" ? "&lang=en" : ""}`}>
             <Icon name="route" size={20} /> {t.tollOnMap}
-          </a>
+          </Link>
         )}
       </div>
 
