@@ -24,7 +24,17 @@ type Tab = (typeof TABS)[number];
 /** Hours a segment needs to count as measured for the day. */
 const FULL_DAY_HOURS = 20;
 const RANK_ROWS = 10;
+/** Rows shown before the list is opened. */
+const RANK_SHORT = 5;
 const COMPARE_COLORS = ["#2a5f9e", "#d8613c", "#1b7f79"];
+
+/** A time axis with a few whole days, written the Croatian way in both languages. */
+const dayAxis = (dates: string[]) => ({
+  type: "time" as const,
+  label: null,
+  ticks: dates.filter((_, i) => i % Math.ceil(dates.length / 7) === 0).map((d) => new Date(`${d}T12:00:00Z`)),
+  tickFormat: (d: Date) => `${d.getUTCDate()}.${d.getUTCMonth() + 1}.`,
+});
 
 /** Hours of the day up to the last one with any count. */
 const hoursSoFar = (day: DayFile | null | undefined) => (day ? day.hoursUtc.reduce((n, _, i) => (Object.values(day.vph).some((v) => v[i] != null) ? i + 1 : n), 0) : 0);
@@ -84,8 +94,7 @@ export function Stats() {
   useEffect(() => {
     if (!shown) return;
     let current = true;
-    setDay((d) => (d?.date === shown ? d : undefined));
-    setDayRevenue((d) => (d?.date === shown ? d : undefined));
+    // The day before stays in view until the new one is here, so the page does not jump.
     void load.day(shown).then((d) => current && setDay(d));
     void load.revenueDay(shown).then((r) => current && setDayRevenue(r));
     return () => {
@@ -136,6 +145,9 @@ export function Stats() {
   const until = shown && shown === lastDay && shown !== rank?.date && rank?.hourUtc ? time(new Date(Date.parse(rank.hourUtc) + 3_600_000).toISOString(), lang) : null;
   const title = { zarada: t.revenueOf, godine: t.yearsCollected(lastYear.year), promet: until ? t.busiestSoFar(until) : t.busiestStretch(shown ? date(shown, lang) : "–"), usporedba: t.comparison }[tab];
   const dayNote = !shown ? t.insufficient : until ? t.rankSoFar(until) : t.rankFor(date(shown, lang));
+  const paidSoFar = until && money?.date === shown ? until : null;
+  const waiting = tab === "zarada" ? !!money && money.date !== shown : tab !== "godine" && !!day && day.date !== shown;
+  const toTop = () => scrollTo({ top: 0, behavior: "smooth" });
   const mln = (v: number) => `${num(v / 1_000_000, lang, 1)} ${t.yearsMln}`;
 
   return (
@@ -149,7 +161,7 @@ export function Stats() {
               <>
                 <Odometer text={euros(road ? paidRoad!.eur : paid.eur, lang)} />
                 <p className="board-sub">
-                  {road && <span className="shield">{road}</span>} {until ? t.revenueSoFar(until) : t.revenueDay(date(road === "A2" ? money!.a2!.date : money!.date, lang))}
+                  {road && <span className="shield">{road}</span>} {paidSoFar ? t.revenueSoFar(paidSoFar) : t.revenueDay(date(road === "A2" ? money!.a2!.date : money!.date, lang))}
                 </p>
                 {road === "A2" && <p className="board-sub">{t.revenueA2}</p>}
               </>
@@ -223,8 +235,8 @@ export function Stats() {
         {tab !== "godine" && shown && firstDay && lastDay && <DayPicker value={shown} min={firstDay} max={lastDay} onChange={setPicked} />}
       </div>
 
-      <div className="stage">
-        {tab === "zarada" && money && network.length > 0 && (!road || (paidRoad && road !== "A2")) && <Revenue file={money} network={network} road={road} />}
+      <div className={waiting ? "stage waiting" : "stage"} aria-busy={waiting}>
+        {tab === "zarada" && money && network.length > 0 && (!road || (paidRoad && road !== "A2")) && <Revenue file={money} network={network} road={road} onDay={setPicked} onRoad={(r) => (setRoad(r), toTop())} />}
         {tab === "godine" && <RevenueYears road={road} />}
         {tab === "promet" && (
           <>
@@ -287,13 +299,14 @@ export function Stats() {
                 <PlotFigure
                   label={`${t.season} ${r.road}`}
                   deps={[season, lang]}
+                  points={r.days.map((d) => ({ x: new Date(`${d.date}T12:00:00Z`), text: `${date(d.date, lang, true)}\n${t.toSea} ${num(d.toSea, lang)}, ${t.fromSea} ${num(d.fromSea, lang)}` }))}
                   make={(width) =>
                     Plot.plot({
                       width,
                       height: 160,
                       marginLeft: 56,
                       y: { label: null, grid: true, zero: true, tickFormat: (v: number) => num(v, lang) },
-                      x: { type: "time", label: null },
+                      x: dayAxis(r.days.map((d) => d.date)),
                       color: { domain: [t.toSea, t.fromSea], range: ["#1b7f79", "#d8613c"], legend: true },
                       marks: [Plot.lineY(rows, { x: "x", y: "v", stroke: "dir", strokeWidth: 2 }), Plot.dot(rows, { x: "x", y: "v", fill: "dir", r: 2 })],
                     })
@@ -307,28 +320,30 @@ export function Stats() {
         )}
       </section>
 
-      <section>
-        <h3>{t.accuracy}</h3>
-        <p className="muted">{t.accuracyNote}</p>
-        {acc && acc.days.some((d) => d.mape !== null) ? (
+      {acc && acc.days.some((d) => d.mape !== null) && (
+        <section>
+          <h3>{t.accuracy}</h3>
+          <p className="muted">{t.accuracyNote}</p>
           <PlotFigure
             label={t.accuracy}
             deps={[acc, lang]}
+            points={acc.days.map((d) => ({ x: new Date(`${d.date}T12:00:00Z`), text: `${date(d.date, lang, true)}, ${pct(d.mape, lang)}` }))}
             make={(width) =>
               Plot.plot({
                 width,
                 height: 150,
                 marginLeft: 50,
                 y: { label: "%", grid: true, zero: true, tickFormat: (v: number) => `${Math.round(v * 100)}` },
-                x: { type: "time", label: null },
-                marks: [Plot.lineY(acc.days, { x: (d: { date: string }) => new Date(d.date), y: "mape", stroke: "#2a5f9e" }), Plot.dot(acc.days, { x: (d: { date: string }) => new Date(d.date), y: "mape", r: 2 })],
+                x: dayAxis(acc.days.map((d) => d.date)),
+                marks: [
+                  Plot.lineY(acc.days, { x: (d: { date: string }) => new Date(`${d.date}T12:00:00Z`), y: "mape", stroke: "#2a5f9e" }),
+                  Plot.dot(acc.days, { x: (d: { date: string }) => new Date(`${d.date}T12:00:00Z`), y: "mape", r: 2 }),
+                ],
               })
             }
           />
-        ) : (
-          <p className="muted">{t.insufficient}</p>
-        )}
-      </section>
+        </section>
+      )}
           </>
         )}
         {tab === "usporedba" && (
@@ -369,6 +384,7 @@ export function Stats() {
           <PlotFigure
             label={t.comparison}
             deps={[day, compare.join(), network.length, lang]}
+            points={day!.hoursUtc.slice(0, hoursSoFar(day)).map((h, k) => ({ x: new Date(h), text: [time(h, lang), ...compare.map((id) => `${name(id)}: ${num(day!.vph[id]?.[k], lang)} ${t.unitVph}`)].join("\n") }))}
             make={(width) =>
               Plot.plot({
                 width,
@@ -376,8 +392,8 @@ export function Stats() {
                 marginLeft: 50,
                 y: { label: t.unitVph, grid: true, zero: true, tickFormat: (v: number) => num(v, lang) },
                 x: { type: "time", label: null, tickFormat: (d: Date) => d.toLocaleString(lang === "en" ? "en-GB" : "hr-HR", { timeZone: "Europe/Zagreb", hour: "2-digit", minute: "2-digit" }) },
-                color: { domain: compare.map(name), range: COMPARE_COLORS.slice(0, compare.length), legend: true },
-                marks: [Plot.lineY(series, { x: "x", y: "vph", stroke: "name", strokeWidth: 2 }), Plot.tip(series, Plot.pointerX({ x: "x", y: "vph", stroke: "name" }))],
+                color: { domain: compare.map(name), range: COMPARE_COLORS.slice(0, compare.length) },
+                marks: [Plot.lineY(series, { x: "x", y: "vph", stroke: "name", strokeWidth: 2 })],
               })
             }
           />
@@ -392,18 +408,25 @@ export function Stats() {
 }
 
 function RankTable({ title, note, rows, fmt, name, link }: { title: string; note: string; rows: { id: string; value: number }[]; fmt: (v: number) => string; name: (id: string) => string; link: (id: string) => string }) {
+  const { t } = useLang();
+  const [all, setAll] = useState(false);
   if (rows.length === 0) return null;
   return (
     <div className="rank">
       <h4>{title}</h4>
       <p className="muted small">{note}</p>
       <ol>
-        {rows.map((r) => (
+        {(all ? rows : rows.slice(0, RANK_SHORT)).map((r) => (
           <li key={r.id}>
             <Link prefetch={false} href={link(r.id)}>{name(r.id)}</Link> <span className="num">{fmt(r.value)}</span>
           </li>
         ))}
       </ol>
+      {rows.length > RANK_SHORT && (
+        <button className="btn" onClick={() => setAll(!all)}>
+          {all ? t.revenueLess : t.revenueAll(rows.length)}
+        </button>
+      )}
     </div>
   );
 }

@@ -44,7 +44,7 @@ import { CONCESSION_ROADS } from "./concessions";
 import { distanceM, pointToLineM } from "./geometry";
 import type { TravelTimeHour, WeatherHour } from "./hourly";
 import type { Network, SegmentFeature } from "./network";
-import { MIN_HOURS, revenueFile, segmentRevenue, segmentTolls, type RevenueStore } from "./revenue";
+import { MIN_HOURS, badLengthCounters, revenueFile, segmentRevenue, segmentTolls, type RevenueStore } from "./revenue";
 import { getJson, getJsonGz, putJson, putJsonGz, type Store } from "./store";
 
 const DAY_MS = 86_400_000;
@@ -149,6 +149,7 @@ export async function publishStats(opts: PublishOptions): Promise<void> {
   const bySeg = index(segRows, (r) => r.segmentId);
   const byLoc = index(ttRows, (r) => r.locationId);
   const features = network.features.filter((f) => !f.properties.composite);
+  for (const id of badLengthCounters(features, (id) => bySeg.get(id)?.values() ?? [])) for (const r of bySeg.get(id)!.values()) r.heavyVehicleShare = null;
 
   // First hour with data, kept once found (records and rankings name it).
   const meta = (await getJsonGz<Meta>(raw, "stats/meta.json.gz")) ?? { firstDataUtc: null };

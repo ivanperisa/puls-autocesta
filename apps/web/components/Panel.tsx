@@ -312,6 +312,7 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
             <PlotFigure
               label={t.last24}
               deps={[file, lang]}
+              points={last24.map((r) => ({ x: r.x, text: `${time(r.x.toISOString(), lang)}, ${num(r.vph, lang)} ${t.unitVph}${r.m !== null ? `, ${t.typical} ${num(r.m, lang)}` : ""}` }))}
               make={(width) =>
                 Plot.plot({
                   width,
@@ -324,7 +325,6 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
                     Plot.lineY(last24, { x: "x", y: "m", stroke: "#6b7680", strokeDasharray: "4,3" }),
                     Plot.areaY(last24, { x: "x", y: "vph", fill: "#0b6b45", fillOpacity: 0.12, curve: "monotone-x" }),
                     Plot.lineY(last24, { x: "x", y: "vph", stroke: "#0b6b45", strokeWidth: 2.5, curve: "monotone-x" }),
-                    Plot.tip(last24, Plot.pointerX({ x: "x", y: "vph", title: (d: (typeof last24)[number]) => `${d.x.toLocaleTimeString(lang, { ...tz, hour: "2-digit", minute: "2-digit" })}\n${num(d.vph, lang)} ${t.unitVph}\n${t.typical}: ${num(d.m, lang)}` })),
                   ],
                 })
               }
@@ -334,6 +334,7 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
             <PlotFigure
               label={t.m_speed}
               deps={[file, lang]}
+              points={last24.map((r) => ({ x: r.x, text: `${time(r.x.toISOString(), lang)}, ${num(r.speed, lang)} ${t.unitKmh}` }))}
               make={(width) =>
                 Plot.plot({
                   width,
@@ -377,6 +378,8 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
               <PlotFigure
                 label={t.forecast}
                 deps={[file, lang]}
+                start={0}
+                points={forecast.map((r) => ({ x: r.x, text: `${r.x.toLocaleString(lang === "en" ? "en-GB" : "hr-HR", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}, ${num(r.m, lang)} ${t.unitVph}` }))}
                 make={(width) =>
                   Plot.plot({
                     width,
@@ -418,6 +421,7 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
           <PlotFigure
             label={t.daily}
             deps={[file, lang]}
+            points={daily.map((d) => ({ x: d.date, text: `${date(d.date, lang, true)}, ${num(d.vehicles, lang)}` }))}
             make={(width) =>
               Plot.plot({
                 width,
@@ -425,7 +429,7 @@ function SegmentCharts({ file, segment, weekday }: { file: SegmentFile; segment:
                 marginLeft: 50,
                 y: { label: null, grid: true, tickFormat: (v: number) => num(v, lang) },
                 x: { type: "band", label: null, tickFormat: (d: string) => d.slice(8), ticks: daily.filter((_, i) => i % 7 === 0).map((d) => d.date) },
-                marks: [Plot.barY(daily, { x: "date", y: "vehicles", fill: "#3d88b8", title: (d: (typeof daily)[number]) => `${date(d.date, lang, true)}: ${num(d.vehicles, lang)}` })],
+                marks: [Plot.barY(daily, { x: "date", y: "vehicles", fill: "#3d88b8" })],
               })
             }
           />

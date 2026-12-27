@@ -61,11 +61,18 @@ export function OldRoad({ old, km, s, toll, roads }: Props) {
           </ul>
           <p>{longer > 0 ? (toll > 0 ? t.versusSaves(eur(toll, lang), duration(longer, lang), eur(toll / (longer / 3600), lang)) : t.versusFree(duration(longer, lang))) : t.versusFaster}</p>
           {old.busiest && <p className="small">{t.versusTraffic(old.busiest.road, num(old.busiest.vph, lang), old.busiest.speed === null ? null : num(old.busiest.speed, lang))}</p>}
-          {old.works.map((w) => (
-            <p key={`${w.road}${w.hr}`} className="small warn">
-              {w.road}: <span lang="hr">{w.hr}</span>
-            </p>
-          ))}
+          {old.works.length > 0 && (
+            <details>
+              <summary>
+                {t.oldRoadWorks} <span className="muted">{old.works.length}</span>
+              </summary>
+              {old.works.map((w) => (
+                <p key={`${w.road}${w.hr}`} className="small warn">
+                  {w.road}: <span lang="hr">{w.hr}</span>
+                </p>
+              ))}
+            </details>
+          )}
           <p className="muted small">{t.versusNote}</p>
         </>
       )}

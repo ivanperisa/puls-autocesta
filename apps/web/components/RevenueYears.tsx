@@ -69,6 +69,7 @@ export function RevenueYears({ road }: { road: string | null }) {
       <PlotFigure
         label={`${t.years}: ${t.yearsMonths}`}
         deps={[lang]}
+        points={Array.from({ length: 12 }, (_, i) => ({ x: i + 1, text: [`${i + 1}. ${t.yearsMonth}`, ...months.filter((m) => m.month === i + 1).map((m) => `${m.year}${lang === "en" ? "" : "."}: ${num(m.v, lang, 1)} ${t.yearsMln}`)].join("\n") }))}
         make={(width) =>
           Plot.plot({
             width,
@@ -80,7 +81,6 @@ export function RevenueYears({ road }: { road: string | null }) {
             marks: [
               Plot.lineY(months, { x: "month", y: "v", stroke: "year", strokeWidth: 2.5 }),
               Plot.dot(months, { x: "month", y: "v", fill: "year", r: 3 }),
-              Plot.tip(months, Plot.pointer({ x: "month", y: "v", title: (d: (typeof months)[number]) => `${d.month}. ${d.year}.\n${num(d.v, lang, 1)} ${t.yearsMln}` })),
             ],
           })
         }

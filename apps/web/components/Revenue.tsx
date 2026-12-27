@@ -17,7 +17,7 @@ const MAX_ROAD_ROWS = 12;
 type Row = { key: string; road: string; from: string; to: string; id: string; eur: number; perKm: number; filled: boolean };
 
 /** Toll value of the traffic: the whole network, by motorway and by stretch (both directions together). */
-export function Revenue({ file, network, road }: { file: RevenueFile; network: Segment[]; road: string | null }) {
+export function Revenue({ file, network, road, onDay, onRoad }: { file: RevenueFile; network: Segment[]; road: string | null; onDay: (date: string) => void; onRoad: (road: string) => void }) {
   const { t, lang } = useLang();
   const [by, setBy] = useState<"eur" | "perKm">("eur");
   const [all, setAll] = useState(false);
@@ -38,6 +38,7 @@ export function Revenue({ file, network, road }: { file: RevenueFile; network: S
     );
   }, [file, network]);
 
+  const days = file.days.slice(-42);
   const day = file.days.find((d) => d.date === file.date);
   if (!day || !file.date) return null;
   const sorted = rows.filter((r) => !road || r.road === road).sort((a, b) => b[by] - a[by]);
@@ -76,27 +77,33 @@ export function Revenue({ file, network, road }: { file: RevenueFile; network: S
       {!road && partial && <p className="warn small">{t.revenuePartial(pct(day.km / file.tollKm, lang), silent.map((r) => (r.km > 0 ? t.revenuePart(r.road) : r.road)).join(", "))}</p>}
 
       {!road && file.days.length > 1 && (
+        <>
+        <h3>{t.revenueDaily}</h3>
         <PlotFigure
           label={t.revenueDaily}
           deps={[file, lang]}
+          points={days.map((d) => ({ x: d.date, text: `${date(d.date, lang, true)}, ${euros(d.eur, lang)}` }))}
+          start={days.findIndex((d) => d.date === file.date)}
+          onPick={(i) => onDay(days[i]!.date)}
           make={(width) =>
             Plot.plot({
               width,
               height: 170,
               marginLeft: 56,
-              y: { label: t.revenueDaily, grid: true, zero: true, tickFormat: (v: number) => num(v / 1000, lang) + (lang === "en" ? "k" : " tis.") },
-              x: { type: "band", label: null, tickFormat: (d: string) => `${Number(d.slice(8))}.${Number(d.slice(5, 7))}.`, ticks: file.days.slice(-42).filter((_, i, a) => i % Math.ceil(a.length / 7) === 0).map((d) => d.date) },
+              y: { label: null, grid: true, zero: true, ticks: 4, tickFormat: (v: number) => (v >= 1e6 ? `${num(v / 1e6, lang, v % 1e6 ? 1 : 0)} ${lang === "en" ? "M" : "mil."}` : v ? `${num(v / 1000, lang)} ${lang === "en" ? "k" : "tis."}` : "0") },
+              x: { type: "band", label: null, tickFormat: (d: string) => `${Number(d.slice(8))}.${Number(d.slice(5, 7))}.`, ticks: days.filter((_, i, a) => i % Math.ceil(a.length / 7) === 0).map((d) => d.date) },
               marks: [
-                Plot.barY(file.days.slice(-42), {
+                Plot.barY(days, {
                   x: "date",
                   y: "eur",
                   fill: (d: RevenueFile["days"][number]) => (d.date === file.date ? "#0b6b45" : "#9cc4b1"),
-                  title: (d: RevenueFile["days"][number]) => `${date(d.date, lang, true)}: ${euros(d.eur, lang)} (${pct(d.km / file.tollKm, lang)} ${t.revenueCovered})`,
                 }),
               ],
             })
           }
         />
+        <p className="muted small">{t.revenuePick}</p>
+        </>
       )}
 
       <div className="revenue-grid">
@@ -105,13 +112,15 @@ export function Revenue({ file, network, road }: { file: RevenueFile; network: S
           <ol className="bars">
             {roads.map((r) => (
               <li key={r.road}>
-                <div className="bar-head">
+                <button className="bar-row" onClick={() => onRoad(r.road)}>
+                <span className="bar-head">
                   <span>
                     <span className="shield">{r.road}</span> {r.tollKm - r.km >= 1 && <span className="muted small">{t.revenueRoadPart(pct(r.km / r.tollKm, lang))}</span>}
                   </span>
                   <span className="num">{euros(r.eur, lang)}</span>
-                </div>
+                </span>
                 <Bar share={r.eur / roads[0]!.eur} />
+                </button>
               </li>
             ))}
           </ol>
@@ -150,8 +159,8 @@ export function Revenue({ file, network, road }: { file: RevenueFile; network: S
 
 export function Bar({ share, faint = false }: { share: number; faint?: boolean }) {
   return (
-    <div className="bar" aria-hidden>
+    <span className="bar" aria-hidden>
       <span className={faint ? "faint" : undefined} style={{ width: `${Math.max(1, share * 100)}%` }} />
-    </div>
+    </span>
   );
 }

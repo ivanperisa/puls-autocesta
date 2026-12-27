@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TollFile, TollPrices } from "@puls/shared";
 import type { SegmentFeature } from "./network";
-import { revenueDay, revenueFile, segmentRevenue, segmentTolls, type SegmentRevenue } from "./revenue";
+import { badLengthCounters, revenueDay, revenueFile, segmentRevenue, segmentTolls, type SegmentRevenue } from "./revenue";
 
 const seg = (from: string, to: string, fromM: number, km: number, road = "A1") =>
   ({
@@ -81,4 +81,15 @@ describe("revenueDay", () => {
     expect(f.days).toHaveLength(2);
     expect(f.roads).toEqual([{ road: "A1", eur: 600, km: 40, tollKm: 40 }, { road: "A7", eur: 0, km: 0, tollKm: 2 }]);
   });
+});
+
+describe("badLengthCounters", () => {
+  const chain = ["A", "B", "C", "D"].map((id, i) => ({ id, properties: { road: "A1", direction: "increasing", fromM: i * 1000, toM: (i + 1) * 1000 } })) as unknown as SegmentFeature[];
+  const find = (shares: (number | null)[]) => badLengthCounters(chain, (id) => [{ vehiclesPerHour: 100, heavyVehicleShare: shares["ABCD".indexOf(id)]! }]);
+  it("names a counter far above both sides", () => expect(find([0.1, 0.7, 0.1, 0.12])).toEqual(["B"]));
+  it("leaves a truck road and ordinary differences alone", () => {
+    expect(find([0.3, 0.35, 0.4, 0.3])).toEqual([]);
+    expect(find([0.01, 0.1, 0.01, 0.01])).toEqual([]);
+  });
+  it("needs two neighbours", () => expect(find([0.1, 0.7, null, null])).toEqual([]));
 });

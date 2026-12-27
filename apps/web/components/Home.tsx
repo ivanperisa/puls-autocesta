@@ -448,7 +448,7 @@ export function Home({ away }: { away: boolean }) {
                     </button>
                   ))}
                   <span className="muted small when-note">
-                    {slider ? (day ? "" : t.noData) : live ? t.liveAt(time(live.atUtc, lang)) : now?.hourUtc ? t.hourAt(time(now.hourUtc, lang)) : t.loading}
+                    {slider ? (day ? "" : t.noData) : live ? (Date.now() - Date.parse(live.atUtc) > LIVE_LATE_MS ? "" : t.liveAt(time(live.atUtc, lang))) : now?.hourUtc ? t.hourAt(time(now.hourUtc, lang)) : t.loading}
                   </span>
                 </div>
                 {slider && day && (

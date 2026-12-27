@@ -1,4 +1,4 @@
-import { isFreeRoad, type RevenueDay, type RevenueFile, type TollFile } from "@puls/shared";
+import { isFreeRoad, quantile, type RevenueDay, type RevenueFile, type TollFile } from "@puls/shared";
 import type { SegmentFeature } from "./network";
 
 /** Prices include 25 % VAT, which is not HAC's income. */
@@ -133,6 +133,39 @@ export function segmentRevenue(hours: readonly HourCount[], toll: SegmentToll, u
   }
   const heavyEur = (heavy * toll.heavy) / VAT;
   return [(light * toll.light) / VAT + heavyEur, heavyEur, light + heavy];
+}
+
+/** A counter that sees this many times more long vehicles than those around it measures length wrong. */
+const LENGTH_OFF = { share: 0.15, ratio: 2.5, around: 2 };
+
+/**
+ * Stretches whose share of long vehicles cannot be right: trucks do not appear on one stretch and vanish on the next.
+ * Compared over all loaded days with up to two stretches on each side, same road and direction.
+ */
+export function badLengthCounters(features: readonly SegmentFeature[], rows: (id: string) => Iterable<HourCount>): string[] {
+  const chains = new Map<string, { id: string; at: number; share: number }[]>();
+  for (const f of features) {
+    let heavy = 0;
+    let all = 0;
+    for (const r of rows(f.id)) {
+      if (r.vehiclesPerHour === null || r.heavyVehicleShare === null) continue;
+      heavy += r.vehiclesPerHour * r.heavyVehicleShare;
+      all += r.vehiclesPerHour;
+    }
+    if (all === 0) continue;
+    const { road, direction, fromM, toM } = f.properties;
+    const k = `${road}|${direction}`;
+    (chains.get(k) ?? chains.set(k, []).get(k)!).push({ id: f.id, at: Math.min(fromM, toM), share: heavy / all });
+  }
+  return [...chains.values()].flatMap((chain) => {
+    chain.sort((a, b) => a.at - b.at);
+    return chain
+      .filter((s, i) => {
+        const near = [...chain.slice(Math.max(0, i - LENGTH_OFF.around), i), ...chain.slice(i + 1, i + 1 + LENGTH_OFF.around)].map((x) => x.share);
+        return near.length >= 2 && s.share >= LENGTH_OFF.share && s.share > LENGTH_OFF.ratio * quantile(near, 0.5)!;
+      })
+      .map((s) => s.id);
+  });
 }
 
 /** Kept in raw, so past days keep the prices and the counts of their time. */

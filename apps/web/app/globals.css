@@ -880,6 +880,67 @@ main,
   font-family: inherit;
   font-size: 11px;
 }
+.plot figure {
+  margin: 0;
+  max-width: none !important;
+  font-family: inherit !important;
+}
+.readout {
+  margin: 0.25rem 0;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+.plot-area {
+  position: relative;
+  border-radius: 6px;
+  /* Up and down still scrolls the page; sideways reads the chart. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.plot-area.picks {
+  cursor: pointer;
+}
+.plot-cursor {
+  position: absolute;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.plot-cursor.band {
+  opacity: 0.1;
+}
+.bar-row {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.stage.waiting {
+  opacity: 0.55;
+}
+.stage {
+  transition: opacity 0.15s;
+}
+/* The list of junctions may hang out of the column. */
+.col:has(.station .search-results) {
+  overflow: visible;
+}
+.prose ul {
+  padding-left: 1.2rem;
+}
+.rank .btn {
+  margin-top: 0.75rem;
+}
 .heatmap {
   width: 100%;
   height: auto;
@@ -1020,6 +1081,7 @@ main,
   font-variant-numeric: tabular-nums;
 }
 .bar {
+  display: block;
   height: 6px;
   margin-top: 0.35rem;
   border-radius: 3px;

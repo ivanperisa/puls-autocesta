@@ -38,6 +38,8 @@ export function DayTraffic({ day, segments }: { day: DayFile; segments: Segment[
       <PlotFigure
         label={t.dayTraffic}
         deps={[day, segments, lang]}
+        points={s.hours.map((h) => ({ x: h.h, text: `${time(h.h, lang)}, ${num(h.vph, lang)} ${t.unitVph}` }))}
+        start={s.hours.findIndex((h) => h.h === s.peak!.h)}
         make={(width) =>
           Plot.plot({
             width,
@@ -45,7 +47,7 @@ export function DayTraffic({ day, segments }: { day: DayFile; segments: Segment[
             marginLeft: 48,
             y: { label: null, grid: true, zero: true, tickFormat: (v: number) => num(v, lang) },
             x: { type: "band", label: null, domain: day.hoursUtc, ticks: day.hoursUtc.filter((_, i) => i % 4 === 0), tickFormat: (h: string) => time(h, lang) },
-            marks: [Plot.barY(s.hours, { x: "h", y: "vph", fill: (d: { h: string }) => (d.h === s.peak!.h ? "#0b6b45" : "#9cc4b1"), title: (d: { h: string; vph: number }) => `${time(d.h, lang)}: ${num(d.vph, lang)} ${t.unitVph}` })],
+            marks: [Plot.barY(s.hours, { x: "h", y: "vph", fill: (d: { h: string }) => (d.h === s.peak!.h ? "#0b6b45" : "#9cc4b1") })],
           })
         }
       />
