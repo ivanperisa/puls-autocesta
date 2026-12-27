@@ -25,6 +25,9 @@ const FULL_DAY_HOURS = 20;
 const RANK_ROWS = 10;
 const COMPARE_COLORS = ["#2a5f9e", "#d8613c", "#1b7f79"];
 
+/** Hours of the day up to the last one with any count. */
+const hoursSoFar = (day: DayFile | null | undefined) => (day ? day.hoursUtc.reduce((n, _, i) => (Object.values(day.vph).some((v) => v[i] != null) ? i + 1 : n), 0) : 0);
+
 export function Stats() {
   const { t, lang } = useLang();
   const [network, setNetwork] = useState<Segment[]>([]);
@@ -71,10 +74,10 @@ export function Stats() {
     history.replaceState(null, "", u);
   }, [road, tab, picked]);
 
-  // Rankings and revenue need a whole day; the comparison can also show today.
+  // Opens on the newest day with data: today, or yesterday until the first hour after midnight is in.
   const firstDay = rank?.firstDataUtc ? localParts(rank.firstDataUtc).date : null;
-  const lastDay = tab === "usporedba" ? localParts(new Date()).date : (rank?.date ?? null);
-  const shown = picked && lastDay && picked <= lastDay ? (firstDay && picked < firstDay ? firstDay : picked) : (rank?.date ?? null);
+  const lastDay = rank?.hourUtc ? localParts(rank.hourUtc).date : (rank?.date ?? null);
+  const shown = picked && lastDay && picked <= lastDay ? (firstDay && picked < firstDay ? firstDay : picked) : lastDay;
   useEffect(() => {
     if (!shown) return;
     let current = true;
@@ -101,28 +104,35 @@ export function Stats() {
     const none = { busiest: [], slowest: [], heaviest: [], unusual: [] } as Pick<RankingsFile, "busiest" | "slowest" | "heaviest" | "unusual">;
     if (!rank) return none;
     // Only the last day knows what is unusual right now.
-    if (!road && shown === rank.date) return rank;
+    const unusual = !road && shown === lastDay ? rank.unusual : [];
+    if (!road && shown === rank.date) return { ...rank, unusual };
     const mine = network.filter((s) => !road || s.properties.road === road);
     const full = (row: (number | null)[] | undefined) => (row ?? []).flatMap((v) => v ?? []);
     const rows = mine.map((s) => ({ id: s.id, vph: full(day?.vph[s.id]), speed: full(day?.speed[s.id]) }));
+    // While the day is running, only the hours so far can be expected.
+    const enough = Math.max(1, FULL_DAY_HOURS - ((day?.hoursUtc.length ?? 24) - hoursSoFar(day)));
     return {
       ...none,
-      busiest: rows.filter((r) => r.vph.length >= FULL_DAY_HOURS).map((r) => ({ id: r.id, value: r.vph.reduce((a, b) => a + b, 0) })).sort((a, b) => b.value - a.value).slice(0, RANK_ROWS),
+      unusual,
+      busiest: rows.filter((r) => r.vph.length >= enough).map((r) => ({ id: r.id, value: r.vph.reduce((a, b) => a + b, 0) })).sort((a, b) => b.value - a.value).slice(0, RANK_ROWS),
       heaviest: mine.flatMap((s) => (day?.heavy?.[s.id] !== undefined ? [{ id: s.id, value: day.heavy[s.id]! }] : [])).sort((a, b) => b.value - a.value).slice(0, RANK_ROWS),
-      slowest: rows.filter((r) => r.speed.length >= FULL_DAY_HOURS).map((r) => ({ id: r.id, value: r.speed.reduce((a, b) => a + b, 0) / r.speed.length })).sort((a, b) => a.value - b.value).slice(0, RANK_ROWS),
+      slowest: rows.filter((r) => r.speed.length >= enough).map((r) => ({ id: r.id, value: r.speed.reduce((a, b) => a + b, 0) / r.speed.length })).sort((a, b) => a.value - b.value).slice(0, RANK_ROWS),
     };
-  }, [rank, road, network, day, shown]);
+  }, [rank, road, network, day, shown, lastDay]);
 
   const money = useMemo<RevenueFile | null | undefined>(() => {
     if (!revenue || !shown || shown === revenue.date) return revenue;
-    return dayRevenue && { ...revenue, ...dayRevenue, today: null };
+    return dayRevenue && { ...revenue, ...dayRevenue, days: dayRevenue.soFar ? [...revenue.days, dayRevenue.soFar] : revenue.days, today: null };
   }, [revenue, dayRevenue, shown]);
   const paid = money?.days.find((d) => d.date === money.date);
   const paidRoad = road === "A2" ? (money?.a2?.eur ? money.a2 : null) : money?.roads.find((r) => r.road === road && r.eur > 0);
   const official = road ? ROADS_2025.find((r) => r.roads.includes(road)) : null;
   const lastYear = YEARS[0]!;
   const top = ranks.busiest[0];
-  const title = { zarada: t.revenueOf, godine: t.yearsCollected(lastYear.year), promet: t.busiestStretch(shown ? date(shown, lang) : "–"), usporedba: t.comparison }[tab];
+  /** End of the last counted hour while the shown day is still running. */
+  const until = shown && shown === lastDay && shown !== rank?.date && rank?.hourUtc ? time(new Date(Date.parse(rank.hourUtc) + 3_600_000).toISOString(), lang) : null;
+  const title = { zarada: t.revenueOf, godine: t.yearsCollected(lastYear.year), promet: until ? t.busiestSoFar(until) : t.busiestStretch(shown ? date(shown, lang) : "–"), usporedba: t.comparison }[tab];
+  const dayNote = !shown ? t.insufficient : until ? t.rankSoFar(until) : t.rankFor(date(shown, lang));
   const mln = (v: number) => `${num(v / 1_000_000, lang, 1)} ${t.yearsMln}`;
 
   return (
@@ -136,7 +146,7 @@ export function Stats() {
               <>
                 <Odometer text={euros(road ? paidRoad!.eur : paid.eur, lang)} />
                 <p className="board-sub">
-                  {road && <span className="shield">{road}</span>} {t.revenueDay(date(road === "A2" ? money!.a2!.date : money!.date, lang))}
+                  {road && <span className="shield">{road}</span>} {until ? t.revenueSoFar(until) : t.revenueDay(date(road === "A2" ? money!.a2!.date : money!.date, lang))}
                 </p>
                 {road === "A2" && <p className="board-sub">{t.revenueA2}</p>}
               </>
@@ -225,9 +235,9 @@ export function Stats() {
         {rank && ranks.busiest.length + ranks.slowest.length + ranks.heaviest.length + ranks.unusual.length === 0 && <p className="muted">{road ? t.rankNoRoad(road) : t.rankingsPending}</p>}
         {rank && (
           <div className="rank-grid">
-            <RankTable title={t.rankBusiest} note={shown ? t.rankFor(date(shown, lang)) : t.insufficient} rows={ranks.busiest} fmt={(v) => num(v, lang)} name={name} link={link} />
-            <RankTable title={t.rankSlowest} note={shown ? t.rankFor(date(shown, lang)) : t.insufficient} rows={ranks.slowest} fmt={(v) => `${num(v, lang, 1)} ${t.unitKmh}`} name={name} link={link} />
-            <RankTable title={t.rankHeaviest} note={shown ? t.rankFor(date(shown, lang)) : t.insufficient} rows={ranks.heaviest} fmt={(v) => pct(v, lang)} name={name} link={link} />
+            <RankTable title={t.rankBusiest} note={dayNote} rows={ranks.busiest} fmt={(v) => num(v, lang)} name={name} link={link} />
+            <RankTable title={t.rankSlowest} note={dayNote} rows={ranks.slowest} fmt={(v) => `${num(v, lang, 1)} ${t.unitKmh}`} name={name} link={link} />
+            <RankTable title={t.rankHeaviest} note={dayNote} rows={ranks.heaviest} fmt={(v) => pct(v, lang)} name={name} link={link} />
             <RankTable title={t.rankUnusual} note={rank.hourUtc ? time(rank.hourUtc, lang, true) : t.insufficient} rows={ranks.unusual} fmt={(v) => pct(v, lang, true)} name={name} link={link} />
           </div>
         )}

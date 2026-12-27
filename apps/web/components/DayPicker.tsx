@@ -1,6 +1,6 @@
 "use client";
 
-import { addDays } from "@puls/shared";
+import { addDays, localParts } from "@puls/shared";
 import { date } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { Icon } from "./Icons";
@@ -8,13 +8,15 @@ import { Icon } from "./Icons";
 /** One day back or forward, or any day from the calendar. */
 export function DayPicker({ value, min, max, onChange }: { value: string; min: string; max: string; onChange: (d: string) => void }) {
   const { t, lang } = useLang();
+  const today = localParts(new Date()).date;
+  const near = value === today ? t.today : value === addDays(today, -1) ? t.yesterday : null;
   return (
     <div className="day">
       <button className="icon-btn" onClick={() => onChange(addDays(value, -1))} disabled={value <= min} aria-label={t.dayBefore} title={t.dayBefore}>
         <Icon name="back" size={20} />
       </button>
       <label>
-        <span aria-hidden>{date(value, lang, true)}</span>
+        <span aria-hidden>{near ? `${near}, ${date(value, lang)}` : date(value, lang, true)}</span>
         <input
           type="date"
           aria-label={t.dayPick}
