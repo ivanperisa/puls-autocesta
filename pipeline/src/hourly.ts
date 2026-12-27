@@ -468,7 +468,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
       for (let d = Date.parse(isoDate(since)); d <= now.getTime(); d += 24 * HOUR_MS) rows.push(...((await getJsonGz<{ rows: StateHour[] }>(raw, `hourly/stateRoads/${isoDate(d)}.json.gz`))?.rows ?? []));
       // Each snapshot is 2.7 MB, so hours that are already done stay as they are.
       const done = new Set(rows.map((r) => r.hourUtc));
-      const missing = hours.filter((h) => !done.has(h));
+      const missing = hours.filter((h) => !done.has(h)).sort().slice(-STATE_HOURS_PER_RUN);
       const readings = async (keys: SnapshotKey[]) => (await Promise.all(keys.map(async (k) => parseCounterBlocks((await getText(raw, k.key)) ?? "")))).flat();
       const added: StateHour[] = [];
       for (const h of missing) {
@@ -541,6 +541,8 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
 
 /** Days behind the "clear road" speed of the state roads. */
 const STATE_DAYS = 14;
+/** Older gaps wait for the next run, so that a backfill stays within the time limit. */
+const STATE_HOURS_PER_RUN = 24;
 export const NETWORK_KEY = "network/segments.geojson";
 
 const prefixed = (s: SituationSnapshot, prefix: string): SituationSnapshot => ({ ...s, records: s.records.map((r) => ({ ...r, id: prefix + r.id.replace(/^HAK:/, "") })) });
