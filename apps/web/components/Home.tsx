@@ -375,7 +375,7 @@ export function Home({ away }: { away: boolean }) {
           tolls={fixed.tolls}
           tollTitle={tollTitle}
           tollLink={tollLink}
-          onLink={(href) => router.push(href)}
+          onLink={(href) => router.push(href, { scroll: false })}
           oldRoad={oldLines}
           show={show}
           view={view}

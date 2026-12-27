@@ -1,7 +1,6 @@
-import { Tolls } from "../../components/Tolls";
-
 export const metadata = { title: "Cestarina – Puls autocesta" };
 
+/** Shown by Screens in the layout. */
 export default function Page() {
-  return <Tolls />;
+  return null;
 }

@@ -1,4 +1,4 @@
-/** The map itself is in the layout (MapKeeper), so it survives visits to the other pages. */
+/** The screens themselves are in the layout (Screens), so they survive visits to each other. */
 export default function Page() {
   return null;
 }

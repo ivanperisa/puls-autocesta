@@ -18,15 +18,18 @@ import type {
 /** Public data is served by the web Worker from the puls-public bucket. */
 export const DATA_URL = (process.env.NEXT_PUBLIC_DATA_URL ?? "/data").replace(/\/$/, "");
 
-const cache = new Map<string, Promise<unknown>>();
+/** Screens stay open for long, so what they read again is renewed after this. */
+const KEEP_MS = 5 * 60_000;
+const cache = new Map<string, { at: number; data: Promise<unknown> }>();
 
-/** Fetch a public JSON file; null when it does not exist yet. Cached per page load (bust with fresh). */
+/** Fetch a public JSON file; null when it does not exist yet. Kept for a few minutes (bust with fresh). */
 export function getData<T>(path: string, fresh = false): Promise<T | null> {
-  if (!fresh && cache.has(path)) return cache.get(path) as Promise<T | null>;
+  const known = cache.get(path);
+  if (!fresh && known && Date.now() - known.at < KEEP_MS) return known.data as Promise<T | null>;
   const p = fetch(`${DATA_URL}/${path}`, { cache: fresh ? "no-store" : "default" })
     .then(async (r) => (r.ok ? ((await r.json()) as T) : null))
     .catch(() => null);
-  cache.set(path, p);
+  cache.set(path, { at: Date.now(), data: p });
   return p;
 }
 

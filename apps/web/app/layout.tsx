@@ -6,7 +6,7 @@ import "@fontsource/barlow/600.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import { Header } from "../components/Header";
-import { MapKeeper } from "../components/MapKeeper";
+import { Screens } from "../components/Screens";
 import { LangProvider } from "../lib/i18n";
 
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <LangProvider>
           <Header />
-          <MapKeeper />
+          <Screens />
           {children}
         </LangProvider>
       </body>

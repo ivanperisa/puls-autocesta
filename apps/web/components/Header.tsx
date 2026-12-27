@@ -44,14 +44,14 @@ export function Header() {
   return (
     <>
       <header className="topbar">
-        <Link href="/" className="brand">
+        <Link href="/" scroll={false} className="brand">
           {t.appName}
         </Link>
         <LangButton />
       </header>
       <nav className="tabs" aria-label={t.navLabel}>
         {links.map(([href, label, icon]) => (
-          <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}>
+          <Link key={href} href={href} scroll={false} aria-current={active(href) ? "page" : undefined}>
             <Icon name={icon} />
             <span>{label}</span>
           </Link>

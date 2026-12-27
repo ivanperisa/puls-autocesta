@@ -55,9 +55,11 @@ export function Stats() {
     const q = new URLSearchParams(location.search);
     const c = q.get("c");
     const hash = TABS.find((x) => x === location.hash.slice(1));
-    if (hash) setTab(hash);
+    // Coming back by the tab bar names nothing: everything stays as it was.
+    if (!hash && !["c", "r", "d"].some((k) => q.has(k))) return;
+    setTab(hash ?? "zarada");
     setRoad(q.get("r"));
-    if (/^\d{4}-\d\d-\d\d$/.test(q.get("d") ?? "")) setPicked(q.get("d"));
+    setPicked(/^\d{4}-\d\d-\d\d$/.test(q.get("d") ?? "") ? q.get("d") : null);
     if (c) setCompare(c.split(",").filter(Boolean).slice(0, 3));
   }, []);
 
@@ -82,8 +84,8 @@ export function Stats() {
   useEffect(() => {
     if (!shown) return;
     let current = true;
-    setDay(undefined);
-    setDayRevenue(undefined);
+    setDay((d) => (d?.date === shown ? d : undefined));
+    setDayRevenue((d) => (d?.date === shown ? d : undefined));
     void load.day(shown).then((d) => current && setDay(d));
     void load.revenueDay(shown).then((r) => current && setDayRevenue(r));
     return () => {
