@@ -23,6 +23,16 @@ export function PlotFigure({ make, deps, label, points, start, onPick }: { make:
   const [marks, setMarks] = useState<{ xs: number[]; band: number; top: number; height: number } | null>(null);
   const pts = useRef(points);
   pts.current = points;
+  const area = useRef<HTMLDivElement>(null);
+  const before = useRef<number | null>(null);
+  // A finger never "leaves" the chart: the mark goes with a tap anywhere else.
+  const marked = at !== null;
+  useEffect(() => {
+    if (!marked) return;
+    const away = (e: PointerEvent) => area.current?.contains(e.target as Node) || setAt(null);
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [marked]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -57,6 +67,7 @@ export function PlotFigure({ make, deps, label, points, start, onPick }: { make:
         {points[shown]!.text}
       </p>
       <div
+        ref={area}
         className={`plot-area${onPick ? " picks" : ""}`}
         role="slider"
         tabIndex={0}
@@ -65,10 +76,20 @@ export function PlotFigure({ make, deps, label, points, start, onPick }: { make:
         aria-valuemax={last}
         aria-valuenow={shown}
         aria-valuetext={points[shown]!.text}
-        onPointerDown={(e) => setAt(nearest(e))}
+        onPointerDown={(e) => {
+          before.current = at;
+          setAt(nearest(e));
+        }}
         onPointerMove={(e) => setAt(nearest(e))}
         onPointerLeave={(e) => e.pointerType === "mouse" && setAt(null)}
-        onClick={(e) => onPick?.(nearest(e))}
+        // The finger went on to scroll the page.
+        onPointerCancel={() => setAt(null)}
+        onClick={(e) => {
+          const i = nearest(e);
+          if (onPick) onPick(i);
+          // A second tap on the same place takes the mark away.
+          else if ((e.nativeEvent as PointerEvent).pointerType !== "mouse" && before.current === i) setAt(null);
+        }}
         onKeyDown={(e) => {
           const to = { ArrowLeft: shown - 1, ArrowRight: shown + 1, Home: 0, End: last }[e.key];
           if (to !== undefined) {
