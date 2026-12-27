@@ -31,6 +31,34 @@ export function RoadPicker({ roads, road, onRoad, onSite, ferries }: PickerProps
   const atSea = isFerries(road);
   const [network, setNetwork] = useState<StateNetworkFile | null | undefined>(undefined);
   const [finding, setFinding] = useState(false);
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => menu.current?.contains(e.target as Node) || setOpen(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setOpen(false);
+      menu.current?.querySelector("button")?.focus();
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  const nets = [
+    { id: "motorway", name: t.roads, about: t.netMotorways, icon: "road" as const, road: () => last.motorway },
+    { id: "state", name: t.stateRoads, about: t.netState, icon: "route" as const, road: () => last.state },
+    ...(ferries ? [{ id: "ferries", name: t.ferries, about: t.netFerries, icon: "ferry" as const, road: () => FERRIES }] : []),
+  ];
+  const net = nets.find((n) => n.id === (state ? "state" : atSea ? "ferries" : "motorway")) ?? nets[0]!;
+  const go = (n: (typeof nets)[number]) => {
+    setOpen(false);
+    if (n.id !== net.id) onRoad(n.road());
+  };
   useEffect(() => {
     if (state) {
       last.state = road!;
@@ -49,21 +77,32 @@ export function RoadPicker({ roads, road, onRoad, onSite, ferries }: PickerProps
   return (
     <div className={`road-bar${state ? " on-state" : atSea ? " on-ferries" : ""}`}>
       <div className={ferries ? "net three" : "net"} role="group" aria-label={t.networkPick}>
-        <button aria-pressed={!state && !atSea} aria-label={t.roads} onClick={() => (state || atSea) && onRoad(last.motorway)}>
-          <span className="net-word">{t.roads}</span>
-          <span className="net-letter">A</span>
-        </button>
-        <button aria-pressed={state} aria-label={t.stateLong} onClick={() => !state && onRoad(last.state)}>
-          <span className="net-word">{t.stateRoads}</span>
-          <span className="net-letter">D</span>
-        </button>
-        {ferries && (
-          <button aria-pressed={atSea} aria-label={t.ferries} onClick={() => !atSea && onRoad(FERRIES)}>
-            <span className="net-word">{t.ferries}</span>
-            <span className="net-letter">
-              <Icon name="ferry" size={20} />
-            </span>
+        {nets.map((n) => (
+          <button key={n.id} aria-pressed={n.id === net.id} onClick={() => go(n)}>
+            {n.name}
           </button>
+        ))}
+      </div>
+      <div className="net-menu" ref={menu}>
+        <button className="net-open" aria-expanded={open} aria-label={`${t.networkPick}: ${net.name}`} onClick={() => setOpen(!open)}>
+          {net.name}
+          <Icon name="down" size={18} />
+        </button>
+        {open && (
+          <div className="net-list" role="group" aria-label={t.networkPick}>
+            {nets.map((n) => (
+              <button key={n.id} aria-pressed={n.id === net.id} className={`net-${n.id}`} onClick={() => go(n)}>
+                <span className="net-sign">
+                  <Icon name={n.icon} size={20} />
+                </span>
+                <span>
+                  {n.name}
+                  <span className="muted small row-note">{n.about}</span>
+                </span>
+                {n.id === net.id && <Icon name="check" size={20} />}
+              </button>
+            ))}
+          </div>
         )}
       </div>
       <div ref={row} key={state ? "state" : atSea ? "ferries" : "motorway"} className="roads" role="group" aria-label={state ? t.stateLong : atSea ? t.ferries : t.roads}>

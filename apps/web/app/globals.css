@@ -644,8 +644,92 @@ main,
   background: #0e7490;
   color: #fff;
 }
-.net-letter {
+.net-menu {
   display: none;
+  position: relative;
+  flex: none;
+}
+.net-open {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 44px;
+  padding: 0 0.55rem 0 0.85rem;
+  border: 0;
+  border-radius: var(--radius);
+  --net-colour: var(--link);
+  background: var(--card);
+  color: var(--net-colour);
+  box-shadow: inset 0 0 0 2px var(--net-colour);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.on-state .net-open {
+  --net-colour: #1f5fa8;
+}
+.on-ferries .net-open {
+  --net-colour: #0e7490;
+}
+:root[data-theme="dark"] .on-state .net-open {
+  --net-colour: #9cc4f0;
+}
+:root[data-theme="dark"] .on-ferries .net-open {
+  --net-colour: #6fcbdf;
+}
+.net-open svg {
+  transition: transform 150ms ease;
+}
+.net-open[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.net-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(300px, calc(100vw - 1.5rem));
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 8px 28px rgb(10 30 20 / 0.28);
+}
+.net-list button {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 58px;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+.net-list button[aria-pressed="true"],
+.net-list button:active {
+  background: var(--bg);
+}
+.net-list .small {
+  font-weight: 400;
+}
+.net-sign {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+}
+.net-state .net-sign {
+  background: #1f5fa8;
+}
+.net-ferries .net-sign {
+  background: #0e7490;
 }
 .roads .port {
   grid-column: span 2;
@@ -1269,8 +1353,11 @@ main,
   transition: opacity 0.15s;
 }
 /* The list of junctions may hang out of the column. */
-.col:has(.station .search-results) {
+.col:has(.station .search-results),
+.col:has(.net-list) {
   overflow: visible;
+  /* Over the charts beside or below it. */
+  z-index: 5;
 }
 .prose ul {
   padding-left: 1.2rem;
@@ -2314,20 +2401,10 @@ a.btn {
     min-width: 0;
   }
   .net {
-    display: flex;
-    flex: none;
-    margin: 0;
-  }
-  .net button {
-    min-width: 38px;
-    padding: 0 0.7rem;
-  }
-  /* Room for one word only: the other network keeps its letter. */
-  .net [aria-pressed="false"] .net-word {
     display: none;
   }
-  .net [aria-pressed="false"] .net-letter {
-    display: inline-flex;
+  .net-menu {
+    display: block;
   }
   .finder {
     width: 100vw;
@@ -2350,9 +2427,8 @@ a.btn {
     width: calc(100% - 0.75rem);
     margin: 0;
   }
-  .home .net {
-    background: var(--card);
-    box-shadow: 0 1px 4px rgb(20 40 30 / 0.22);
+  .home .net-open {
+    box-shadow: inset 0 0 0 2px var(--net-colour), 0 1px 4px rgb(20 40 30 / 0.22);
   }
   .home .roads {
     margin: 0;
