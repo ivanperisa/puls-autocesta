@@ -32,3 +32,7 @@ it("finds roads by number and counters by place, without accents", () => {
   expect(searchState(data, "dc8").roads).toEqual(["D8", "D80"]);
   expect(searchState(data, "omis").sites.map((s) => s.id)).toEqual(["m"]);
 });
+
+it("never shows a time that has not come yet", () => {
+  expect(siteValues(network, now, { features: [lane("L1", 600, 50, "2026-12-27T21:15:00+00:00")] }, at).measuredAtUtc).toBe("2026-12-27T21:00:00.000Z");
+});

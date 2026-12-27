@@ -35,6 +35,7 @@ type LiveFile = { features: { properties: { ID: string; FlowVehiclesPerHour?: nu
 
 /** Joins the last five minutes (live) with the last hour (pipeline). */
 export function siteValues(network: StateNetworkFile, now: StateNowFile | null, live: LiveFile | null, at: number): { sites: SiteValue[]; measuredAtUtc: string | null; live: boolean } {
+  // Some counters stamp a reading with the end of a period that is still running.
   let newest = 0;
   const readings = (live?.features ?? []).flatMap(({ properties: p }) => {
     const t = Date.parse(p.UpdatedTS ?? "");
@@ -51,7 +52,7 @@ export function siteValues(network: StateNetworkFile, now: StateNowFile | null, 
     const steady = l?.speed != null && (l.vph ?? 0) >= STEADY_VPH ? l.speed : (hourVph ?? 0) >= MIN_VPH ? hourSpeed : null;
     return { id, site, vph, speed: l?.speed ?? hourSpeed, free, ratio: steady !== null && free ? steady / free : null };
   });
-  return { sites, measuredAtUtc: newest ? new Date(newest).toISOString() : (now?.measuredAtUtc ?? null), live: newest > 0 };
+  return { sites, measuredAtUtc: newest ? new Date(Math.min(newest, at)).toISOString() : (now?.measuredAtUtc ?? null), live: newest > 0 };
 }
 
 export async function loadState(): Promise<StateData | null> {
