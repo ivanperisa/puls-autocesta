@@ -476,7 +476,7 @@ export function Home({ away }: { away: boolean }) {
       {viewing && <CameraViewer cameras={viewing} id={viewingId} onShow={setViewingId} onClose={() => setViewing(null)} />}
       {network === undefined && <RoadLoader />}
 
-      {!trip && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} />}
+      {!trip && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} onSite={chooseSite} />}
       <RoutePlanner kept={keptTrips} places={places} roads={roads} network={network ?? []} from={from} to={to} onChange={chooseTrip} onStretch={(st) => {
           if (inState) chooseRoad(null);
           select((st.down ?? st.up)!.id);
@@ -497,7 +497,6 @@ export function Home({ away }: { away: boolean }) {
                 road={road!}
                 metric={stateMetric}
                 onMetric={setStateMetric}
-                onRoad={chooseRoad}
                 onSite={chooseSite}
                 onReport={(x) => {
                   setFocus({ lon: x.lon, lat: x.lat, title: stateEventTitle(asEvent(x)) });

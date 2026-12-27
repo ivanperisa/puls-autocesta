@@ -1,4 +1,4 @@
-import { siteTraffic, type Camera, type PublicEvent, type StateNetworkFile, type StateNow, type StateNowFile, type StateReport, type StateSite, type StateWeather } from "@puls/shared";
+import { alongRoad, siteTraffic, type Camera, type PublicEvent, type StateNetworkFile, type StateNow, type StateNowFile, type StateReport, type StateSite, type StateWeather } from "@puls/shared";
 import { distanceKm, type Weather } from "./conditions";
 import { getData, load } from "./data";
 import { NO_DATA } from "./scale";
@@ -60,32 +60,13 @@ export async function loadState(): Promise<StateData | null> {
   return network && { network, now, ...siteValues(network, now, live, Date.now()) };
 }
 
+export { alongRoad };
 export const roadNumber = (road: string) => Number(road.slice(1));
-
-/** Counters in the order in which they stand along the road, from one end to the other. */
-export function alongRoad(sites: readonly SiteValue[], road: string): SiteValue[] {
-  const on = sites.filter((s) => s.site.road === road);
-  const xy = on.map((s) => [s.site.lon * 0.7, s.site.lat] as const);
-  let far: [number, number] = [0, 0];
-  let most = -1;
-  xy.forEach((a, i) =>
-    xy.forEach((b, j) => {
-      const d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
-      if (j > i && d > most) (most = d), (far = [i, j]);
-    }),
-  );
-  const [a, b] = [xy[far[0]], xy[far[1]]];
-  if (!a || !b) return on;
-  // Roads are read from north to south, or from west to east.
-  const flip = Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]) ? (b[1] < a[1] ? 1 : -1) : b[0] > a[0] ? 1 : -1;
-  const pos = (s: SiteValue) => flip * ((s.site.lon * 0.7 - a[0]) * (b[0] - a[0]) + (s.site.lat - a[1]) * (b[1] - a[1]));
-  return on.sort((x, y) => pos(x) - pos(y));
-}
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase().trim();
 
 /** "8", "d8" and "dc8" all find the D8; other text finds counters by the settlement. */
-export function searchState(data: Pick<StateData, "network" | "sites">, query: string): { roads: string[]; sites: SiteValue[] } {
+export function searchState<T extends { site: StateSite }>(data: { network: StateNetworkFile; sites: readonly T[] }, query: string): { roads: string[]; sites: T[] } {
   const q = plain(query);
   const n = /^(?:dc?)?\s*(\d+)$/.exec(q)?.[1];
   if (n) return { roads: Object.keys(data.network.roads).filter((r) => r.slice(1).startsWith(n)), sites: [] };
@@ -130,3 +111,18 @@ export const asWeather = (w: StateWeather): Weather =>
     precipitationMmH: null,
     snowDepthM: null,
   }) as Weather;
+
+export type StateRoad = { road: string; from: string; to: string; counters: number };
+/** Every road with counters by number, with the places it runs between, so that a number means something. */
+export function stateRoadList(network: StateNetworkFile): StateRoad[] {
+  const sites = Object.values(network.sites).map((site) => ({ site }));
+  return [...new Set(sites.flatMap((s) => s.site.road ?? []))]
+    .sort((a, b) => roadNumber(a) - roadNumber(b))
+    .map((road) => {
+      const on = alongRoad(sites, road);
+      return { road, from: on[0]!.site.near, to: on.at(-1)!.site.near, counters: on.length };
+    });
+}
+export const roadEnds = (r: StateRoad | undefined) => (!r ? null : r.from === r.to ? r.from : `${r.from} – ${r.to}`);
+/** "Solin 3" where one settlement has several counters on the road. */
+export const siteLabel = (s: StateSite, fallback: string) => (s.near ? [s.near, s.no].filter(Boolean).join(" ") : fallback);

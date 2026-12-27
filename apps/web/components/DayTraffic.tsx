@@ -1,29 +1,31 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { addDays, type DayFile } from "@puls/shared";
-import { load, type Segment } from "../lib/data";
-import { daySummary } from "../lib/day";
+import { addDays } from "@puls/shared";
+import { load } from "../lib/data";
+import { daySummary, type DayLike, type Weighed } from "../lib/day";
 import { date, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { Choice } from "./Board";
 import { Plot, PlotFigure } from "./Charts";
 
-export function DayTraffic({ day, segments, firstDay }: { day: DayFile; segments: Segment[]; firstDay: string | null }) {
+type Props = { day: DayLike; segments: Weighed[]; firstDay: string | null; /** Where another day comes from; the motorways when left out. */ loadDay?: (date: string) => Promise<DayLike | null>; /** The first figure and the note under the title, for counters without a length. */ perCounter?: number | null };
+
+export function DayTraffic({ day, segments, firstDay, loadDay = load.day, perCounter }: Props) {
   const { t, lang } = useLang();
   const [against, setAgainst] = useState<"none" | "day" | "week">("none");
-  const [other, setOther] = useState<DayFile | null>(null);
+  const [other, setOther] = useState<DayLike | null>(null);
   const has = (back: number) => firstDay !== null && addDays(day.date, -back) >= firstDay;
   const back = against === "day" && has(1) ? 1 : against === "week" && has(7) ? 7 : 0;
   const otherDate = back ? addDays(day.date, -back) : null;
   useEffect(() => {
     let current = true;
     if (!otherDate) setOther(null);
-    else void load.day(otherDate).then((d) => current && setOther(d));
+    else void loadDay(otherDate).then((d) => current && setOther(d));
     return () => {
       current = false;
     };
-  }, [otherDate]);
+  }, [otherDate, loadDay]);
   const s = daySummary(day, segments);
   if (!s) return <p className="muted">{t.dayMissing}</p>;
   // The same hour of both days; a day still running is compared up to now.
@@ -33,12 +35,18 @@ export function DayTraffic({ day, segments, firstDay }: { day: DayFile; segments
   return (
     <section>
       <div className="figures three">
-        <div className="figure">
+        {perCounter != null && (
+          <div className="figure">
+            <div className="figure-value">{num(perCounter, lang)}</div>
+            <div className="muted small">{t.statePerCounter}</div>
+          </div>
+        )}
+        {perCounter === undefined && <div className="figure">
           <div className="figure-value">
             {num(s.km / 1e6, lang, 1)} <span className="unit">{t.dayMln}</span>
           </div>
           <div className="muted small">{t.dayKm}</div>
-        </div>
+        </div>}
         {s.speed !== null && (
           <div className="figure">
             <div className="figure-value">
@@ -53,7 +61,7 @@ export function DayTraffic({ day, segments, firstDay }: { day: DayFile; segments
         </div>
       </div>
       <h3>{t.dayTraffic}</h3>
-      <p className="muted small">{t.dayTrafficNote}</p>
+      <p className="muted small">{perCounter === undefined ? t.dayTrafficNote : t.stateHoursNote}</p>
       {has(1) && <Choice label={t.dayAgainst} name="against" options={[["none", t.againstNone], ["day", t.againstDay], ...(has(7) ? ([["week", t.againstWeek]] as const) : [])] as const} value={back === 7 ? "week" : back ? "day" : "none"} onChange={setAgainst} />}
       {change !== null && otherDate && <p>{t.againstChange(pct(change, lang, true), date(otherDate, lang, true))}</p>}
       <PlotFigure

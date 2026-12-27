@@ -525,7 +525,7 @@ function covered(el: HTMLElement): Insets {
   const home = el.parentElement!;
   const camera = document.querySelector(".viewer.docked")?.getBoundingClientRect();
   if (!isPhone(el)) return { top: 0, bottom: 0, left: 0, right: camera ? Math.max(0, Math.round(box.right - camera.left)) : 0 };
-  const top = Math.max(0, ...[...home.querySelectorAll(":scope > .search, :scope > .roads")].map((x) => x.getBoundingClientRect().bottom - box.top));
+  const top = Math.max(0, ...[...home.querySelectorAll(":scope > .search, :scope > .road-bar")].map((x) => x.getBoundingClientRect().bottom - box.top));
   const bottom = camera ? box.bottom - camera.top : parseFloat(home.style.getPropertyValue("--peek")) || 200;
   return { top: Math.round(top), bottom: Math.round(bottom), left: 0, right: 0 };
 }

@@ -8,6 +8,7 @@
   --link: #0b6b45;
   --pill: #ffffff;
   --bar: #0b6b45;
+  --state-soft: #a9c4e2;
   --bar-soft: #9cc4b1;
   --c1: #2a5f9e;
   --c2: #d8613c;
@@ -40,6 +41,7 @@
   --link: #63c79b;
   --pill: #3a4842;
   --bar: #4fbd8b;
+  --state-soft: #2f4a6b;
   --bar-soft: #2c5e49;
   --c1: #6ea8e8;
   --c2: #ef8258;
@@ -596,13 +598,158 @@ main,
 
 /* Height of what floats at the top: the trip fields and the motorway buttons. */
 .home {
+  --net: 48px;
   --row: 46px;
   --find: calc(2 * var(--row) + 11px);
-  --chips: 100px;
+  --chips: calc(var(--net) + 100px);
 }
 .home.on-trip {
   --find: calc(var(--row) + 10px);
   --chips: 0px;
+}
+
+/* The network, then a road on it. The switch wears the colours of the road signs. */
+.net {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 0.4rem;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.net button {
+  min-height: 38px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.net button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+.on-state .net button[aria-pressed="true"] {
+  background: #1f5fa8;
+}
+.net-letter {
+  display: none;
+}
+.finder {
+  width: min(520px, 100vw);
+  height: min(720px, 100dvh);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.finder::backdrop {
+  background: rgb(10 20 15 / 0.45);
+}
+.finder-in {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.finder-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.5rem 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.finder-head .icon-btn {
+  margin: 0;
+}
+.finder input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.finder-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1.25rem calc(1rem + var(--safe-bottom, 0px));
+}
+.finder-list h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1.02rem;
+}
+.finder-list [aria-current] {
+  color: var(--link);
+  font-weight: 600;
+}
+/* The numbers have their own column, so that the names line up. */
+.finder-road {
+  display: grid;
+  grid-template-columns: 3.1rem 1fr;
+  align-items: center;
+}
+.finder-road .shield {
+  justify-self: start;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.roads .find {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  grid-column: span 2;
+}
+.link:is(a) {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.btn:is(a) {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.stage-road {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1.35rem;
+}
+.profile-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.25rem 0 0;
+  padding-left: 52px;
+}
+.road-bars button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.road-bars .bar > span {
+  background: #1f5fa8;
+}
+.road-bars {
+  max-width: 44rem;
+}
+.stage .seg {
+  max-width: 26rem;
 }
 
 /* Motorways */
@@ -611,7 +758,7 @@ main,
   grid-template-columns: repeat(6, 1fr);
   gap: 0.3rem;
 }
-.home > .roads {
+.home > .road-bar {
   position: absolute;
   z-index: 3;
   top: calc(0.75rem + var(--find) + 0.5rem);
@@ -638,7 +785,7 @@ main,
 /* State roads have blue signs, here as on the road. */
 .shield-state,
 .board .shield-state,
-.roads .state[aria-pressed="true"] {
+.on-state .roads button[aria-pressed="true"] {
   background: #1f5fa8;
 }
 .board .shield-state {
@@ -647,12 +794,6 @@ main,
 .shield-local {
   background: var(--muted);
   color: var(--card);
-}
-.home > .roads {
-  grid-template-columns: repeat(7, 1fr);
-}
-.roads .wide {
-  grid-column: span 2;
 }
 .legend-note {
   display: flex;
@@ -665,17 +806,6 @@ main,
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
-}
-.state-search input {
-  width: 100%;
-  height: 46px;
-  margin-bottom: 0.6rem;
-  padding: 0 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--card);
-  color: var(--ink);
-  font: inherit;
 }
 .state-line {
   list-style: none;
@@ -2106,40 +2236,72 @@ a.btn {
     top: 0.6rem;
   }
   .home {
-    --chips: 52px;
+    --chips: 54px;
+  }
+  .road-bar {
+    display: flex;
+    align-items: start;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+  .net {
+    display: flex;
+    flex: none;
+    margin: 0;
+  }
+  .net button {
+    min-width: 38px;
+    padding: 0 0.7rem;
+  }
+  /* Room for one word only: the other network keeps its letter. */
+  .net [aria-pressed="false"] .net-word {
+    display: none;
+  }
+  .net [aria-pressed="false"] .net-letter {
+    display: inline;
+  }
+  .finder {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    padding-top: var(--safe-top);
   }
   .roads {
+    flex: 1;
+    min-width: 0;
     display: flex;
     overflow-x: auto;
     scrollbar-width: none;
-    margin: 0 -0.75rem;
-    padding: 0 0.75rem 4px;
+    margin: 0 -0.75rem 0 0;
+    padding: 0 0.75rem 4px 0;
   }
-  .home > .roads {
+  .home > .road-bar {
     top: calc(0.6rem + var(--find) + 0.5rem + var(--safe-top));
-    left: 0;
-    width: 100%;
+    left: 0.75rem;
+    width: calc(100% - 0.75rem);
     margin: 0;
   }
-  .banner ~ .home > .roads {
+  .home .net {
+    background: var(--card);
+    box-shadow: 0 1px 4px rgb(20 40 30 / 0.22);
+  }
+  .home .roads {
+    margin: 0;
+  }
+  .banner ~ .home > .road-bar {
     top: calc(0.6rem + var(--find) + 0.5rem);
   }
   .roads button {
     flex: 1 0 46px;
   }
-  .state-search .roads {
-    display: grid;
-    margin: 0;
-    padding: 0;
-  }
-  .home > .roads .wide {
+  .roads .find {
+    padding: 0 0.8rem;
     flex-basis: auto;
-    padding: 0 0.9rem;
   }
-  .home > .roads button {
+  .home .roads button {
     box-shadow: 0 1px 4px rgb(20 40 30 / 0.22);
   }
-  .home > .roads button:not([aria-pressed="true"]) {
+  .home .roads button:not([aria-pressed="true"]) {
     background: var(--card);
   }
   .home .maplibregl-ctrl-top-right {

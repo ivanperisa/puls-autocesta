@@ -305,6 +305,8 @@ export type StateSite = {
   road: string | null;
   /** Nearest settlement. */
   near: string;
+  /** Which of several counters by that settlement on the same road, counted along it. */
+  no?: number;
   /** Feed ids of the lanes, both directions together. */
   lanes: string[];
 };

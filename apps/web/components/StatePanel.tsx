@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Camera, PublicEvent, StateHoursFile, StateReport, StateWeather } from "@puls/shared";
 import { distanceKm } from "../lib/conditions";
@@ -7,7 +8,7 @@ import { load } from "../lib/data";
 import { num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { NO_DATA } from "../lib/scale";
-import { ALL_STATE, alongRoad, asEvent, asWeather, nearest, roadNumber, searchState, STATE_SCALES, stateColour, type SiteValue, type StateData, type StateMetric } from "../lib/stateroads";
+import { ALL_STATE, alongRoad, asEvent, asWeather, nearest, roadEnds, stateRoadList, siteLabel, STATE_SCALES, stateColour, type SiteValue, type StateData, type StateMetric } from "../lib/stateroads";
 import { Choice } from "./Board";
 import { Cameras } from "./Cameras";
 import { Plot, PlotFigure } from "./Charts";
@@ -18,7 +19,6 @@ import { ShareButton } from "./Share";
 import { Bone, ChartBones, RowBones } from "./Skeleton";
 
 const LIST_ROWS = 6;
-const BIG_ROADS = 11;
 /** Fewer vehicles than this are no news, however slow. */
 const BUSY_VPH = 60;
 const SLOW = 0.8;
@@ -29,9 +29,10 @@ const SPEED_SCALE_KMH = 130;
 
 export type StateLayers = { closures: boolean; roadworks: boolean; cameras: boolean; meteo: boolean; labels: boolean };
 
-export const siteName = (v: SiteValue, fallback: string) => v.site.near || fallback;
+export const statsLink = (road: string, lang: string, hash = "promet", counter?: string) => `/statistika/?r=${road}${counter ? `&cb=${encodeURIComponent(counter)}` : ""}${lang === "en" ? "&lang=en" : ""}#${hash}`;
+export const siteName = (v: Pick<SiteValue, "site">, fallback: string) => siteLabel(v.site, fallback);
 
-function Shield({ road }: { road: string | null }) {
+export function Shield({ road }: { road: string | null }) {
   return road ? <span className={`shield ${road.startsWith("D") ? "shield-state" : "shield-local"}`}>{road}</span> : null;
 }
 
@@ -40,7 +41,6 @@ type Props = {
   road: string;
   metric: StateMetric;
   onMetric: (m: StateMetric) => void;
-  onRoad: (road: string) => void;
   onSite: (id: string) => void;
   onReport: (r: StateReport) => void;
   onStation: (w: StateWeather) => void;
@@ -49,7 +49,7 @@ type Props = {
 };
 
 /** All state roads, or one of them from end to end. */
-export function StatePanel({ data, road, metric, onMetric, onRoad, onSite, onReport, onStation, layers, onLayers }: Props) {
+export function StatePanel({ data, road, metric, onMetric, onSite, onReport, onStation, layers, onLayers }: Props) {
   const { t, lang } = useLang();
   const one = road === ALL_STATE ? null : road;
   const scale = STATE_SCALES[metric];
@@ -58,6 +58,7 @@ export function StatePanel({ data, road, metric, onMetric, onRoad, onSite, onRep
     const rows = sites.filter((s) => (metric === "speed" ? s.ratio !== null && s.ratio < SLOW && (s.vph ?? 0) >= BUSY_VPH : (s.vph ?? 0) > 0));
     return rows.sort((a, b) => (metric === "speed" ? a.ratio! - b.ratio! : b.vph! - a.vph!)).slice(0, LIST_ROWS);
   }, [sites, metric]);
+  const ends = useMemo(() => (data && one ? roadEnds(stateRoadList(data.network).find((r) => r.road === one)) : null), [data, one]);
   const reports = (data?.now?.reports ?? []).filter((r) => !one || r.road === one);
   const weather = (data?.now?.weather ?? []).filter((w) => !one || w.road === one);
   const value = (v: SiteValue) => (metric === "speed" ? (v.speed === null ? "–" : `${num(v.speed, lang)} km/h`) : num(v.vph, lang));
@@ -88,11 +89,11 @@ export function StatePanel({ data, road, metric, onMetric, onRoad, onSite, onRep
         <section>
           <div className="state-head">
             <h2>
-              <Shield road={one} /> {t.stateRoad}
+              <Shield road={one} /> {ends ?? t.stateRoad}
             </h2>
-            <button className="link" onClick={() => onRoad(ALL_STATE)}>
-              {t.stateAll}
-            </button>
+            <Link prefetch={false} className="link" href={statsLink(one, lang)}>
+              {t.stats}
+            </Link>
           </div>
           {!data ? (
             <RowBones n={LIST_ROWS} />
@@ -114,9 +115,13 @@ export function StatePanel({ data, road, metric, onMetric, onRoad, onSite, onRep
         </section>
       ) : (
         <>
-          <RoadSearch data={data ?? null} onRoad={onRoad} onSite={onSite} />
           <section>
-            <h2>{metric === "speed" ? t.stateSlowest : t.stateBusiest}</h2>
+            <div className="state-head">
+              <h2>{metric === "speed" ? t.stateSlowest : t.stateBusiest}</h2>
+              <Link prefetch={false} className="link" href={statsLink(ALL_STATE, lang)}>
+                {t.stats}
+              </Link>
+            </div>
             {!data ? (
               data === undefined && <RowBones n={LIST_ROWS} />
             ) : ranked.length === 0 ? (
@@ -175,70 +180,6 @@ export function StatePanel({ data, road, metric, onMetric, onRoad, onSite, onRep
         </>
       )}
     </>
-  );
-}
-
-/** 209 roads do not fit on buttons: the big ones do, the rest come by typing a number or a place. */
-function RoadSearch({ data, onRoad, onSite }: { data: StateData | null; onRoad: (r: string) => void; onSite: (id: string) => void }) {
-  const { t } = useLang();
-  const [query, setQuery] = useState("");
-  const big = useMemo(() => {
-    const count = new Map<string, number>();
-    for (const s of data?.sites ?? []) if (s.site.road) count.set(s.site.road, (count.get(s.site.road) ?? 0) + 1);
-    return [...count].sort((a, b) => b[1] - a[1]).slice(0, BIG_ROADS).map(([r]) => r).sort((a, b) => roadNumber(a) - roadNumber(b));
-  }, [data]);
-  const found = useMemo(() => (data && query.trim() ? searchState(data, query) : null), [data, query]);
-  const none = found && found.roads.length + found.sites.length === 0;
-  return (
-    <section className="state-search">
-      <h2>{t.statePick}</h2>
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            setQuery("");
-          }
-          if (e.key !== "Enter" || !found) return;
-          if (found.roads[0]) onRoad(found.roads[0]);
-          else if (found.sites[0]) onSite(found.sites[0].id);
-        }}
-        placeholder={t.stateSearch}
-        aria-label={t.stateSearch}
-        autoComplete="off"
-        autoCorrect="off"
-        spellCheck={false}
-      />
-      {(!found || found.roads.length > 0) && (
-        <div className="roads">
-          {(found ? found.roads.slice(0, 18) : big).map((r) => (
-            <button key={r} className="state" onClick={() => onRoad(r)}>
-              {r}
-            </button>
-          ))}
-        </div>
-      )}
-      {found && found.sites.length > 0 && (
-        <ul className="rows">
-          {found.sites.slice(0, 8).map((s) => (
-            <li key={s.id}>
-              <button onClick={() => onSite(s.id)}>
-                <span className="seg-label">
-                  <Shield road={s.site.road} />
-                  {siteName(s, t.stateCounter)}
-                </span>
-                <span className="row-value">
-                  <span className="swatch" style={{ background: stateColour("speed", s) }} aria-hidden />
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {none && <p className="muted">{t.stateNotFound}</p>}
-    </section>
   );
 }
 
@@ -334,7 +275,7 @@ export function SitePanel({ value: v, data, cameras, onCamera, onSite, onRoad, o
             <Icon name="back" />
           </button>
           <h2 id="site-title">
-            <Shield road={road} /> {near || t.stateCounter}
+            <Shield road={road} /> {siteLabel(v.site, t.stateCounter)}
           </h2>
         </div>
         <div className="figures">
@@ -441,7 +382,10 @@ export function SitePanel({ value: v, data, cameras, onCamera, onSite, onRoad, o
         </section>
       )}
       <div className="panel-actions">
-        <ShareButton title={[road, near].filter(Boolean).join(", ")} path={`/?r=${road ?? ALL_STATE}&b=${encodeURIComponent(v.id)}`} />
+        <Link prefetch={false} className="btn" href={statsLink(road ?? ALL_STATE, lang, "usporedba", v.id)}>
+          {t.compare}
+        </Link>
+        <ShareButton title={[road, siteLabel(v.site, "")].filter(Boolean).join(", ")} path={`/?r=${road ?? ALL_STATE}&b=${encodeURIComponent(v.id)}`} />
       </div>
     </article>
   );

@@ -353,3 +353,10 @@ Izračun zapisa: 5 izvora × 288 pokretanja × 30 dana × 2 bucketa = 86.400.
 2. Pošalji upit o objavi podataka.
 3. Provjeri polja i prekriži funkcionalnosti koje podaci ne podržavaju.
 4. Pusti Worker u rad čim pristup proradi, pa makar sučelje još ne postojalo.
+
+### Statistika državnih cesta
+
+- Izbor ceste: prekidač Autoceste / Državne, zatim gumbi najvećih cesta i popis svih cesta s pretragom (`RoadPicker`, `RoadFinder`).
+- `state/day/{datum}.json` drži sate svakog brojila, a `state/days.json` dnevne zbrojeve (90 dana, samo cijeli dani).
+- Ekran (`StateStats`) ima samo Promet i Usporedbu. Zarade nema jer se državne ceste ne naplaćuju.
+- Brojilo kojem u danu nedostaje više od dva sata nema dnevni zbroj, da se ne prikaže premalen broj.

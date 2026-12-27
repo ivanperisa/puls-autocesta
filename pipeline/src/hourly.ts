@@ -503,7 +503,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
       const touched = new Set(fresh.map((h) => localParts(h).date));
       // The oldest loaded day may be cut in half by the window.
       const cut = localParts(new Date(since + 24 * HOUR_MS)).date;
-      const days = stateDays(all, today).filter((d) => d.date > cut && (touched.has(d.date) || (d.date !== today && !history?.dates.includes(d.date))));
+      const days = stateDays(all, today).filter((d) => d.date > cut && (d.date === today || touched.has(d.date) || (d.date !== today && !history?.dates.includes(d.date))));
       for (const d of days) await putJson(pub, `state/day/${d.date}.json`, d);
       const next = stateHistory(history, days, today, free);
       await putJsonGz(raw, STATE_HISTORY_KEY, next);

@@ -3,18 +3,20 @@
 import { Bone, ChartBones, RowBones, SignBones } from "./Skeleton";
 import { writeUrl } from "../lib/url";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DayFile, ForecastAccuracyFile, RankingsFile, RevenueDayFile, RevenueFile, SeasonFile } from "@puls/shared";
 import { localParts } from "@puls/shared";
 import { load, type Segment } from "../lib/data";
 import { date, euros, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
+import { isState } from "../lib/stateroads";
 import { ROADS_2025, YEARS } from "../lib/official";
 import { Board, Choice, Odometer } from "./Board";
 import { Plot, PlotFigure } from "./Charts";
 import { buildRoads } from "../lib/roads";
 import { segmentName, titleCase } from "./Panel";
 import { RoadPicker } from "./RoadPicker";
+import { StateStats } from "./StateStats";
 import { SegmentPicker } from "./SegmentPicker";
 import { DayPicker } from "./DayPicker";
 import { DayTraffic } from "./DayTraffic";
@@ -85,7 +87,9 @@ export function Stats() {
     const u = new URL(location.href);
     road ? u.searchParams.set("r", road) : u.searchParams.delete("r");
     picked ? u.searchParams.set("d", picked) : u.searchParams.delete("d");
-    if (tab !== "zarada" || u.hash) u.hash = tab;
+    // State roads earn nothing: there the page opens on traffic.
+    const at = isState(road) && tab !== "usporedba" ? "promet" : tab;
+    if (at !== "zarada" || u.hash) u.hash = at;
     writeUrl(u);
   }, [road, tab, picked]);
 
@@ -103,6 +107,18 @@ export function Stats() {
       current = false;
     };
   }, [shown]);
+
+  const state = isState(road);
+  // Only on leaving the state roads: on opening, the road in the link is not read yet.
+  const wasState = useRef(false);
+  useEffect(() => {
+    const left = wasState.current && !state;
+    wasState.current = state;
+    if (!left) return;
+    const u = new URL(location.href);
+    u.searchParams.delete("cb");
+    writeUrl(u);
+  }, [state]);
 
   const byId = useMemo(() => new Map(network.map((s) => [s.id, s])), [network]);
   const name = (id: string) => (byId.get(id) ? segmentName(byId.get(id)!) : id);
@@ -151,6 +167,19 @@ export function Stats() {
   const waiting = tab === "zarada" ? !!money && money.date !== shown : tab !== "godine" && !!day && day.date !== shown;
   const toTop = () => scrollTo({ top: 0, behavior: "smooth" });
   const mln = (v: number) => `${num(v / 1_000_000, lang, 1)} ${t.yearsMln}`;
+
+  if (state)
+    return (
+      <StateStats
+        road={road!}
+        picked={picked}
+        onRoad={setRoad}
+        onDay={setPicked}
+        comparing={tab === "usporedba"}
+        onComparing={(c) => setTab(c ? "usporedba" : "promet")}
+        picker={<RoadPicker roads={roads} road={road} onRoad={setRoad} />}
+      />
+    );
 
   return (
     <main className="screen">
@@ -420,7 +449,7 @@ export function Stats() {
   );
 }
 
-function RankTable({ title, note, rows, fmt, name, link }: { title: string; note: string; rows: { id: string; value: number }[]; fmt: (v: number) => string; name: (id: string) => string; link: (id: string) => string }) {
+export function RankTable({ title, note, rows, fmt, detail, name, link }: { title: string; note: string; rows: { id: string; value: number }[]; fmt: (v: number) => string; /** A second line under the name. */ detail?: (id: string) => string | undefined; name: (id: string) => string; link: (id: string) => string }) {
   const { t } = useLang();
   const [all, setAll] = useState(false);
   if (rows.length === 0) return null;
@@ -431,7 +460,11 @@ function RankTable({ title, note, rows, fmt, name, link }: { title: string; note
       <ol>
         {(all ? rows : rows.slice(0, RANK_SHORT)).map((r) => (
           <li key={r.id}>
-            <Link prefetch={false} href={link(r.id)}>{name(r.id)}</Link> <span className="num">{fmt(r.value)}</span>
+            <span>
+              <Link prefetch={false} href={link(r.id)}>{name(r.id)}</Link>
+              {detail && <span className="muted small row-note">{detail(r.id)}</span>}
+            </span>{" "}
+            <span className="num">{fmt(r.value)}</span>
           </li>
         ))}
       </ol>

@@ -1,10 +1,11 @@
 import type { DayFile } from "@puls/shared";
-import type { Segment } from "./data";
 
+export type DayLike = Pick<DayFile, "date" | "hoursUtc" | "vph" | "speed">;
+export type Weighed = { id: string; properties: { lengthKm: number } };
 export type DaySummary = { hours: { h: string; vph: number }[]; km: number; speed: number | null; peak: { h: string; vph: number } | null };
 
 /** One day of the network or a motorway. Long segments count more than short ones. */
-export function daySummary(day: DayFile, segments: readonly Segment[]): DaySummary | null {
+export function daySummary(day: DayLike, segments: readonly Weighed[]): DaySummary | null {
   let km = 0;
   let fast = 0;
   let slowable = 0;

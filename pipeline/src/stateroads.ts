@@ -1,4 +1,5 @@
 import {
+  alongRoad,
   localParts,
   meanSpeed,
   utcHoursOfLocalDate,
@@ -84,6 +85,14 @@ export function buildStateNetwork(ways: readonly OsmWay[], places: readonly OsmP
   for (const g of groups) {
     const id = g.key ?? g.lanes[0]!.replace(/\W+/g, "-");
     sites[id] = { lon: round(g.p.lon, 5), lat: round(g.p.lat, 5), road: roadAt(g.p, ways), near: nearestPlace(g.p, places), lanes: g.lanes };
+  }
+  const listed = Object.values(sites).map((site) => ({ site }));
+  for (const road of new Set(listed.flatMap((s) => s.site.road ?? []))) {
+    const on = alongRoad(listed, road);
+    for (const { site } of on) {
+      const same = on.filter((o) => o.site.near === site.near);
+      if (same.length > 1) site.no = same.findIndex((o) => o.site === site) + 1;
+    }
   }
   return { version: 1, roads, sites };
 }

@@ -1,4 +1,4 @@
-import type { StateNetworkFile } from "./public";
+import type { StateNetworkFile, StateSite } from "./public";
 import type { CounterReading } from "./datex/traffic";
 
 type Reading = Pick<CounterReading, "siteId" | "vehicleFlowPerHour" | "averageSpeedKmh">;
@@ -56,4 +56,24 @@ export function meanSpeed(vph: readonly (number | null)[], speed: readonly (numb
     if (s !== null && v > 0) (sum += s * v), (n += v);
   });
   return n ? Math.round(sum / n) : null;
+}
+
+/** Counters in the order in which they stand along the road, from one end to the other. */
+export function alongRoad<T extends { site: StateSite }>(sites: readonly T[], road: string): T[] {
+  const on = sites.filter((s) => s.site.road === road);
+  const xy = on.map((s) => [s.site.lon * 0.7, s.site.lat] as const);
+  let far: [number, number] = [0, 0];
+  let most = -1;
+  xy.forEach((a, i) =>
+    xy.forEach((b, j) => {
+      const d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+      if (j > i && d > most) (most = d), (far = [i, j]);
+    }),
+  );
+  const [a, b] = [xy[far[0]], xy[far[1]]];
+  if (!a || !b) return on;
+  // Roads are read from north to south, or from west to east.
+  const flip = Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]) ? (b[1] < a[1] ? 1 : -1) : b[0] > a[0] ? 1 : -1;
+  const pos = (s: T) => flip * ((s.site.lon * 0.7 - a[0]) * (b[0] - a[0]) + (s.site.lat - a[1]) * (b[1] - a[1]));
+  return on.sort((x, y) => pos(x) - pos(y));
 }
