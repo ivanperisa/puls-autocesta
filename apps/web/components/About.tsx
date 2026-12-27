@@ -64,6 +64,7 @@ export function About() {
             <li>HAC traffic counters, events and roadworks, travel times, signs above the road, weather stations and rest areas, from the Croatian National Access Point (promet-info.hr), DATEX II.</li>
             <li>AZM counters, signs, weather stations and events for the A2; HAK (Croatian Auto Club) events and roadworks.</li>
             <li>State roads: counters, events, roadworks and weather stations of Hrvatske ceste, HAK notices for county and local roads, and HAK cameras at borders, ferry ports, bridges and mountain roads.</li>
+            <li>Ferries: lines and ports from the public transport data of the national access point (Jadrolinija), with the line Stinica – Mišnjak of Rapska plovidba added by hand; routes at sea from OpenStreetMap. No sailing times or disruptions.</li>
             <li>Cameras: HAC, Bina-Istra and HAK. The pictures come straight from their servers; cameras whose picture is older than an hour are left out (checked every 3 hours).</li>
             <li>Truck parking: HAC list from 2017.</li>
             <li>Toll prices: HAC price list API (data.gov.hr), checked daily.</li>
@@ -126,6 +127,7 @@ export function About() {
             <li>HAC brojila prometa, događaji i radovi, vrijeme putovanja, znakovi iznad ceste, meteo postaje i odmorišta, preko Nacionalne pristupne točke RH (promet-info.hr), DATEX II.</li>
             <li>AZM-ova brojila, znakovi, meteo postaje i događaji za A2; HAK-ovi događaji i radovi.</li>
             <li>Državne ceste: brojila, događaji, radovi i meteo postaje Hrvatskih cesta, HAK-ove obavijesti za županijske i lokalne ceste te HAK-ove kamere na granicama, u trajektnim lukama, na mostovima i planinskim cestama.</li>
+            <li>Trajekti: linije i luke iz podataka nacionalne pristupne točke o javnom prijevozu (Jadrolinija), uz ručno dodanu liniju Stinica – Mišnjak Rapske plovidbe; plovni putovi iz OpenStreetMapa. Bez polazaka i prekida plovidbe.</li>
             <li>Kamere: HAC, Bina-Istra i HAK. Slike dolaze izravno s njihovih poslužitelja; kamere čija je slika starija od sat vremena ne prikazuju se (provjera svaka 3 sata).</li>
             <li>Parkirališta za kamione: HAC-ov popis iz 2017.</li>
             <li>Cijene cestarine: HAC-ov API cjenika (data.gov.hr), provjera jednom dnevno.</li>

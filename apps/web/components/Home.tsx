@@ -4,7 +4,7 @@ import { Bone, RoadLoader, RowBones } from "./Skeleton";
 import { writeUrl } from "../lib/url";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { addDays, localParts, type Camera, type DayFile, type NowFile, type PublicEvent, type RestAreasFile } from "@puls/shared";
+import { type FerryFile, addDays, localParts, type Camera, type DayFile, type NowFile, type PublicEvent, type RestAreasFile } from "@puls/shared";
 import { camerasOn, load, type Places, type Segment, type TollStation, type TruckPark } from "../lib/data";
 import { date, duration, minutes, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
@@ -25,6 +25,9 @@ import { useOldRoad } from "./OldRoad";
 import { facilityList, Panel, segmentName, stationName, titleCase, truckFacilities } from "./Panel";
 import { DELAY_MIN_S, RoutePanel } from "./RoutePanel";
 import { RoutePlanner } from "./RoutePlanner";
+import { distanceKm } from "../lib/conditions";
+import { FERRIES, isFerries, lineId, lineName, offMotorway } from "../lib/ferries";
+import { FerryPanel } from "./FerryPanel";
 import { SitePanel, siteName, StatePanel, type StateLayers } from "./StatePanel";
 import { RoadPicker, RoadStrip } from "./RoadPicker";
 
@@ -32,6 +35,7 @@ const DEFAULT_VIEW: View = { lon: 16.0, lat: 44.6, zoom: 6.4 };
 /** The live feed normally trails by a few minutes. */
 const LIVE_LATE_MS = 30 * 60_000;
 const LIST_ROWS = 6;
+const PORT_AREA_KM = 3;
 const NO_SPOTS: SignSpot[] = [];
 const NO_LINES: [number, number][][] = [];
 const TRUCK_NEEDS = ["fence", "shower", "food", "hotel", "fuel"] as const;
@@ -61,7 +65,9 @@ export function Home({ away }: { away: boolean }) {
   const [metric, setMetric] = useState<Metric>("speed");
   const [road, setRoad] = useState<string | null>(null);
   // State roads: chosen like a motorway ("D" for all, "D8" for one), with their own counters and layers.
-  const inState = isState(road);
+  const onFerries = isFerries(road);
+  const inState = offMotorway(road);
+  const [ferries, setFerries] = useState<FerryFile | null | undefined>(undefined);
   const [state, setState] = useState<StateData | null | undefined>(undefined);
   const [stateMetric, setStateMetric] = useState<StateMetric>("speed");
   const [site, setSite] = useState<string | null>(null);
@@ -103,7 +109,7 @@ export function Home({ away }: { away: boolean }) {
     setMetric(u.metric);
     setSelected(u.selected);
     setRoad(u.road);
-    if (isState(u.road)) setSite(u.site);
+    if (offMotorway(u.road)) setSite(u.site);
     if (u.road) sheet.setSnap("half");
     setView(u.view);
     load.network().then((n) => setNetwork(n ? n.features.filter((f) => !f.properties.composite) : null));
@@ -131,6 +137,7 @@ export function Home({ away }: { away: boolean }) {
 
   useEffect(() => {
     if (!inState || away) return;
+    void load.ferries().then(setFerries);
     const tick = () => void loadState().then(setState);
     tick();
     const id = setInterval(tick, 5 * 60_000);
@@ -156,7 +163,7 @@ export function Home({ away }: { away: boolean }) {
     setTo(a && b ? b : null);
     setSelected(q.get("s"));
     setRoad(a && b ? null : q.get("r"));
-    setSite(isState(q.get("r")) ? q.get("b") : null);
+    setSite(offMotorway(q.get("r")) ? q.get("b") : null);
     sheet.setSnap("half");
   }, [away, places, sheet.setSnap]);
 
@@ -297,7 +304,7 @@ export function Home({ away }: { away: boolean }) {
       const c = stateCameras.find((x) => x.id === id);
       if (!c) return;
       setViewingId(id);
-      return setViewing(nearest(stateCameras, c, Infinity).slice(0, 12));
+      return setViewing(nearest(onFerries ? portCameras : stateCameras, c, Infinity).slice(0, 12));
     }
     const segmentId = cameras.find((c) => c.id === id)?.segmentId;
     const way = legs?.some((s) => s.id === segmentId) ? legs : (roads.find((r) => r.stretches.some((st) => st.down?.id === segmentId || st.up?.id === segmentId))?.stretches.flatMap((st) => [st.down, st.up]) ?? []);
@@ -366,7 +373,9 @@ export function Home({ away }: { away: boolean }) {
     [network, t, lang],
   );
   const stateCameras = useMemo(() => (state?.now?.cameras ?? []).map(asCamera), [state]);
-  const stateEvents = useMemo(() => (state?.now?.reports ?? []).filter((x) => (road === "D" || x.road === road) && (x.type === "roadworks" ? stateShow.roadworks : stateShow.closures)), [state, stateShow, road]);
+  const ports = useMemo(() => Object.values(ferries?.ports ?? {}).filter((p) => !p.approx), [ferries]);
+  const portCameras = useMemo(() => stateCameras.filter((c) => ports.some((p) => distanceKm(c, p) <= PORT_AREA_KM)), [stateCameras, ports]);
+  const stateEvents = useMemo(() => (state?.now?.reports ?? []).filter((x) => (onFerries ? ports.some((p) => distanceKm(x, p) <= PORT_AREA_KM) : road === "D" || x.road === road) && (x.type === "roadworks" ? stateShow.roadworks : stateShow.closures)), [state, stateShow, road, onFerries, ports]);
   const stateMapEvents = useMemo(() => stateEvents.map(asEvent), [stateEvents]);
   const stateMeteo = useMemo(() => (state?.now?.weather ?? []).map(asWeather), [state]);
   const stateMapShow = useMemo(() => ({ cameras: stateShow.cameras, meteo: stateShow.meteo, labels: stateShow.labels, events: true, trucks: false, tolls: false, signs: false, chargers: false, rest: false }), [stateShow]);
@@ -380,13 +389,26 @@ export function Home({ away }: { away: boolean }) {
     },
     [sheet.setSnap],
   );
+  const portDots = useMemo<StateLayer["sites"]>(() => {
+    const line = ferries?.lines.find((l) => lineId(l.no) === site);
+    return Object.entries(ferries?.ports ?? {}).flatMap(([id, p]) => (p.approx ? [] : [{ id, lon: p.lon, lat: p.lat, road: !line || line.stops.includes(id) ? FERRIES : null, color: "#0e7490", label: p.name, title: p.name }]));
+  }, [ferries, site]);
   const stateLayer = useMemo<StateLayer | null>(
     () =>
       inState
         ? {
             roads: state?.network.roads ?? {},
             road: road === "D" ? null : road,
-            sites: (state?.sites ?? []).map((v) => ({
+            ferries: (ferries?.lines ?? []).map((l) => {
+              const on = onFerries && !!site && (site === lineId(l.no) || l.stops.includes(site));
+              return { no: l.no, line: l.line, on, opacity: !onFerries ? 0.5 : site && !on ? 0.2 : 0.9, title: `${l.no} ${lineName(l, ferries!.ports).name}\n${t.ferryKind[l.kind ?? "unknown"]}` };
+            }),
+            ports: onFerries,
+            onFerry: (no) => {
+              if (!onFerries) chooseRoadRef.current(FERRIES);
+              chooseSite(lineId(no));
+            },
+            sites: onFerries ? portDots : (state?.sites ?? []).map((v) => ({
               id: v.id,
               lon: v.site.lon,
               lat: v.site.lat,
@@ -395,18 +417,18 @@ export function Home({ away }: { away: boolean }) {
               label: stateMetric === "speed" ? (v.speed === null ? "" : num(v.speed, lang)) : v.vph === null ? "" : num(v.vph, lang),
               title: `${[v.site.road, siteName(v, t.stateCounter)].filter(Boolean).join(", ")}\n${t.m_speed}: ${v.speed === null ? t.noData : `${num(v.speed, lang)} km/h`}\n${t.m_vph}: ${v.vph === null ? t.noData : num(v.vph, lang)}`,
             })),
-            selectedSite: site,
+            selectedSite: site?.startsWith("l.") ? null : site,
             works: stateEvents.flatMap((x) => (x.line ? [{ type: x.type, line: x.line }] : [])),
             focus,
             onSite: chooseSite,
             onRoad: (r) => chooseRoadRef.current(r),
           }
         : null,
-    [inState, state, road, stateMetric, site, stateEvents, focus, chooseSite, t, lang],
+    [inState, onFerries, ferries, portDots, state, road, stateMetric, site, stateEvents, focus, chooseSite, t, lang],
   );
   const siteValue = inState ? (state?.sites.find((v) => v.id === site) ?? null) : null;
   const chooseRoad = (r: string | null) => {
-    if (isState(r) !== inState) setViewing(null);
+    if (isState(r) !== isState(road) || isFerries(r) !== onFerries) setViewing(null);
     setSite(null);
     setFocus(null);
     setRoad(r);
@@ -437,14 +459,14 @@ export function Home({ away }: { away: boolean }) {
   if (network === null) return <main className="center-msg">{t.loadFailed}</main>;
 
   return (
-    <main className={`home ${inState ? "on-state" : ""} ${trip ? "on-trip" : ""} ${viewing ? "with-camera" : ""} ${away ? "away" : ""}`}>
+    <main className={`home ${onFerries ? "on-ferries" : inState ? "on-state" : ""} ${trip ? "on-trip" : ""} ${viewing ? "with-camera" : ""} ${away ? "away" : ""}`}>
       {view && network && (
         <MapView
           segments={network}
           styles={styles}
           selectedId={selected}
           onSelect={select}
-          label={inState ? t.stateMap : t.roadMap}
+          label={onFerries ? t.ferryMap : inState ? t.stateMap : t.roadMap}
           state={stateLayer}
           events={inState ? stateMapEvents : onRoute ? events.filter((e) => e.segmentIds.some((id) => onRoute.has(id))) : events}
           eventTitle={inState ? stateEventTitle : eventTitle}
@@ -457,7 +479,7 @@ export function Home({ away }: { away: boolean }) {
           meteoTitle={meteoTitle}
           restAreas={rest?.areas ?? []}
           restTitle={restTitle}
-          cameras={inState ? stateCameras : mapCameras}
+          cameras={onFerries ? portCameras : inState ? stateCameras : mapCameras}
           cameraTitle={cameraTitle}
           onCamera={openCamera}
           watching={watching}
@@ -476,7 +498,7 @@ export function Home({ away }: { away: boolean }) {
       {viewing && <CameraViewer cameras={viewing} id={viewingId} onShow={setViewingId} onClose={() => setViewing(null)} />}
       {network === undefined && <RoadLoader />}
 
-      {!trip && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} onSite={chooseSite} />}
+      {!trip && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} onSite={chooseSite} ferries={{ file: ferries, port: site, onPort: chooseSite }} />}
       <RoutePlanner kept={keptTrips} places={places} roads={roads} network={network ?? []} from={from} to={to} onChange={chooseTrip} onStretch={(st) => {
           if (inState) chooseRoad(null);
           select((st.down ?? st.up)!.id);
@@ -487,7 +509,9 @@ export function Home({ away }: { away: boolean }) {
       <aside className="side" ref={side} data-snap={sheet.snap} {...sheet.handlers}>
         <button className="grab" data-grab onClick={sheet.toggle} aria-label={t.sheetSize} />
         <div className="side-scroll" data-scroll>
-          {inState ? (
+          {onFerries ? (
+            <FerryPanel file={ferries} state={state} chosen={site} cameras={stateCameras} onCamera={openCamera} onChoose={chooseSite} />
+          ) : inState ? (
             siteValue && state ? (
               <SitePanel key={siteValue.id} value={siteValue} data={state} cameras={stateCameras} onCamera={openCamera} onSite={chooseSite} onRoad={chooseRoad} onClose={() => chooseSite(null)} />
             ) : (

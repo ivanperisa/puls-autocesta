@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { StateNetworkFile } from "@puls/shared";
+import type { FerryFile, StateNetworkFile } from "@puls/shared";
 import { load, type Segment } from "../lib/data";
 import type { Signs } from "../lib/conditions";
 import { useLang } from "../lib/i18n";
 import type { Road } from "../lib/roads";
 import { ALL_STATE, isState, roadNumber, stateRoadList } from "../lib/stateroads";
 import { LimitSign } from "./Conditions";
+import { bigPorts, FERRIES, isFerries } from "../lib/ferries";
 import { Icon } from "./Icons";
 import { titleCase } from "./Panel";
 import { RoadFinder } from "./RoadFinder";
@@ -18,22 +19,24 @@ const KNOWN = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11
 /** The road last seen on each network, so that switching there and back does not lose it. */
 const last: { motorway: string | null; state: string } = { motorway: null, state: ALL_STATE };
 const QUICK_ROADS = 9;
+const QUICK_PORTS = 5;
 
-type PickerProps = { roads: Road[]; road: string | null; onRoad: (r: string | null) => void; onSite?: (id: string) => void };
+type PickerProps = { roads: Road[]; road: string | null; onRoad: (r: string | null) => void; onSite?: (id: string) => void; /** Ferries as a third choice, on the map only; `port` is the chosen one. */ ferries?: { file: FerryFile | null | undefined; port: string | null; onPort: (id: string | null) => void } };
 
 /** First the network, motorways or state roads, then a road on it. */
-export function RoadPicker({ roads, road, onRoad, onSite }: PickerProps) {
+export function RoadPicker({ roads, road, onRoad, onSite, ferries }: PickerProps) {
   const { t } = useLang();
   const row = useRef<HTMLDivElement>(null);
   const state = isState(road);
+  const atSea = isFerries(road);
   const [network, setNetwork] = useState<StateNetworkFile | null | undefined>(undefined);
   const [finding, setFinding] = useState(false);
   useEffect(() => {
     if (state) {
       last.state = road!;
       if (!network) void load.stateNetwork().then(setNetwork);
-    } else last.motorway = road;
-  }, [state, road, network]);
+    } else if (!atSea) last.motorway = road;
+  }, [state, atSea, road, network]);
   const quick = useMemo(() => {
     const big = (network ? stateRoadList(network) : []).sort((a, b) => b.counters - a.counters).slice(0, QUICK_ROADS).map((r) => r.road);
     return (state && road !== ALL_STATE && !big.includes(road!) ? [...big.slice(0, -1), road!] : big).sort((a, b) => roadNumber(a) - roadNumber(b));
@@ -42,11 +45,11 @@ export function RoadPicker({ roads, road, onRoad, onSite }: PickerProps) {
   useEffect(() => {
     const on = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (on) row.current!.scrollTo({ left: on.offsetLeft - row.current!.offsetLeft - (row.current!.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
-  }, [road, roads.length, quick]);
+  }, [road, roads.length, quick, ferries?.port]);
   return (
-    <div className={state ? "road-bar on-state" : "road-bar"}>
-      <div className="net" role="group" aria-label={t.networkPick}>
-        <button aria-pressed={!state} aria-label={t.roads} onClick={() => state && onRoad(last.motorway)}>
+    <div className={`road-bar${state ? " on-state" : atSea ? " on-ferries" : ""}`}>
+      <div className={ferries ? "net three" : "net"} role="group" aria-label={t.networkPick}>
+        <button aria-pressed={!state && !atSea} aria-label={t.roads} onClick={() => (state || atSea) && onRoad(last.motorway)}>
           <span className="net-word">{t.roads}</span>
           <span className="net-letter">A</span>
         </button>
@@ -54,9 +57,29 @@ export function RoadPicker({ roads, road, onRoad, onSite }: PickerProps) {
           <span className="net-word">{t.stateRoads}</span>
           <span className="net-letter">D</span>
         </button>
+        {ferries && (
+          <button aria-pressed={atSea} aria-label={t.ferries} onClick={() => !atSea && onRoad(FERRIES)}>
+            <span className="net-word">{t.ferries}</span>
+            <span className="net-letter">
+              <Icon name="ferry" size={20} />
+            </span>
+          </button>
+        )}
       </div>
-      <div ref={row} key={state ? "state" : "motorway"} className="roads" role="group" aria-label={state ? t.stateLong : t.roads}>
-        {state ? (
+      <div ref={row} key={state ? "state" : atSea ? "ferries" : "motorway"} className="roads" role="group" aria-label={state ? t.stateLong : atSea ? t.ferries : t.roads}>
+        {atSea ? (
+          <>
+            <button className="port" aria-pressed={!ferries?.port} onClick={() => ferries?.onPort(null)}>
+              {t.allRoads}
+            </button>
+            {ferries?.file &&
+              bigPorts(ferries.file, QUICK_PORTS).map((id) => (
+                <button key={id} className="port" aria-pressed={id === ferries.port} onClick={() => ferries.onPort(id === ferries.port ? null : id)}>
+                  {ferries.file!.ports[id]!.name}
+                </button>
+              ))}
+          </>
+        ) : state ? (
           <>
             <button aria-pressed={road === ALL_STATE} onClick={() => onRoad(ALL_STATE)}>
               {t.allRoads}

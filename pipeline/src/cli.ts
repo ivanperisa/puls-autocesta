@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, type OldRoadsFile, type PredefinedLocation, type StateNetworkFile } from "@puls/shared";
+import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, type OldRoadsFile, type PredefinedLocation, type FerryFile, type StateNetworkFile } from "@puls/shared";
 import { OLD_ROADS_QUERY, OVERPASS_QUERY, STATE_ROADS_QUERY, type OsmWay } from "./geometry";
 import { runHourly } from "./hourly";
 import { lateness } from "./check";
@@ -244,6 +244,7 @@ async function main() {
     extraSites: loadRepoFile<MeasurementSite[]>("a2-sites.json"),
     oldRoads: loadRepoFile<OldRoadsFile>("old-roads.json"),
     stateNetwork: loadRepoFile<StateNetworkFile>("state-network.json"),
+    ferries: loadRepoFile<FerryFile>("ferries.json"),
     log: (m) => console.log(m),
   });
   // Prices change a few times a year; a failed check must not fail the traffic run.

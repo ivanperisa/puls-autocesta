@@ -356,3 +356,17 @@ export type StateHoursFile = { version: 1; hoursUtc: string[]; sites: Record<str
 export type StateDayFile = StateHoursFile & { date: string };
 /** state/days.json: whole days, one value per date. Speed is weighted by flow. */
 export type StateDaysFile = { version: 1; dates: string[]; free: Record<string, number>; sites: Record<string, { vehicles: (number | null)[]; speed: (number | null)[] }> };
+
+/** `ferries.json`: lines and ports. No sailing times: those change by season. */
+export type FerryLine = {
+  no: string;
+  operator: string;
+  /** What sails: a ferry that takes vehicles, a fast boat or a ship for passengers; null when not confirmed. */
+  kind: "car" | "fast" | "ship" | null;
+  stops: string[];
+  /** Length of the way at sea. */
+  km: number | null;
+  line: [number, number][][];
+};
+export type FerryPort = { name: string; lon: number; lat: number; /** Only the village is known, not the pier: not drawn. */ approx?: boolean };
+export type FerryFile = { version: 1; ports: Record<string, FerryPort>; lines: FerryLine[] };

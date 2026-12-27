@@ -8,7 +8,7 @@ import { load } from "../lib/data";
 import { date, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { ALL_STATE, alongRoad, roadEnds, searchState, siteLabel, stateRoadList } from "../lib/stateroads";
-import { asDay, busiestRoads, changes, hoursCounted, siteDays, slowdowns, type SiteRow } from "../lib/statestats";
+import { asDay, busiestRoads, changes, hoursCounted, siteDays, slowdowns, totalChange, type SiteRow } from "../lib/statestats";
 import { writeUrl } from "../lib/url";
 import { Board, Choice, Odometer } from "./Board";
 import { Plot, PlotFigure } from "./Charts";
@@ -82,7 +82,7 @@ export function StateStats({ road, picked, onDay, comparing, onComparing, picker
   const slowAt = new Map(slow.map((s) => [s.id, s]));
   const changed = useMemo(() => (day && before && before.date === addDays(day.date, -1) ? changes(day, before, sites).slice(0, RANK_ROWS) : []), [day, before, sites]);
   const byRoad = useMemo(() => busiestRoads(rows), [rows]);
-  const perCounter = counted.length ? counted.reduce((a, r) => a + r.vehicles, 0) / counted.length : null;
+  const change = useMemo(() => (day && before && before.date === addDays(day.date, -1) ? totalChange(day, before, sites) : null), [day, before, sites]);
   const ends = useMemo(() => (network && one ? roadEnds(stateRoadList(network).find((r) => r.road === one)) : null), [network, one]);
   const history = useMemo(() => {
     if (!days) return [];
@@ -157,7 +157,7 @@ export function StateStats({ road, picked, onDay, comparing, onComparing, picker
                 <Shield road={one} /> {ends}
               </h2>
             )}
-            {perCounter !== null && chartDay && <DayTraffic day={chartDay} segments={weighed} firstDay={firstDay} loadDay={loadDay} perCounter={perCounter} />}
+            {counted.length > 0 && chartDay && <DayTraffic day={chartDay} segments={weighed} firstDay={firstDay} loadDay={loadDay} lead={change === null ? null : { value: pct(change, lang, true), label: running ? t.stateChangeSoFar : t.stateChangeDay }} />}
 
             {one && counted.length > 2 && (
               <section>
@@ -203,7 +203,7 @@ export function StateStats({ road, picked, onDay, comparing, onComparing, picker
                       >
                         <span className="bar-head">
                           <span>
-                            <Shield road={r.road} /> <span className="muted small">{t.stateCounters(r.counters)}</span>
+                            <Shield road={r.road} /> {siteLabel(r.site, t.stateCounter)}
                           </span>
                           <span className="num">{num(r.value, lang)}</span>
                         </span>
@@ -225,7 +225,7 @@ export function StateStats({ road, picked, onDay, comparing, onComparing, picker
             <section>
               <h3>{t.rankings}</h3>
               <div className="rank-grid">
-                <RankTable title={t.stateBusiestCounters} note={note} rows={busiest} fmt={(v) => num(v, lang)} name={name} link={link} />
+                {one && <RankTable title={t.stateBusiestCounters} note={note} rows={busiest} fmt={(v) => num(v, lang)} name={name} link={link} />}
                 <RankTable title={t.stateSlowdowns} note={t.stateSlowdownsNote} rows={slow.map((s) => ({ id: s.id, value: s.speed }))} fmt={(v) => `${num(v, lang)} km/h`} detail={(id) => ((s) => s && t.stateSlowAt(pct(s.ratio, lang), time(s.h, lang)))(slowAt.get(id))} name={name} link={link} />
                 <RankTable title={t.stateChanges} note={shown ? t.stateChangesNote(date(addDays(shown, -1), lang)) : ""} rows={changed} fmt={(v) => pct(v, lang, true)} name={name} link={link} />
               </div>

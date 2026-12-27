@@ -63,7 +63,7 @@ export async function loadState(): Promise<StateData | null> {
 export { alongRoad };
 export const roadNumber = (road: string) => Number(road.slice(1));
 
-const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase().trim();
+export const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase().trim();
 
 /** "8", "d8" and "dc8" all find the D8; other text finds counters by the settlement. */
 export function searchState<T extends { site: StateSite }>(data: { network: StateNetworkFile; sites: readonly T[] }, query: string): { roads: string[]; sites: T[] } {

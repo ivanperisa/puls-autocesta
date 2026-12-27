@@ -635,8 +635,77 @@ main,
 .on-state .net button[aria-pressed="true"] {
   background: #1f5fa8;
 }
+.net.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.on-ferries .net button[aria-pressed="true"],
+.on-ferries .roads button[aria-pressed="true"],
+.shield-ferry {
+  background: #0e7490;
+  color: #fff;
+}
 .net-letter {
   display: none;
+}
+.roads .port {
+  grid-column: span 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ferry-find h2 {
+  margin-top: 0;
+}
+.ferry-find input {
+  width: 100%;
+  height: 46px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.ferry-row {
+  display: grid;
+  grid-template-columns: 3.4rem 1fr;
+  align-items: start;
+}
+.ferry-row .shield {
+  justify-self: start;
+}
+.port-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.port-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 500;
+}
+.ferry-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+}
+.ferry-facts .takes {
+  color: #0e7490;
+}
+:root[data-theme="dark"] .ferry-facts .takes {
+  color: #6fcbdf;
+}
+.ferry-line button::before,
+.ferry-line .state-dot {
+  background: #0e7490;
 }
 .finder {
   width: min(520px, 100vw);
@@ -2258,7 +2327,7 @@ a.btn {
     display: none;
   }
   .net [aria-pressed="false"] .net-letter {
-    display: inline;
+    display: inline-flex;
   }
   .finder {
     width: 100vw;
@@ -2293,6 +2362,10 @@ a.btn {
   }
   .roads button {
     flex: 1 0 46px;
+  }
+  .roads .port {
+    flex: none;
+    padding: 0 0.8rem;
   }
   .roads .find {
     padding: 0 0.8rem;

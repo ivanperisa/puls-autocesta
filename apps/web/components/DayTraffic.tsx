@@ -9,9 +9,9 @@ import { useLang } from "../lib/i18n";
 import { Choice } from "./Board";
 import { Plot, PlotFigure } from "./Charts";
 
-type Props = { day: DayLike; segments: Weighed[]; firstDay: string | null; /** Where another day comes from; the motorways when left out. */ loadDay?: (date: string) => Promise<DayLike | null>; /** The first figure and the note under the title, for counters without a length. */ perCounter?: number | null };
+type Props = { day: DayLike; segments: Weighed[]; firstDay: string | null; /** Where another day comes from; the motorways when left out. */ loadDay?: (date: string) => Promise<DayLike | null>; /** The first figure for counters without a length; null when there is nothing to compare with. */ lead?: { value: string; label: string } | null };
 
-export function DayTraffic({ day, segments, firstDay, loadDay = load.day, perCounter }: Props) {
+export function DayTraffic({ day, segments, firstDay, loadDay = load.day, lead }: Props) {
   const { t, lang } = useLang();
   const [against, setAgainst] = useState<"none" | "day" | "week">("none");
   const [other, setOther] = useState<DayLike | null>(null);
@@ -35,13 +35,13 @@ export function DayTraffic({ day, segments, firstDay, loadDay = load.day, perCou
   return (
     <section>
       <div className="figures three">
-        {perCounter != null && (
+        {lead && (
           <div className="figure">
-            <div className="figure-value">{num(perCounter, lang)}</div>
-            <div className="muted small">{t.statePerCounter}</div>
+            <div className="figure-value">{lead.value}</div>
+            <div className="muted small">{lead.label}</div>
           </div>
         )}
-        {perCounter === undefined && <div className="figure">
+        {lead === undefined && <div className="figure">
           <div className="figure-value">
             {num(s.km / 1e6, lang, 1)} <span className="unit">{t.dayMln}</span>
           </div>
@@ -61,7 +61,7 @@ export function DayTraffic({ day, segments, firstDay, loadDay = load.day, perCou
         </div>
       </div>
       <h3>{t.dayTraffic}</h3>
-      <p className="muted small">{perCounter === undefined ? t.dayTrafficNote : t.stateHoursNote}</p>
+      <p className="muted small">{lead === undefined ? t.dayTrafficNote : t.stateHoursNote}</p>
       {has(1) && <Choice label={t.dayAgainst} name="against" options={[["none", t.againstNone], ["day", t.againstDay], ...(has(7) ? ([["week", t.againstWeek]] as const) : [])] as const} value={back === 7 ? "week" : back ? "day" : "none"} onChange={setAgainst} />}
       {change !== null && otherDate && <p>{t.againstChange(pct(change, lang, true), date(otherDate, lang, true))}</p>}
       <PlotFigure

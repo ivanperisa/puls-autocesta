@@ -360,3 +360,10 @@ Izračun zapisa: 5 izvora × 288 pokretanja × 30 dana × 2 bucketa = 86.400.
 - `state/day/{datum}.json` drži sate svakog brojila, a `state/days.json` dnevne zbrojeve (90 dana, samo cijeli dani).
 - Ekran (`StateStats`) ima samo Promet i Usporedbu. Zarade nema jer se državne ceste ne naplaćuju.
 - Brojilo kojem u danu nedostaje više od dva sata nema dnevni zbroj, da se ne prikaže premalen broj.
+
+### Trajekti
+
+- Treća mreža na karti (`r=T`): 38 linija i njihove luke u `data/network/ferries.json`, bez reda plovidbe.
+- Redoslijed luka je iz `b2b.gtfs.jl`; linija 337 (Rapska plovidba) dodana je ručno. Put na moru slaže `pipeline/src/ferries.ts` iz trajektnih ruta OpenStreetMapa.
+- `kind: null` (433, 505, 807) znači da nije potvrđeno prima li linija vozila.
+- Obavijesti o prekidima plovidbe nema ni u jednom skupu kojem imamo pristup.

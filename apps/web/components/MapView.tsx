@@ -62,6 +62,10 @@ export type StateLayer = {
   selectedSite: string | null;
   /** Closed and dug-up stretches. */
   works: { type: PublicEvent["type"]; line: [number, number][] }[];
+  /** Ferry lines; with `ports` they are the subject of the map, else only where a road goes on. */
+  ferries: { no: string; line: [number, number][][]; title: string; opacity: number; on: boolean }[];
+  ports: boolean;
+  onFerry: (no: string) => void;
   /** A notice picked from the list. */
   focus: { lon: number; lat: number; title: string } | null;
   onSite: (id: string | null) => void;
@@ -70,6 +74,8 @@ export type StateLayer = {
 
 const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE ?? "https://tiles.openfreemap.org/styles/positron";
 const EVENT_COLORS: Record<string, string> = { accident: "#b3261e", closure: "#1b2420", roadworks: "#b45f06", weather: "#2b6cb0", other: "#5f6b66" };
+
+const COAST: [number, number, number, number] = [14.0, 42.6, 18.2, 45.35];
 
 const isDark = () => document.documentElement.dataset.theme === "dark";
 
@@ -100,6 +106,9 @@ const OWN: [string, string, string, string][] = [
   ["state-selected", "circle-stroke-color", "#111111", "#ffffff"],
   ["state-labels", "text-color", "#1d2730", "#e6ece9"],
   ["state-labels", "text-halo-color", "#ffffff", "#0c110f"],
+  ["ferries", "line-color", "#0e7490", "#4cb8cf"],
+  ["ferry-names", "text-color", "#0e6076", "#8fd6e6"],
+  ["ferry-names", "text-halo-color", "#ffffff", "#0c110f"],
   ["state-names", "text-color", "#1f5fa8", "#9cc4f0"],
   ["state-names", "text-halo-color", "#ffffff", "#0c110f"],
   ["segments-casing", "line-color", "#ffffff", "#0c110f"],
@@ -173,7 +182,7 @@ export function MapView(p: Props) {
         m.addSource("events", { type: "geojson", data: empty });
         m.addSource("meteo", { type: "geojson", data: empty });
         m.addSource("rest", { type: "geojson", data: empty });
-        for (const id of ["signs", "chargers", "junctions", "ends", "watching", "cameras", "trucks", "tolls", "oldroad", "state-roads", "state-works", "state-sites"]) m.addSource(id, { type: "geojson", data: empty });
+        for (const id of ["signs", "chargers", "junctions", "ends", "watching", "cameras", "trucks", "tolls", "oldroad", "ferries", "state-roads", "state-works", "state-sites"]) m.addSource(id, { type: "geojson", data: empty });
         for (const kmh of LIMITS) m.addImage(`limit-${kmh}`, drawLimit(kmh), { pixelRatio: 3 });
         m.addImage("sign-warning", drawTriangle("!"), { pixelRatio: 3 });
         m.addImage("sign-slippery", drawTriangle("drop"), { pixelRatio: 3 });
@@ -190,6 +199,17 @@ export function MapView(p: Props) {
         const width = ramp(0);
         m.addLayer({ id: "oldroad-casing", type: "line", source: "oldroad", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 6 } });
         m.addLayer({ id: "oldroad", type: "line", source: "oldroad", layout: { "line-join": "round" }, paint: { "line-color": "#1f5fa8", "line-width": 3, "line-dasharray": [2, 1] } });
+        const sail = (extra: number) => ["interpolate", ["linear"], ["zoom"], 6, ["case", ["get", "on"], 3.5 + extra, 1.4 + extra], 10, ["case", ["get", "on"], 5 + extra, 2.5 + extra], 14, ["case", ["get", "on"], 6 + extra, 4 + extra]] as unknown as number;
+        m.addLayer({ id: "ferries", type: "line", source: "ferries", layout: { "line-join": "round" }, paint: { "line-color": "#0e7490", "line-width": sail(0), "line-dasharray": [3, 1.2], "line-opacity": ["get", "opacity"] as unknown as number } });
+        m.addLayer({
+          id: "ferry-names",
+          type: "symbol",
+          source: "ferries",
+          minzoom: 9,
+          filter: [">=", ["get", "opacity"], 0.5],
+          layout: { "symbol-placement": "line", "symbol-spacing": 300, "text-field": ["get", "no"], "text-size": 12, "text-font": ["Noto Sans Bold"], "text-rotation-alignment": "viewport" },
+          paint: { "text-color": "#0e6076", "text-halo-color": "#ffffff", "text-halo-width": 2 },
+        });
         m.addLayer({ id: "state-roads", type: "line", source: "state-roads", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#7d9cc4", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.8, 10, 2, 14, 4], "line-opacity": ["get", "opacity"] as unknown as number } });
         m.addLayer({ id: "state-road", type: "line", source: "state-roads", filter: ["==", ["get", "road"], ""], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#1f5fa8", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 3, 10, 5, 14, 8] } });
         m.addLayer({ id: "state-works", type: "line", source: "state-works", minzoom: 8, layout: { "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 8, 3, 12, 6], "line-dasharray": [1.5, 1] } });
@@ -314,7 +334,7 @@ export function MapView(p: Props) {
       hover("meteo", (pr) => String(pr.title ?? ""));
       hover("rest", (pr) => String(pr.title ?? ""));
       hover("signs", (pr) => String(pr.title ?? ""));
-      for (const id of ["chargers", "cameras", "trucks", "tolls", "state-sites"]) hover(id, (pr) => String(pr.title ?? ""));
+      for (const id of ["chargers", "cameras", "trucks", "tolls", "ferries", "state-sites"]) hover(id, (pr) => String(pr.title ?? ""));
       m.on("click", (e) => {
         pinned = false;
         popup!.remove();
@@ -336,6 +356,8 @@ export function MapView(p: Props) {
           const site = m.queryRenderedFeatures(around(12), { layers: ["state-sites"] }).map((f) => ({ id: String(f.properties.id), d: ((q) => Math.hypot(q.x - x, q.y - y))(m.project((f.geometry as GeoJSON.Point).coordinates as [number, number])) })).sort((a, b) => a.d - b.d)[0];
           if (site) return state.onSite(site.id);
           const line = m.queryRenderedFeatures(around(8), { layers: ["state-roads"] })[0];
+          const sails = m.queryRenderedFeatures(around(10), { layers: ["ferries"] }).filter((f) => Number(f.properties.opacity) >= 0.5)[0];
+          if (sails && (state.ports || !line)) return state.onFerry(String(sails.properties.no));
           return line ? state.onRoad(String(line.properties.road)) : state.onSite(null);
         }
         const exact = m.queryRenderedFeatures(e.point, { layers: ["segments"] })[0];
@@ -418,6 +440,9 @@ export function MapView(p: Props) {
     m.setLayoutProperty("segments-labels", "visibility", q.show.labels && !q.state ? "visible" : "none");
     const st = q.state;
     points("state-roads", Object.entries(st?.roads ?? {}).map(([road, coordinates]) => ({ type: "Feature", geometry: { type: "MultiLineString", coordinates }, properties: { road, opacity: st!.road && st!.road !== road ? 0.35 : 0.9 } })));
+    points("ferries", (st?.ferries ?? []).map((f) => ({ type: "Feature", geometry: { type: "MultiLineString", coordinates: f.line }, properties: { no: f.no, title: f.title, opacity: f.opacity, on: f.on } })));
+    // Names of ports tell more than numbers of counters, so they show from farther away.
+    m.setLayerZoomRange("state-labels", st?.ports ? 7.3 : 9.5, 24);
     points("state-works", (q.show.events ? (st?.works ?? []) : []).map((w) => ({ type: "Feature", geometry: { type: "LineString", coordinates: w.line }, properties: { color: EVENT_COLORS[w.type] } })));
     points("state-sites", (st?.sites ?? []).map((s) => point(s, { id: s.id, color: s.color, label: s.label, title: s.title, opacity: st!.road && st!.road !== s.road ? 0.3 : 1, rank: s.label ? 1 : 0 })));
     m.setLayoutProperty("state-labels", "visibility", q.show.labels ? "visible" : "none");
@@ -477,6 +502,27 @@ export function MapView(p: Props) {
     const ys = all.map((c) => c[1]);
     m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 20, bottom: sheetRise(el) + 20, left: 30, right: 30 } : 60, maxZoom: 13, duration: 600 });
   }, [stateRoad, mapReady]);
+  // The coast, when the ferries are opened and nothing on it is chosen.
+  const coast = !!p.state?.ports && !p.state.selectedSite && !p.state.ferries.some((f) => f.on);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapReady || !coast) return;
+    const el = m.getContainer();
+    keepClear(m);
+    m.fitBounds(COAST, { padding: isPhone(el) ? { top: 5, bottom: sheetRise(el) + 5, left: 10, right: 10 } : 30, duration: 600 });
+  }, [coast, mapReady]);
+  const sailing = p.state?.ferries.find((f) => f.on)?.no ?? null;
+  const onlyOne = (p.state?.ferries.filter((f) => f.on).length ?? 0) === 1 && !p.state?.selectedSite;
+  useEffect(() => {
+    const m = map.current;
+    const all = latest.current.state?.ferries.find((f) => f.no === sailing)?.line.flat() ?? [];
+    if (!m || !mapReady || !onlyOne || !all.length) return;
+    const el = m.getContainer();
+    keepClear(m);
+    const xs = all.map((c) => c[0]);
+    const ys = all.map((c) => c[1]);
+    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 30, bottom: sheetRise(el) + 30, left: 40, right: 40 } : 90, maxZoom: 12.5, duration: 600 });
+  }, [sailing, onlyOne, mapReady]);
   const siteId = p.state?.selectedSite ?? null;
   const focus = p.state?.focus ?? null;
   // What was said about a notice goes away with it.

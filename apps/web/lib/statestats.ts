@@ -57,13 +57,22 @@ export function changes(d: StateDayFile, before: StateDayFile, sites: readonly S
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
 }
 
-const ROAD_MIN_COUNTERS = 2;
-/** Roads by the mean number of vehicles at their counters. */
-export function busiestRoads(rows: readonly SiteDay[]): { road: string; value: number; counters: number }[] {
-  const by = new Map<string, number[]>();
-  for (const r of rows) if (r.site.road && r.vehicles !== null) (by.get(r.site.road) ?? by.set(r.site.road, []).get(r.site.road)!).push(r.vehicles);
-  return [...by]
-    .filter(([, v]) => v.length >= ROAD_MIN_COUNTERS)
-    .map(([road, v]) => ({ road, value: v.reduce((a, b) => a + b, 0) / v.length, counters: v.length }))
-    .sort((a, b) => b.value - a.value);
+/** Change of all traffic since another day: the same counters over the same hours. */
+export function totalChange(d: StateDayFile, before: StateDayFile, sites: readonly SiteRow[]): number | null {
+  if (d.hoursUtc.length !== before.hoursUtc.length) return null;
+  let now = 0;
+  let then = 0;
+  for (const { id } of sites)
+    d.sites[id]?.vph.forEach((v, i) => {
+      const w = before.sites[id]?.vph[i] ?? null;
+      if (v !== null && w !== null) (now += v), (then += w);
+    });
+  return then ? now / then - 1 : null;
+}
+
+/** Roads by their busiest place: a real count that can be pictured, unlike a mean over all counters. */
+export function busiestRoads(rows: readonly SiteDay[]): { road: string; site: SiteRow["site"]; value: number }[] {
+  const by = new Map<string, { road: string; site: SiteRow["site"]; value: number }>();
+  for (const { site, vehicles } of rows) if (site.road && vehicles !== null && vehicles > (by.get(site.road)?.value ?? -1)) by.set(site.road, { road: site.road, site, value: vehicles });
+  return [...by.values()].sort((a, b) => b.value - a.value);
 }

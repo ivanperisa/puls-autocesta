@@ -25,7 +25,7 @@ import {
   type CameraPlace,
   type RoadReport,
   type StateDaysFile,
-  type StateNetworkFile,
+  type FerryFile, type StateNetworkFile,
   type OldRoadsFile,
   type SituationSnapshot,
   type HourlyTraffic,
@@ -70,6 +70,8 @@ export type HourlyOptions = {
   oldRoads?: OldRoadsFile;
   /** All state roads and their counters (data/network/state-network.json). */
   stateNetwork?: StateNetworkFile;
+  /** Ferry lines and ports (data/network/ferries.json). */
+  ferries?: FerryFile;
   pictureTime?: PictureTime;
   log?: (msg: string) => void;
 };
@@ -545,6 +547,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
       await publishFixed(pub, NETWORK_KEY, opts.network);
       if (opts.oldRoads) await publishFixed(pub, "old-roads.json", opts.oldRoads);
       if (opts.stateNetwork) await publishFixed(pub, "state-network.json", opts.stateNetwork);
+      if (opts.ferries) await publishFixed(pub, "ferries.json", opts.ferries);
       await publishStats({ raw, pub, now, network: opts.network, extraSites: opts.extraSites, cameraViews: opts.cameraViews, pictureTime: opts.pictureTime, log });
     } catch (err) {
       log(`publish failed: ${(err as Error).stack ?? err}`);
