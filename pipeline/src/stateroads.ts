@@ -1,4 +1,10 @@
 import {
+  localParts,
+  meanSpeed,
+  utcHoursOfLocalDate,
+  vehiclesOf,
+  type StateDayFile,
+  type StateDaysFile,
   siteTraffic,
   type CameraPlace,
   type CounterReading,
@@ -195,4 +201,39 @@ export function stateHours(rows: readonly StateHour[], hoursUtc: string[]): Stat
     s.speed[i] = r.speed;
   }
   return { version: 1, hoursUtc, sites };
+}
+
+/** A first day of which only the last hours were collected says nothing. */
+const MIN_DAY_HOURS = 12;
+const KEEP_DAYS = 90;
+
+/** One file for every local day the rows touch, up to the last finished hour. */
+export function stateDays(rows: readonly StateHour[], today: string): StateDayFile[] {
+  const known = new Set(rows.map((r) => r.hourUtc));
+  return [...new Set([...known].map((h) => localParts(h).date))].sort().flatMap((date) => {
+    const hoursUtc = utcHoursOfLocalDate(date);
+    if (date !== today && hoursUtc.filter((h) => known.has(h)).length < MIN_DAY_HOURS) return [];
+    return [{ ...stateHours(rows, hoursUtc), date }];
+  });
+}
+
+/** Adds finished days to the history. */
+export function stateHistory(old: StateDaysFile | null, days: readonly StateDayFile[], today: string, free: ReadonlyMap<string, number>): StateDaysFile {
+  const done = new Map(days.filter((d) => d.date !== today).map((d) => [d.date, d]));
+  const dates = [...new Set([...(old?.dates ?? []), ...done.keys()])].sort().slice(-KEEP_DAYS);
+  const ids = [...new Set([...Object.keys(old?.sites ?? {}), ...[...done.values()].flatMap((d) => Object.keys(d.sites))])].sort();
+  const sites: StateDaysFile["sites"] = {};
+  for (const id of ids) {
+    const before = old?.sites[id];
+    const at = (date: string) => {
+      const day = done.get(date);
+      const i = old?.dates.indexOf(date) ?? -1;
+      const s = day?.sites[id];
+      if (day) return s ? { vehicles: vehiclesOf(s.vph), speed: meanSpeed(s.vph, s.speed) } : { vehicles: null, speed: null };
+      return { vehicles: before?.vehicles[i] ?? null, speed: before?.speed[i] ?? null };
+    };
+    const all = dates.map(at);
+    if (all.some((x) => x.vehicles !== null)) sites[id] = { vehicles: all.map((x) => x.vehicles), speed: all.map((x) => x.speed) };
+  }
+  return { version: 1, dates, free: Object.fromEntries(free), sites };
 }

@@ -350,3 +350,7 @@ export type StateNowFile = {
 
 /** state-hours.json: the last 48 hours at every counter. */
 export type StateHoursFile = { version: 1; hoursUtc: string[]; sites: Record<string, { vph: (number | null)[]; speed: (number | null)[] }> };
+/** state/day/{date}.json: every counter hour by hour on one local day. */
+export type StateDayFile = StateHoursFile & { date: string };
+/** state/days.json: whole days, one value per date. Speed is weighted by flow. */
+export type StateDaysFile = { version: 1; dates: string[]; free: Record<string, number>; sites: Record<string, { vehicles: (number | null)[]; speed: (number | null)[] }> };

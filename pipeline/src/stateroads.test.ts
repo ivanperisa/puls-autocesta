@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { siteTraffic, type CounterReading, type RoadReport } from "@puls/shared";
+import { siteTraffic, utcHoursOfLocalDate, vehiclesOf, type CounterReading, type RoadReport } from "@puls/shared";
 import type { OsmWay } from "./geometry";
-import { buildStateNetwork, freeSpeeds, stateHours, stateReports, stateWeather } from "./stateroads";
+import { buildStateNetwork, freeSpeeds, stateDays, stateHistory, stateHours, stateReports, stateWeather } from "./stateroads";
 
 const way = (id: number, ref: string, nodes: number[], lons: number[]): OsmWay => ({ type: "way", id, nodes, geometry: lons.map((lon) => ({ lat: 45, lon })), tags: { ref } });
 const net = buildStateNetwork(
@@ -51,4 +51,22 @@ it("merges neighbouring sensors and converts the bridge's metres per second", ()
   const out = stateWeather([w("PELJESAC:1", 10, null), w("PELJESAC:2", 5, 8)], net, new Date("2026-12-27T21:10:00Z"));
   expect(out).toHaveLength(1);
   expect(out[0]).toMatchObject({ windGustKmh: 36, airTemperatureC: 8, near: "Grad" });
+});
+
+describe("days", () => {
+  const day = (date: string, vph: number, n = 24) => utcHoursOfLocalDate(date).slice(0, n).map((hourUtc) => ({ siteId: "a", hourUtc, vph, speed: 60 }));
+
+  it("fills one or two lost hours from their neighbours, not more", () => {
+    expect(vehiclesOf([10, null, 30])).toBe(60);
+    expect(vehiclesOf([null, 10, 10])).toBe(30);
+    expect(vehiclesOf([null, null, null, 10])).toBeNull();
+  });
+
+  it("writes today as it runs, but only whole days into the history", () => {
+    const days = stateDays([...day("2026-12-25", 5, 3), ...day("2026-12-26", 10), ...day("2026-12-27", 20, 8)], "2026-12-27");
+    expect(days.map((d) => d.date)).toEqual(["2026-12-26", "2026-12-27"]);
+    expect(days[1]!.sites.a!.vph.filter((v) => v !== null)).toHaveLength(8);
+    const old = { version: 1 as const, dates: ["2026-12-24"], free: {}, sites: { b: { vehicles: [7], speed: [50] } } };
+    expect(stateHistory(old, days, "2026-12-27", new Map([["a", 70]]))).toEqual({ version: 1, dates: ["2026-12-24", "2026-12-26"], free: { a: 70 }, sites: { a: { vehicles: [null, 240], speed: [null, 60] }, b: { vehicles: [7, null], speed: [50, null] } } });
+  });
 });

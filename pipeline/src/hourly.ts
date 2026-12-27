@@ -18,11 +18,13 @@ import {
   parseHakSituations,
   SOURCE_IDS,
   type CounterReading,
+  localParts,
   parseRoadReports,
   siteTraffic,
   parseWeatherBlocks,
   type CameraPlace,
   type RoadReport,
+  type StateDaysFile,
   type StateNetworkFile,
   type OldRoadsFile,
   type SituationSnapshot,
@@ -41,7 +43,7 @@ import { eventMonth, mergeEvents, type Snapshot } from "./events";
 import { locateEvent } from "./locate";
 import type { CameraViews, PictureTime } from "./cameras";
 import { oldRoadsNow } from "./oldroads";
-import { freeSpeeds, stateCameras, stateHours, stateNow, stateReports, stateWeather, type StateHour } from "./stateroads";
+import { freeSpeeds, stateDays, stateHistory, stateCameras, stateHours, stateNow, stateReports, stateWeather, type StateHour } from "./stateroads";
 import { publishStats } from "./publish";
 import type { Network } from "./network";
 import { getJsonGz, getText, putJson, putJsonGz, putJsonlGz, type Store } from "./store";
@@ -484,17 +486,29 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
       const all = [...rows, ...added];
       const last = (await readings((await listSnapshots(raw, "stateRoads", now.getTime() - HOUR_MS, now.getTime() + 1)).slice(-4))).filter((r) => now.getTime() - Date.parse(r.measuredAtUtc) <= 1.5 * HOUR_MS);
       const cameras = (await getJsonGz<Reference<CameraPlace>>(raw, "reference/hakCameras.json.gz"))?.items ?? [];
+      const free = freeSpeeds(all);
       const file = stateNow({
         now,
         network: state,
         readings: last,
-        free: freeSpeeds(all),
+        free,
         reports: stateReports([...(reports.hcEvents ?? []), ...(reports.hcRoadworks ?? [])], [...(reports.hakEvents ?? []), ...(reports.hakRoadworks ?? [])]),
         cameras: stateCameras(cameras, opts.network?.features ?? []),
         weather,
       });
       await putJson(pub, "state-now.json", file);
       await putJson(pub, "state-hours.json", stateHours(all, Array.from({ length: 48 }, (_, i) => new Date(currentHour - (48 - i) * HOUR_MS).toISOString())));
+      const history = await getJsonGz<StateDaysFile>(raw, STATE_HISTORY_KEY);
+      const today = localParts(now).date;
+      const touched = new Set(fresh.map((h) => localParts(h).date));
+      // The oldest loaded day may be cut in half by the window.
+      const cut = localParts(new Date(since + 24 * HOUR_MS)).date;
+      const days = stateDays(all, today).filter((d) => d.date > cut && (touched.has(d.date) || (d.date !== today && !history?.dates.includes(d.date))));
+      for (const d of days) await putJson(pub, `state/day/${d.date}.json`, d);
+      const next = stateHistory(history, days, today, free);
+      await putJsonGz(raw, STATE_HISTORY_KEY, next);
+      await putJson(pub, "state/days.json", next);
+      log(`state roads: ${days.length} days written, ${next.dates.length} in the history`);
       log(`state roads: ${added.length} new site-hours, ${Object.keys(file.sites).length} counters, ${file.reports.length} notices, ${file.cameras.length} cameras, ${weather.length} stations`);
     });
   }
@@ -541,6 +555,7 @@ export async function runHourly(opts: HourlyOptions): Promise<Status> {
 
 /** Days behind the "clear road" speed of the state roads. */
 const STATE_DAYS = 14;
+const STATE_HISTORY_KEY = "stats/stateDays.json.gz";
 /** Older gaps wait for the next run, so that a backfill stays within the time limit. */
 const STATE_HOURS_PER_RUN = 24;
 export const NETWORK_KEY = "network/segments.geojson";

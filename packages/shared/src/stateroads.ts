@@ -32,3 +32,28 @@ export function siteTraffic(network: StateNetworkFile, readings: readonly Readin
   }
   return out;
 }
+
+/** Hours that may be missing from a day before its total stops meaning anything. */
+const MAX_GAP_HOURS = 2;
+/** Vehicles over the given hours; a lost hour takes the mean of its neighbours. */
+export function vehiclesOf(hours: readonly (number | null)[]): number | null {
+  const gaps = hours.filter((v) => v === null).length;
+  if (hours.length === 0 || gaps === hours.length || gaps > MAX_GAP_HOURS) return null;
+  const known = (i: number, step: number): number | null => (i < 0 || i >= hours.length ? null : (hours[i] ?? known(i + step, step)));
+  return Math.round(hours.reduce<number>((sum, v, i) => {
+    if (v !== null) return sum + v;
+    const around = [known(i, -1), known(i, 1)].filter((x) => x !== null);
+    return sum + around.reduce((a, b) => a + b, 0) / around.length;
+  }, 0));
+}
+
+/** Mean speed of the vehicles, not of the hours. */
+export function meanSpeed(vph: readonly (number | null)[], speed: readonly (number | null)[]): number | null {
+  let sum = 0;
+  let n = 0;
+  speed.forEach((s, i) => {
+    const v = vph[i] ?? 0;
+    if (s !== null && v > 0) (sum += s * v), (n += v);
+  });
+  return n ? Math.round(sum / n) : null;
+}

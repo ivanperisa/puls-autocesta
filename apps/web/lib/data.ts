@@ -11,6 +11,8 @@ import type {
   RevenueFile,
   SeasonFile,
   SegmentFile,
+  StateDayFile,
+  StateDaysFile,
   StateHoursFile,
   StateNetworkFile,
   StateNowFile,
@@ -81,6 +83,8 @@ export const load = {
   restAreas: () => getData<RestAreasFile>("rest-areas.json"),
   stateNetwork: () => getData<StateNetworkFile>("state-network.json"),
   stateNow: () => getData<StateNowFile>("state-now.json"),
+  stateDays: () => getData<StateDaysFile>("state/days.json"),
+  stateDay: (date: string) => getData<StateDayFile>(`state/day/${date}.json`),
   stateHours: () => getData<StateHoursFile>("state-hours.json"),
   day: (date: string) => getData<DayFile>(`network/day/${date}.json`),
 };

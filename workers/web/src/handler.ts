@@ -7,7 +7,7 @@ export interface Env {
 /** How long browsers and the edge may reuse each kind of public file. */
 export function cacheSeconds(key: string): number {
   if (key === "status.json" || key === "now.json" || key.startsWith("live/")) return 60;
-  if (key.startsWith("network/day/")) return 300;
+  if (key.startsWith("network/day/") || key.startsWith("state/")) return 300;
   if (key === "network/segments.geojson") return 3600;
   return 600;
 }
