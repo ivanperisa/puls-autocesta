@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { RevenueFile, RevenueSegment } from "@puls/shared";
 import type { Segment } from "../lib/data";
-import { date, euros, num, pct, time } from "../lib/format";
+import { date, euros, num, pct } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { buildRoads } from "../lib/roads";
 import { Choice } from "./Board";
@@ -48,18 +48,28 @@ export function Revenue({ file, network, road }: { file: RevenueFile; network: S
 
   return (
     <section id="zarada" className="revenue">
-      {!road && (
-        <div className="figures">
-          {file.today && (
-            <div className="figure">
-              <div className="figure-value">{euros(file.today.eur, lang)}</div>
-              <div className="muted small">{t.revenueToday(time(file.today.throughUtc, lang))}</div>
-            </div>
-          )}
-          <div className="figure">
-            <div className="figure-value">{pct(day.eur ? day.heavyEur / day.eur : null, lang)}</div>
-            <div className="muted small">{t.revenueHeavy}</div>
+      {!road && day.eur > 0 && (
+        <div className="split">
+          <h3>{t.revenueWho}</h3>
+          <div className="split-bar" aria-hidden>
+            <span style={{ flexGrow: day.eur - day.heavyEur }} />
+            <span style={{ flexGrow: day.heavyEur }} />
           </div>
+          <dl>
+            {(
+              [
+                [t.revenueLight, day.eur - day.heavyEur],
+                [t.revenueHeavy, day.heavyEur],
+              ] as const
+            ).map(([label, eur]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>
+                  {euros(eur, lang)} <span className="muted">{pct(eur / day.eur, lang)}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       )}
       {!road && partial && <p className="warn small">{t.revenuePartial(pct(day.km / file.tollKm, lang), silent.map((r) => (r.km > 0 ? t.revenuePart(r.road) : r.road)).join(", "))}</p>}

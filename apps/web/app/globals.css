@@ -2036,3 +2036,55 @@ a.btn {
 .cams figcaption .muted {
   display: block;
 }
+/* One sum in two parts: the marker before each name repeats its part of the bar. */
+.split {
+  margin: 0.75rem 0 1.25rem;
+}
+.split h3 {
+  margin: 0 0 0.6rem;
+}
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.split-bar span {
+  flex-basis: 0;
+  background: #0b6b45;
+}
+.split-bar span + span {
+  background: #d8613c;
+}
+.split dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 0.6rem 0 0;
+}
+.split dt {
+  font-size: 0.9rem;
+}
+.split dt::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.4rem;
+  border-radius: 3px;
+  background: #0b6b45;
+}
+.split div + div dt::before {
+  background: #d8613c;
+}
+.split dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.split dd .muted {
+  font-size: 1rem;
+  font-weight: 400;
+}
