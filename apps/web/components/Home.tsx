@@ -12,6 +12,7 @@ import { loadLive, type Live } from "../lib/live";
 import { icy, loadSigns, loadWeather, weatherFor, type Signs, type SignSpot, type Weather } from "../lib/conditions";
 import { buildRoads, opposite } from "../lib/roads";
 import { placeAt, buildPlaces, findRoute, loadTravel, placeNamed, routeTime, type Place, type Travel } from "../lib/route";
+import { eventKind } from "../lib/events";
 import { colorFor, METRICS, NO_DATA, SCALES, valueOf, type Metric } from "../lib/scale";
 import { asCamera, asEvent, asWeather, isState, loadState, nearest, stateColour, type StateData, type StateMetric } from "../lib/stateroads";
 import { useTrips } from "../lib/trips";
@@ -259,6 +260,8 @@ export function Home({ away }: { away: boolean }) {
     const key = (v: number) => (effMetric === "speed" ? v : effMetric === "dev" ? -Math.abs(v) : -v);
     return rows.sort((a, b) => key(a.v) - key(b.v)).slice(0, LIST_ROWS);
   }, [network, values, effMetric]);
+  // "Compared with usual" needs three of the same weekday; until then the map would be all grey.
+  const hasTypical = useMemo(() => Object.values(now?.segments ?? {}).some((s) => s.dev !== null), [now]);
   const missing = [...values.values()].filter((v) => v === null).length;
   const roadEvents = useMemo(
     () =>
@@ -270,7 +273,7 @@ export function Home({ away }: { away: boolean }) {
 
   const selectedSeg = network?.find((s) => s.id === selected) ?? null;
   const segEvents = useMemo(() => (selected ? (now?.events ?? []).filter((e) => e.segmentIds.includes(selected)) : []), [now, selected]);
-  const eventTitle = useCallback((e: PublicEvent) => `${t.eventType[e.type]}: ${(lang === "en" ? e.description.en : e.description.hr) ?? ""}`.slice(0, 240), [t, lang]);
+  const eventTitle = useCallback((e: PublicEvent) => `${t.eventType[eventKind(e)]}: ${(lang === "en" ? e.description.en : e.description.hr) ?? ""}`.slice(0, 240), [t, lang]);
   const meteoTitle = useCallback(
     (w: Weather) =>
       [
@@ -431,7 +434,7 @@ export function Home({ away }: { away: boolean }) {
   const stateMapEvents = useMemo(() => stateEvents.map(asEvent), [stateEvents]);
   const stateMeteo = useMemo(() => (state?.now?.weather ?? []).map(asWeather), [state]);
   const stateMapShow = useMemo(() => ({ cameras: stateShow.cameras, meteo: stateShow.meteo, labels: stateShow.labels, events: true, trucks: false, tolls: false, signs: false, chargers: false, rest: false }), [stateShow]);
-  const stateEventTitle = useCallback((e: PublicEvent) => [`${e.road ? `${e.road}: ` : ""}${t.eventType[e.type]}`, (lang === "en" ? e.description.en : null) ?? e.description.hr].filter(Boolean).join("\n"), [t, lang]);
+  const stateEventTitle = useCallback((e: PublicEvent) => [`${e.road ? `${e.road}: ` : ""}${t.eventType[eventKind(e)]}`, (lang === "en" ? e.description.en : null) ?? e.description.hr].filter(Boolean).join("\n"), [t, lang]);
   const chooseSite = useCallback(
     (id: string | null) => {
       setSite(id);
@@ -632,7 +635,7 @@ export function Home({ away }: { away: boolean }) {
           ) : (
             <>
               <div data-peek className="now">
-                <Choice label={t.measure} name="metric" options={METRICS.map((m) => [m, t[`short_${m}`]] as const)} value={metric} onChange={setMetric} />
+                <Choice label={t.measure} name="metric" options={METRICS.filter((m) => m !== "dev" || metric === "dev" || hasTypical).map((m) => [m, t[`short_${m}`]] as const)} value={metric} onChange={setMetric} />
                 <Legend metric={effMetric} />
                 <div className="when">
                   <button aria-pressed={!slider} onClick={() => setSlider(null)}>
@@ -756,8 +759,8 @@ export function Home({ away }: { away: boolean }) {
                     <li key={e.id}>
                       <button onClick={() => e.segmentIds[0] && select(e.segmentIds[0])} disabled={!e.segmentIds[0]}>
                         <span className="event-row">
-                          <strong className={`type-${e.type}`}>
-                            {e.road} {t.eventType[e.type]}
+                          <strong className={`type-${eventKind(e)}`}>
+                            {e.road} {t.eventType[eventKind(e)]}
                           </strong>
                           <span className="clamp">{(lang === "en" ? e.description.en : e.description.hr) ?? e.description.hr ?? ""}</span>
                         </span>

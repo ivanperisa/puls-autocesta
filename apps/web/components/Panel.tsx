@@ -12,6 +12,7 @@ import { Heatmap, Plot, PlotFigure } from "./Charts";
 import type { SegmentSigns, Weather } from "../lib/conditions";
 import { Meter, SignSummary, WeatherTiles } from "./Conditions";
 import { Cameras } from "./Cameras";
+import { eventKind } from "../lib/events";
 import { Icon } from "./Icons";
 import { ShareButton } from "./Share";
 
@@ -256,7 +257,7 @@ export function EventItem({ e }: { e: PublicEvent }) {
   const text = (lang === "en" ? e.description.en : e.description.hr) ?? e.description.hr ?? e.description.en ?? "";
   return (
     <li className={`event event-${e.type}`}>
-      <div className="event-type">{t.eventType[e.type]}</div>
+      <div className="event-type">{t.eventType[eventKind(e)]}</div>
       <div>{text}</div>
       <div className="muted small">
         {t.eventStarted}: {time(e.startedAtUtc, lang, true)}

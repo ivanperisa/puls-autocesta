@@ -9,9 +9,10 @@ import { getData, load, type Segment } from "../lib/data";
 import type { NowFile } from "@puls/shared";
 import { date, eur } from "../lib/format";
 import { useLang, type Lang } from "../lib/i18n";
-import { buildPlaces, findRoute, loadTravel, placeNamed, routeTime, routeTolls, type Travel } from "../lib/route";
+import { buildPlaces, findRoute, loadTravel, placeNamed, discounted, routeTime, routeTolls, type Travel } from "../lib/route";
 import { buildFares, exitsBetween, placeOfStation, stationOptions } from "../lib/tolls";
-import { Board, Odometer } from "./Board";
+import { encOff, setPrefs, usePrefs, type Enc } from "../lib/prefs";
+import { Board, Choice, Odometer } from "./Board";
 import { Tools } from "./Header";
 import { Icon } from "./Icons";
 import { OldRoad, useOldRoad } from "./OldRoad";
@@ -28,7 +29,8 @@ export function Tolls() {
   const [history, setHistory] = useState<TollHistoryFile | null>(null);
   const [from, setFrom] = useState("Zagreb");
   const [to, setTo] = useState("Split");
-  const [cls, setCls] = useState<TollClass>("I");
+  const { cls, enc } = usePrefs();
+  const setCls = (c: TollClass) => setPrefs({ cls: c, litres: null });
   const [network, setNetwork] = useState<Segment[]>([]);
   const [now, setNow] = useState<NowFile | null>(null);
   const [travel, setTravel] = useState<Map<string, Travel>>(new Map());
@@ -39,7 +41,7 @@ export function Tolls() {
     if (q.get("od")) setFrom(q.get("od")!);
     if (q.get("do")) setTo(q.get("do")!);
     const k = q.get("k");
-    if ((TOLL_CLASSES as readonly string[]).includes(k ?? "")) setCls(k as TollClass);
+    if ((TOLL_CLASSES as readonly string[]).includes(k ?? "")) setPrefs({ cls: k as TollClass });
     setReady(true);
     load.network().then((n) => {
       const all = n?.features.filter((f) => !f.properties.composite) ?? [];
@@ -98,6 +100,7 @@ export function Tolls() {
   const priceOf = (i: number) => (hit ? hit.prices[i]! : parts(i).reduce((s, p) => s + p.eur, 0) || null);
   const paid = parts(ci);
   const total = priceOf(ci) ?? 0;
+  const less = discounted(hit ? [{ from, to, eur: total }] : paid, encOff(enc, new Date().getMonth() + 1));
   const stops = hit ? [{ name: from, eur: 0 }, ...exitsOnWay.map((x) => ({ name: x.name, eur: x.fare.prices[ci]! })), { name: to, eur: total }] : [];
 
   return (
@@ -138,6 +141,13 @@ export function Tolls() {
         <p className="muted small vehicle-name">
           {cls}: {t.tollClasses[cls]}
         </p>
+        <Choice label="ENC" name="toll-enc" options={(["none", "enc", "season"] as Enc[]).map((e) => [e, t.enc[e]!] as const)} value={enc} onChange={(e) => setPrefs({ enc: e })} />
+        {less > 0 && (
+          <p className="enc-price">
+            {t.withEnc} <strong>{eur(total - less, lang)}</strong>
+            <span className="muted small">{t.encNote}</span>
+          </p>
+        )}
         <div className="actions">
         {onMap && (
           <Link prefetch={false} className="btn with-icon" href={`/?od=${encodeURIComponent(a.name)}&do=${encodeURIComponent(b.name)}${lang === "en" ? "&lang=en" : ""}`}>
@@ -185,11 +195,8 @@ export function Tolls() {
         </section>
       )}
 
-      {hit && <section>
+      {hit && changes.length > 0 && <section>
         <h3>{t.tollHistory}</h3>
-        {changes.length === 0 ? (
-          <p className="muted">{t.tollNoChanges(date((history?.sinceUtc ?? file.changedAtUtc).slice(0, 10), lang))}</p>
-        ) : (
           <ul>
             {changes.map((c) => (
               <li key={c.at}>
@@ -197,10 +204,9 @@ export function Tolls() {
               </li>
             ))}
           </ul>
-        )}
       </section>}
       <p className="muted small">
-        {t.tollNote} {t.tollChecked(date(file.checkedAtUtc.slice(0, 10), lang))}
+        {t.tollNote} {t.tollChecked(date(file.checkedAtUtc.slice(0, 10), lang))}{hit && changes.length === 0 && ` ${t.tollNoChanges(date((history?.sinceUtc ?? file.changedAtUtc).slice(0, 10), lang))}`}
       </p>
       </div>
     </main>

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Bone, RowBones } from "./Skeleton";
 import { useEffect, useMemo, useState } from "react";
 import { TOLL_CLASSES, type Camera, type NowFile, type PublicEvent, type RestArea, type TollFile } from "@puls/shared";
@@ -13,13 +12,15 @@ import type { OldTrip } from "../lib/oldroad";
 import { sameTrip, toggleTrip, useTrips } from "../lib/trips";
 import { Cameras } from "./Cameras";
 import { LimitSign } from "./Conditions";
+import { TripCost } from "./TripCost";
+import { eventKind } from "../lib/events";
+import { usePrefs } from "../lib/prefs";
 import { Departure } from "./Departure";
 import { Icon } from "./Icons";
 import { OldRoad } from "./OldRoad";
 import { ShareButton } from "./Share";
 import { facilityList, stationName, titleCase, TruckList } from "./Panel";
 
-const CAR = TOLL_CLASSES.indexOf("I");
 /** Below this the delay is noise in HAC's estimate. */
 export const DELAY_MIN_S = 120;
 const ORDER = ["closure", "accident", "roadworks"];
@@ -47,6 +48,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
   const [tolls, setTolls] = useState<TollFile | null>(null);
   useEffect(() => void getData<TollFile>("tolls.json").then(setTolls), []);
 
+  const prefs = usePrefs();
   const trip = { od: from.name, do: to.name };
   const kept = useTrips().some((x) => sameTrip(x, trip));
 
@@ -68,8 +70,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
   const { totalS, delayS, km, assumed } = routeTime(legs, travel, now?.segments ?? {});
   const start = titleCase(legs[0]!.properties.fromJunction);
   const end = titleCase(legs.at(-1)!.properties.toJunction);
-  const toll = tolls ? tripToll(legs, tolls, CAR) : null;
-  const paid = toll?.parts ?? [];
+  const toll = tolls ? tripToll(legs, tolls, TOLL_CLASSES.indexOf(prefs.cls)) : null;
 
   const here = weather.filter((w) => w.nearestSegmentId && order.has(w.nearestSegmentId));
   const extreme = (value: (w: Weather) => number | null, sign: 1 | -1) =>
@@ -88,6 +89,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
   const chargers = rest.filter((a) => a.facilities.includes("electricChargingStation"));
   const listed = chargers.map((a) => a.updatedAtUtc).filter((d): d is string => !!d).sort()[0];
 
+  const along = camerasOn(cameras, legs);
   return (
     <div className="panel">
       <div data-peek>
@@ -113,7 +115,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
                 <Bone w="5rem" />
               )}
             </div>
-            <div className="muted small">{toll?.state === "free" ? t.tollNone : toll?.state === "unknown" ? t.tollUnknown : t.tollCar}</div>
+            <div className="muted small">{toll?.state === "free" ? t.tollNone : toll?.state === "unknown" ? t.tollUnknown : t.tollFor(prefs.cls)}</div>
           </div>
         </div>
       </div>
@@ -140,8 +142,8 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
               <li key={e.id}>
                 <button onClick={() => onSelect(e.segmentIds.find((id) => order.has(id))!)}>
                   <span className="event-row">
-                    <strong className={`type-${e.type}`}>
-                      {e.road} {t.eventType[e.type]}
+                    <strong className={`type-${eventKind(e)}`}>
+                      {e.road} {t.eventType[eventKind(e)]}
                     </strong>
                     <span className="clamp">{(lang === "en" ? e.description.en : e.description.hr) ?? e.description.hr ?? ""}</span>
                   </span>
@@ -152,42 +154,27 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
         )}
       </section>
 
-      <Departure legs={legs} />
+      {tolls && <TripCost legs={legs} km={km} file={tolls} />}
 
-      {paid.length > 0 && (
-        <section>
-          <h3>{t.routeToll}</h3>
-          <dl className="facts">
-            {paid.map((p) => (
-              <div key={`${p.from}${p.to}`}>
-                <dt>{p.from === p.to ? p.from : `${p.from} – ${p.to}`}</dt>
-                <dd>{eur(p.eur, lang)}</dd>
-              </div>
-            ))}
-            {paid.length > 1 && (
-              <div>
-                <dt>{t.total}</dt>
-                <dd>{eur(toll!.eur, lang)}</dd>
-              </div>
-            )}
-          </dl>
-          <p className="muted small">{t.routeTollNote}</p>
-          {toll?.state === "least" && <p className="muted small">{t.tollLeastNote}</p>}
-          {paid.length === 1 && paid[0]!.from !== paid[0]!.to && (
-            <Link prefetch={false} className="link" href={`/cestarina/?od=${encodeURIComponent(paid[0]!.from)}&do=${encodeURIComponent(paid[0]!.to)}${lang === "en" ? "&lang=en" : ""}`}>
-              {t.tollOther}
-            </Link>
-          )}
-        </section>
-      )}
+      <Departure legs={legs} />
 
       {tolls && <OldRoad old={oldRoad} km={km} s={totalS} toll={toll!.eur} roads={[...new Set(legs.map((s) => s.properties.road))]} />}
 
-      <Cameras cameras={camerasOn(cameras, legs)} title={t.camerasRoute} onOpen={onCamera} />
+      {along.length > 0 && (
+        <details className="more">
+          <summary>
+            {t.camerasRoute} <span className="muted count">{along.length}</span>
+          </summary>
+          <Cameras bare cameras={along} title={t.camerasRoute} onOpen={onCamera} />
+        </details>
+      )}
 
       {here.length > 0 && (
-        <section>
-          <h3>{t.routeWeather}</h3>
+        <details className="more">
+          <summary>
+            {t.routeWeather}
+            {cold && <span className="muted count">{num(cold.roadSurfaceTemperatureC, lang, 1)} °C</span>}
+          </summary>
           {here.some(icy) && <p className="small warn">{t.icyHint}</p>}
           <ul className="rows">
             {surface.length > 0 && (
@@ -211,11 +198,13 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
                 ),
             )}
           </ul>
-        </section>
+        </details>
       )}
 
-      <section className="strip one-way">
-        <h3>{t.routeSegments}</h3>
+      <details className="more strip one-way">
+        <summary>
+          {t.routeSegments} <span className="muted count">{legs.length}</span>
+        </summary>
         <ol>
           {legs.map((s, i) => {
             const p = s.properties;
@@ -238,11 +227,13 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
             );
           })}
         </ol>
-      </section>
+      </details>
 
       {rest.length > 0 && (
-        <section>
-          <h3>{t.restAreas}</h3>
+        <details className="more">
+          <summary>
+            {t.restAreas} <span className="muted count">{rest.length}</span>
+          </summary>
           <p className="muted small">
             {t.restCount(rest.length, chargers.length)} {listed && t.restSource(date(listed.slice(0, 10), lang))}
           </p>
@@ -260,7 +251,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
       <TruckList trucks={trucks.filter((p) => order.has(p.segmentId)).sort((a, b) => order.get(a.segmentId)! - order.get(b.segmentId)!)} />
     </div>

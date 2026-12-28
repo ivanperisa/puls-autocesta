@@ -7,6 +7,7 @@ import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Popup as MlPopup } fro
 import type { Camera, PublicEvent, RestArea } from "@puls/shared";
 import { icy, type SignSpot, type Weather } from "../lib/conditions";
 import { useDark } from "../lib/theme";
+import { eventKind } from "../lib/events";
 import { titleCase } from "./Panel";
 import type { Segment, TollStation, TruckPark } from "../lib/data";
 import type { Place } from "../lib/route";
@@ -76,7 +77,7 @@ export type StateLayer = {
 };
 
 const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE ?? "https://tiles.openfreemap.org/styles/positron";
-const EVENT_COLORS: Record<string, string> = { accident: "#b3261e", closure: "#1b2420", roadworks: "#b45f06", weather: "#2b6cb0", other: "#5f6b66" };
+const EVENT_COLORS: Record<string, string> = { accident: "#b3261e", closure: "#1b2420", partial: "#b45f06", exit: "#b45f06", roadworks: "#b45f06", weather: "#2b6cb0", other: "#5f6b66" };
 
 const COAST: [number, number, number, number] = [14.0, 42.6, 18.2, 45.35];
 
@@ -463,7 +464,7 @@ export function MapView(p: Props) {
             .map((e) => ({
               type: "Feature",
               geometry: { type: "Point", coordinates: [e.position!.lon, e.position!.lat] },
-              properties: { color: EVENT_COLORS[e.type] ?? "#7f8c8d", icon: e.type === "accident" ? "!" : e.type === "closure" ? "×" : e.type === "roadworks" ? "" : "i", from: q.state && !q.state.road && e.type === "roadworks" ? 7.5 : 0, title: q.eventTitle(e), segment: e.segmentIds[0] ?? "" },
+              properties: { color: EVENT_COLORS[eventKind(e)] ?? "#7f8c8d", icon: e.type === "accident" ? "!" : eventKind(e) === "closure" ? "×" : e.type === "closure" ? "!" : e.type === "roadworks" ? "" : "i", from: q.state && !q.state.road && e.type === "roadworks" ? 7.5 : 0, title: q.eventTitle(e), segment: e.segmentIds[0] ?? "" },
             }))
         : [],
     });

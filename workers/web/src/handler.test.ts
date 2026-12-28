@@ -40,6 +40,7 @@ describe("web worker", () => {
     expect(r.status).toBe(200);
     expect(r.headers.get("x-robots-tag")).toBeNull();
     expect(r.headers.get("content-security-policy")).toContain("tiles.openfreemap.org");
+    expect(r.headers.get("content-security-policy")).toContain("script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com");
   });
 
   it("serves data from the public bucket with types and caching", async () => {

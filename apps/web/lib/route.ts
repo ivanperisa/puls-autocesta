@@ -246,3 +246,9 @@ export function tripToll(legs: Segment[], file: TollFile, classIndex: number): T
   if (parts.length) return { parts, eur, state: open ? "least" : "exact" };
   return { parts, eur, state: open || legs.every((l) => l.properties.road === "A10") ? "unknown" : "free" };
 }
+
+/** Concessions with their own ENC contracts: HAC's discount is not promised there. */
+const OTHER_OPERATORS = new Set(["Zaprešić", "Mokrice", "Začretje", "Krapina", "Đurmanec", "Trakošćan", "Tunel Učka", "Vranja", "Lupoglav", "Cerovlje", "Ivoli", "Rogovići", "Žminj", "Kanfanar", "Medaki", "Baderna", "Višnjan", "Nova Vas", "Umag", "Buje", "Vodnjan sjever", "Vodnjan jug", "Pula"].map(plain));
+
+/** What HAC's ENC discount takes off these tolls. */
+export const discounted = (parts: readonly Toll[], off: number) => parts.filter((p) => !OTHER_OPERATORS.has(plain(p.from))).reduce((a, p) => a + p.eur * off, 0);

@@ -37,12 +37,13 @@ const SECURITY_HEADERS: Record<string, string> = {
   "permissions-policy": "geolocation=(self), camera=(), microphone=()",
   "content-security-policy": [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    // Cloudflare counts visits without cookies; it adds its script to the pages itself.
+    "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
     "style-src 'self' 'unsafe-inline'",
     // The last three serve the pictures of the roadside cameras.
     "img-src 'self' data: blob: https://tiles.openfreemap.org https://cro3-tmp.hac.hr https://kamere.binaistra.com https://www.hak.hr",
     "font-src 'self' https://tiles.openfreemap.org",
-    "connect-src 'self' https://tiles.openfreemap.org",
+    "connect-src 'self' https://tiles.openfreemap.org https://cloudflareinsights.com",
     "worker-src 'self' blob:",
     "frame-ancestors 'none'",
   ].join("; "),

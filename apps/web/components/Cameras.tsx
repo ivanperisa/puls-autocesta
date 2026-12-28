@@ -13,7 +13,7 @@ export const cameraDirection = (c: Camera, t: ReturnType<typeof useLang>["t"]) =
 const REFRESH_MS = 2 * 60_000;
 
 /** A row of road pictures to swipe through. A camera that sends nothing disappears. */
-export function Cameras({ cameras, title, onOpen }: { cameras: Camera[]; title: string; onOpen: (id: string) => void }) {
+export function Cameras({ cameras, title, onOpen, bare = false }: { bare?: boolean; cameras: Camera[]; title: string; onOpen: (id: string) => void }) {
   const { t } = useLang();
   const [broken, setBroken] = useState<Set<string>>(new Set());
   const [, refresh] = useState(0);
@@ -25,9 +25,11 @@ export function Cameras({ cameras, title, onOpen }: { cameras: Camera[]; title: 
   if (shown.length === 0) return null;
   return (
     <section>
-      <h3>
-        {title} <span className="muted count">{shown.length}</span>
-      </h3>
+      {!bare && (
+        <h3>
+          {title} <span className="muted count">{shown.length}</span>
+        </h3>
+      )}
       <ul className="cams" data-swipe tabIndex={0} aria-label={title}>
         {shown.map((c) => (
           <li key={c.id}>

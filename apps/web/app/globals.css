@@ -365,6 +365,66 @@ main,
   font-weight: 600;
   opacity: 1;
 }
+.cost-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.25rem;
+}
+.cost-total strong {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+.cost-part {
+  color: var(--muted);
+}
+.cost .vehicles {
+  margin-top: 1rem;
+}
+.cost .vehicle-name {
+  margin: 0.4rem 0 0.75rem;
+}
+.cost-set {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.7fr;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+.cost-set label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.cost-set input,
+.cost-set select {
+  width: 100%;
+  height: 44px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.cost-back {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  margin-top: 0.4rem;
+}
+.enc-price {
+  margin: 0.25rem 0 0;
+}
+.enc-price .muted {
+  display: block;
+}
+.type-partial,
+.type-exit {
+  color: var(--works);
+}
 .maplibregl-popup-content {
   outline: 1px solid var(--line);
 }
