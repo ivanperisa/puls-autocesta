@@ -7,7 +7,17 @@ import { current, lineRef, readChoice, stopRef } from "./transit";
 
 export const TRANSIT_COLOUR = "#8a3a6b";
 const TRAM = "#1f5fa8";
-export type CityShow = { garages: boolean; bikeParking: boolean; bikeLanes: boolean };
+export type CityShow = { bikeParking: boolean; bikeLanes: boolean };
+
+const NONE: CityPlaces["garages"] = [];
+/** Public garages in Zagreb, for drivers: beside motorways and state roads. */
+export function useGarages(on: boolean) {
+  const [all, setAll] = useState<CityPlaces["garages"] | null>(null);
+  useEffect(() => {
+    if (on && !all) void getData<CityPlaces>("transit/zet/city.json").then((c) => c && setAll(c.garages));
+  }, [on, all]);
+  return { shown: on && all ? all : NONE, count: all?.length ?? null };
+}
 
 /** What the public transport network shows: cities from afar, stops and lines once an operator is chosen. */
 export function useTransit(active: boolean, site: string | null) {
@@ -20,7 +30,7 @@ export function useTransit(active: boolean, site: string | null) {
   const [nets, setNets] = useState<Record<string, TransitNetwork | null>>({});
   const [city, setCity] = useState<CityPlaces | null>(null);
   const [mode, setMode] = useState<TransitMode>("tram");
-  const [show, setShow] = useState<CityShow>({ garages: false, bikeParking: false, bikeLanes: false });
+  const [show, setShow] = useState<CityShow>({ bikeParking: false, bikeLanes: false });
   useEffect(() => {
     if (active && !index) void getData<TransitIndex>("transit/index.json").then(setIndex);
   }, [active, index]);
@@ -49,7 +59,6 @@ export function useTransit(active: boolean, site: string | null) {
       picked: line ? lineRef(op!, line) : null,
       stops: op ? (net?.stops ?? []).filter((s) => stop !== null || s.lines.some((l) => drawn.has(l))).map((s) => ({ ref: stopRef(op, s), lon: s.lon, lat: s.lat, name: s.name })) : [],
       cities: op ? [] : operators.filter((o) => o.city).map((o) => ({ ref: o.id, lon: o.lon, lat: o.lat, name: o.city! })),
-      garages: op === "zet" && show.garages ? (city?.garages ?? []) : [],
       bikeParking: op === "zet" && show.bikeParking ? (city?.bikeParking ?? []) : [],
       bikeLanes: op === "zet" && show.bikeLanes ? (city?.bikeLanes ?? []) : [],
     };

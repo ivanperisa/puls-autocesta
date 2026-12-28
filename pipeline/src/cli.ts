@@ -1,4 +1,5 @@
 import type { CameraViews } from "./cameras";
+import { STREET_AREAS, streetsKey, streetsQuery } from "./streets";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,6 +58,8 @@ network (map segments):
   --out     output directory (default data/network)
 
 osm: download the motorways, the state roads next to them and all state roads from Overpass into reference/osm-*.json.gz
+
+streets: download the streets and rails that public transport lines are drawn along into reference/osm-streets-*.json.gz
 
 check: exit 1 when counter data or the published statistics are more than 2 hours old
 
@@ -210,6 +213,10 @@ async function main() {
     await osmDownload(OVERPASS_QUERY, OSM_KEY);
     await osmDownload(OLD_ROADS_QUERY, OLD_ROADS_KEY);
     return osmDownload(STATE_ROADS_QUERY, STATE_ROADS_KEY);
+  }
+  if (command === "streets") {
+    for (const id of Object.keys(STREET_AREAS)) await osmDownload(streetsQuery(id), streetsKey(id));
+    return;
   }
   if (command === "site") return uploadSite();
   if (command !== "hourly" && command !== "check" && command !== "transit") {

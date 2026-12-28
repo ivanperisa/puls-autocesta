@@ -7,6 +7,7 @@
     "hourly": "tsx src/cli.ts hourly",
     "network": "tsx src/cli.ts network",
     "osm": "tsx src/cli.ts osm",
+    "streets": "tsx src/cli.ts streets",
     "transit": "tsx src/cli.ts transit",
     "check": "tsx src/cli.ts check",
     "site": "tsx src/cli.ts site",

@@ -2,9 +2,10 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addDays, localParts, type CityPlaces, type FerryFile, type FerryTimes, type TransitIndex, type TransitMode, type TransitNetwork, type TransitOperator, type TransitTimes } from "@puls/shared";
-import { distanceM, simplify } from "./geometry";
+import { distanceM, simplify, type OsmWay } from "./geometry";
 import { eachRow, minutes, readCalendar, servicesOn } from "./gtfs";
-import { getJson, putJson, type Store } from "./store";
+import { getJson, getJsonGz, putJson, type Store } from "./store";
+import { STREET_AREAS, Streets, streetsKey } from "./streets";
 
 type XY = [number, number];
 type Source = { id: string; name: string; city: string | null; center: XY; /** Names arrive in capitals. */ caps?: boolean };
@@ -32,7 +33,19 @@ export const dashed = (s: string) => s.replace(/\s+[-–]\s*|\s*[-–]\s+|(?<=\p
 /** Karlovac writes the direction beside the number: "4 Rožen Breg VIA D.Rečica" is the line 4. */
 export const lineNumber = (no: string) => /^(\d+)\s+\D/.exec(no)?.[1] ?? null;
 
-export async function buildOperator(zip: string, source: Source, today: string): Promise<{ operator: TransitOperator; network: TransitNetwork; times: TransitTimes[] }> {
+/** Both directions and the variants of a line, as few as cover every stretch between two stops; at most five. */
+export function covering(patterns: readonly string[][]): string[][] {
+  const seen = new Set<string>();
+  return patterns
+    .filter((p) => {
+      const fresh = p.slice(1).map((s, i) => `${p[i]}>${s}`).filter((k) => !seen.has(k));
+      fresh.forEach((k) => seen.add(k));
+      return fresh.length > 0;
+    })
+    .slice(0, 5);
+}
+
+export async function buildOperator(zip: string, source: Source, today: string, ways: readonly OsmWay[] = []): Promise<{ operator: TransitOperator; network: TransitNetwork; times: TransitTimes[] }> {
   const tidy = (s: string) => (source.caps ? softCase(s) : s).replace(/\s+/g, " ").trim();
   const { calendar, exceptions } = await readCalendar(zip);
   // Yesterday too: its last buses run after midnight.
@@ -80,8 +93,8 @@ export async function buildOperator(zip: string, source: Source, today: string):
 
   const linesAt = new Map<string, Set<string>>();
   const departures = new Map<string, Map<string, Set<number>>>();
-  /** The longest run of each line, for lines without a drawn shape. */
-  const longest = new Map<string, string[]>();
+  /** The stops of the runs of each line, for lines without a drawn shape. */
+  const patternsOf = new Map<string, Map<string, { stops: string[]; runs: number }>>();
   let trip = "";
   let run: { stop: string; seq: number; minute: number | null }[] = [];
   const finish = () => {
@@ -89,7 +102,9 @@ export async function buildOperator(zip: string, source: Source, today: string):
     if (!x || run.length < 2) return;
     run.sort((a, b) => a.seq - b.seq);
     const stops = run.flatMap((r) => place.get(r.stop) ?? []);
-    if (stops.length > (longest.get(x.route)?.length ?? 0)) longest.set(x.route, stops);
+    const ways = patternsOf.get(x.route) ?? patternsOf.set(x.route, new Map()).get(x.route)!;
+    const same = ways.get(stops.join()) ?? ways.set(stops.join(), { stops, runs: 0 }).get(stops.join())!;
+    same.runs++;
     for (const s of stops) (linesAt.get(s) ?? linesAt.set(s, new Set()).get(s)!).add(x.route);
     if (x.service < 0) return;
     const head = x.head || at.get(stops.at(-1)!)?.name || "";
@@ -119,12 +134,17 @@ export async function buildOperator(zip: string, source: Source, today: string):
   for (const list of chosen.values()) for (const s of list) wanted.set(s, []);
   if (wanted.size) await eachRow(zip, "shapes", ["shape_id", "shape_pt_lon", "shape_pt_lat"], ([id, lon, lat]) => void wanted.get(id!)?.push([Number(lon), Number(lat)]));
 
-  const ids = [...routes.keys()].filter((id) => longest.has(id)).sort((a, b) => routes.get(a)!.no.localeCompare(routes.get(b)!.no, "hr", { numeric: true }) || routes.get(a)!.name.localeCompare(routes.get(b)!.name, "hr"));
+  const ids = [...routes.keys()].filter((id) => patternsOf.has(id)).sort((a, b) => routes.get(a)!.no.localeCompare(routes.get(b)!.no, "hr", { numeric: true }) || routes.get(a)!.name.localeCompare(routes.get(b)!.name, "hr"));
   const lineNo = new Map(ids.map((id, i) => [id, i]));
+  const position = (s: string): XY => [mean(at.get(s)!.lon), mean(at.get(s)!.lat)];
+  const rails = new Streets(ways.filter((w) => w.tags?.railway));
+  const roads = new Streets(ways.filter((w) => w.tags?.highway));
   const lines = ids.map((id, i) => {
     const drawn = (chosen.get(id) ?? []).map((s) => wanted.get(s)!).filter((l) => l.length > 1);
-    const straight = longest.get(id)!.map((s): XY => [mean(at.get(s)!.lon), mean(at.get(s)!.lat)]);
-    return { id: i, ...routes.get(id)!, line: (drawn.length ? drawn : [straight]).map((l) => simplify(l, 12).map(([x, y]): XY => [r5(x), r5(y)])) };
+    const patterns = [...patternsOf.get(id)!.values()].sort((a, b) => b.stops.length - a.stops.length || b.runs - a.runs);
+    // Without a street map only the longest run, straight from stop to stop.
+    const own = () => (ways.length ? covering(patterns.map((p) => p.stops)).map((p) => (routes.get(id)!.mode === "bus" ? roads : rails).route(p.map(position))) : [patterns[0]!.stops.map(position)]);
+    return { id: i, ...routes.get(id)!, line: (drawn.length ? drawn : own()).map((l) => simplify(l, 12).map(([x, y]): XY => [r5(x), r5(y)])) };
   });
 
   const keys = [...linesAt.keys()].sort((a, b) => at.get(a)!.lon[0]! - at.get(b)!.lon[0]!);
@@ -239,7 +259,7 @@ export async function transit(raw: Store, pub: Store, ferries: FerryFile, now: D
       try {
         const zip = await unpack(source.id);
         if (!zip) throw new Error("no file yet");
-        const x = await buildOperator(zip, source, today);
+        const x = await buildOperator(zip, source, today, STREET_AREAS[source.id] ? ((await getJsonGz<{ elements: OsmWay[] }>(raw, streetsKey(source.id)))?.elements ?? []) : []);
         if (!x.operator.stops) throw new Error("no stops");
         for (let i = 0; i < x.times.length; i += 20) await Promise.all(x.times.slice(i, i + 20).map((t, k) => putJson(pub, `transit/${source.id}/t${i + k}.json`, t)));
         await putJson(pub, `transit/${source.id}/network.json`, x.network);

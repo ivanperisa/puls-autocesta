@@ -30,7 +30,7 @@ import { distanceKm } from "../lib/conditions";
 import { FERRIES, isFerries, lineId, lineName, offMotorway } from "../lib/ferries";
 import { TransitPanel } from "./TransitPanel";
 import { isTransit } from "../lib/transit";
-import { useTransit } from "../lib/useTransit";
+import { useGarages, useTransit } from "../lib/useTransit";
 import { Layers, type LayerGroup } from "./Layers";
 import { useStored } from "../lib/stored";
 import { FerryPanel } from "./FerryPanel";
@@ -87,6 +87,8 @@ export function Home({ away }: { away: boolean }) {
   const [stateMetric, setStateMetric] = useState<StateMetric>("speed");
   const [site, setSite] = useState<string | null>(null);
   const transit = useTransit(onTransit, site);
+  const [cityOn, setCityOn] = useStored("layers-city", { garages: false });
+  const garages = useGarages(cityOn.garages && !onTransit && !onFerries);
   const [focus, setFocus] = useState<{ lon: number; lat: number; title: string } | null>(null);
   const [stateShow, setStateShow] = useStored<StateLayers>("layers-state", STATE_SHOW);
   const [signs, setSigns] = useState<Signs | null>(null);
@@ -532,10 +534,11 @@ export function Home({ away }: { away: boolean }) {
   const today = localParts(new Date()).date;
 
   const flip = <T extends Record<string, boolean>>(v: T, set: (v: T) => void) => (k: keyof T & string, label: string, count?: number | null) => ({ key: k, label, on: v[k]!, count, toggle: () => set({ ...v, [k]: !v[k] }) });
+  const garageLayer = () => flip(cityOn, setCityOn)("garages", t.garages, garages.count);
   const layerGroups = (): LayerGroup[] => {
     if (onTransit) {
       const f = flip(transit.show, transit.setShow);
-      return [{ title: t.alsoOnMap, items: [f("garages", t.garages, transit.city?.garages.length), f("bikeParking", t.bikeParking, transit.city?.bikeParking.length), f("bikeLanes", t.bikeLanes)] }];
+      return [{ title: t.alsoOnMap, items: [f("bikeParking", t.bikeParking, transit.city?.bikeParking.length), f("bikeLanes", t.bikeLanes)] }];
     }
     if (inState) {
       const f = flip(stateShow, setStateShow);
@@ -543,7 +546,7 @@ export function Home({ away }: { away: boolean }) {
       const n = (works: boolean) => (onFerries ? null : reports.filter((x) => (road === "D" || x.road === road) && (x.type === "roadworks") === works).length);
       return [
         { title: t.layersRoad, items: [f("closures", t.stateClosed, n(false)), f("roadworks", t.eventTypes.roadworks!, n(true))] },
-        { title: t.layersBeside, items: [f("cameras", t.layerCameras, onFerries ? portCameras.length : stateCameras.length), ...(onFerries ? [] : [f("meteo", t.layerMeteo, state?.now?.weather.length), f("labels", t.layerLabels)])] },
+        { title: t.layersBeside, items: [f("cameras", t.layerCameras, onFerries ? portCameras.length : stateCameras.length), ...(onFerries ? [] : [f("meteo", t.layerMeteo, state?.now?.weather.length), f("labels", t.layerLabels), garageLayer()])] },
       ];
     }
     const e = flip(typesOn, setTypesOn);
@@ -553,7 +556,7 @@ export function Home({ away }: { away: boolean }) {
       { title: t.layersRoad, items: [...EVENT_TYPES.map((ty) => e(ty, t.eventTypes[ty]!, open(ty))), f("signs", t.layerSigns, signs?.spots.length)] },
       {
         title: t.layersBeside,
-        items: [f("cameras", t.layerCameras, cameras.length), f("rest", t.layerRest, rest?.areas.length), f("chargers", t.layerChargers, chargers.length), f("tolls", t.layerTolls, fixed.tolls.length), f("trucks", t.layerTrucks, fixed.trucks.length)],
+        items: [f("cameras", t.layerCameras, cameras.length), f("rest", t.layerRest, rest?.areas.length), f("chargers", t.layerChargers, chargers.length), f("tolls", t.layerTolls, fixed.tolls.length), f("trucks", t.layerTrucks, fixed.trucks.length), garageLayer()],
         extra: show.trucks && (
                   <fieldset className="needs">
                     <legend className="small muted">{t.truckNeeds}</legend>
@@ -618,6 +621,7 @@ export function Home({ away }: { away: boolean }) {
           oldRoad={oldLines}
           onLayers={onTransit && transit.op !== "zet" ? null : () => setLayersOpen(true)}
           layersLabel={t.layers}
+          garages={garages.shown}
           show={inState ? stateMapShow : show}
           view={view}
           onView={setView}
@@ -626,8 +630,8 @@ export function Home({ away }: { away: boolean }) {
       {layersOpen && (
         <Layers
           groups={layerGroups()}
-          note={onTransit ? t.cityNote : undefined}
-          onReset={onTransit ? undefined : () => (inState ? setStateShow(STATE_SHOW) : (setShow(SHOW), setTypesOn(TYPES_SHOW), setNeeds(new Set())))}
+          note={onTransit ? t.cityNote : cityOn.garages && !onFerries ? t.garagesNote : undefined}
+          onReset={onTransit ? undefined : () => (setCityOn({ garages: false }), inState ? setStateShow(STATE_SHOW) : (setShow(SHOW), setTypesOn(TYPES_SHOW), setNeeds(new Set())))}
           onClose={() => setLayersOpen(false)}
         />
       )}

@@ -3136,3 +3136,12 @@ a.btn {
     --chips: calc(var(--net) + 51px);
   }
 }
+
+/* The open menu lies over the sheet. */
+.home > .road-bar:has(.net-list) {
+  z-index: 4;
+}
+.net-list {
+  max-height: calc(100dvh - 14rem);
+  overflow-y: auto;
+}

@@ -56,6 +56,7 @@ type Props = {
   state: StateLayer | null;
   /** The trip can be marked on the map: by a tap while `on`, by a long press or the right button at any time. */
   pick: { on: boolean; start: [number, number] | null; startIsFrom: boolean; at: (at: { lon: number; lat: number }, kmPerPx: number) => { place: Place; title: string; note: string | null } | null; onTap: (p: Place) => void; onSet: (field: "from" | "to", p: Place) => void; from: string; to: string };
+  garages: { name: string; lon: number; lat: number }[];
   show: { cameras: boolean; trucks: boolean; tolls: boolean; events: boolean; signs: boolean; chargers: boolean; meteo: boolean; rest: boolean; labels: boolean };
   view: View;
   onView: (v: View) => void;
@@ -69,7 +70,6 @@ export type TransitLayer = {
   picked: string | null;
   stops: { ref: string; lon: number; lat: number; name: string }[];
   cities: { ref: string; lon: number; lat: number; name: string }[];
-  garages: { name: string; lon: number; lat: number }[];
   bikeParking: [number, number][];
   bikeLanes: [number, number][][];
 };
@@ -235,6 +235,7 @@ export function MapView(p: Props) {
         m.addImage("charger", drawCharger(), { pixelRatio: 3 });
         m.addImage("camera", drawCamera(), { pixelRatio: 3 });
         m.addImage("view", drawView(), { pixelRatio: 3 });
+        m.addImage("garage", drawLetter("P", "#6a4c93", "#fff", 8), { pixelRatio: 3 });
         m.addImage("truck", drawLetter("P", "#1f5fa8", "#fff", 8), { pixelRatio: 3 });
         m.addImage("toll", drawLetter("€", "#fff", "#0b6b45", 24), { pixelRatio: 3 });
         // Each direction is drawn on its right-hand side of the road (driving on the right).
@@ -269,7 +270,6 @@ export function MapView(p: Props) {
         m.addLayer({ id: "transit-lines", type: "line", source: "transit-lines", layout: { "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "opacity"] }, paint: { "line-color": ["get", "color"], "line-opacity": ["get", "opacity"], "line-width": ["interpolate", ["linear"], ["zoom"], 6, ["case", ["get", "on"], 3, 1.2], 12, ["case", ["get", "on"], 5, 2.5], 15, ["case", ["get", "on"], 7, 4]] } });
         m.addLayer({ id: "transit-stops", type: "circle", source: "transit-stops", minzoom: 6.5, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 1.5, 11, 2.5, 14, 6, 16, 9], "circle-color": "#ffffff", "circle-stroke-color": "#8a3a6b", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 7, 1, 14, 2.5] } });
         m.addLayer({ id: "bike-parking", type: "circle", source: "bike-parking", minzoom: 11, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2, 15, 6], "circle-color": "#2e7d32", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5 } });
-        m.addLayer({ id: "garages", type: "symbol", source: "garages", minzoom: 10, layout: { "icon-image": "truck", "icon-size": 1.1, "icon-allow-overlap": true } });
         m.addLayer({ id: "transit-selected", type: "circle", source: "transit-stops", filter: ["==", ["get", "ref"], ""], paint: { "circle-radius": 9, "circle-color": "#8a3a6b", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
         m.addLayer({
           id: "transit-names",
@@ -359,6 +359,7 @@ export function MapView(p: Props) {
         m.addLayer({ id: "chargers", type: "symbol", source: "chargers", layout: { "icon-image": "charger", "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.7, 11, 1.1], "icon-allow-overlap": true } });
         const size = ["interpolate", ["linear"], ["zoom"], 7, 0.7, 12, 1.1] as unknown as number;
         m.addLayer({ id: "tolls", type: "symbol", source: "tolls", minzoom: 7, layout: { "icon-image": "toll", "icon-size": size, "icon-padding": 0 } });
+        m.addLayer({ id: "garages", type: "symbol", source: "garages", minzoom: 6.5, layout: { "icon-image": "garage", "icon-size": size, "icon-padding": 0 } });
         m.addLayer({ id: "trucks", type: "symbol", source: "trucks", minzoom: 6.5, layout: { "icon-image": "truck", "icon-size": size, "icon-padding": 0 } });
         m.addLayer({ id: "watching-view", type: "symbol", source: "watching", filter: ["has", "bearing"], layout: { "icon-image": "view", "icon-rotate": ["get", "bearing"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true } });
         m.addLayer({ id: "watching", type: "circle", source: "watching", paint: { "circle-radius": 17, "circle-color": "#ffffff", "circle-stroke-color": "#0b6b45", "circle-stroke-width": 4 } });
@@ -468,7 +469,7 @@ export function MapView(p: Props) {
         const { x, y } = e.point;
         const around = (d: number): [[number, number], [number, number]] => [[x - d, y - d], [x + d, y + d]];
         // Points lie on top of the road and are small: they win, with room for a finger.
-        let point: ReturnType<MlMap["queryRenderedFeatures"]>[number] | undefined = m.queryRenderedFeatures(around(6), { layers: ["cameras", "tolls", "trucks", "chargers", "signs", "events", "rest", "meteo"] })[0];
+        let point: ReturnType<MlMap["queryRenderedFeatures"]>[number] | undefined = m.queryRenderedFeatures(around(6), { layers: ["cameras", "tolls", "trucks", "chargers", "signs", "events", "rest", "meteo", "garages"] })[0];
         // A counter under the finger wins over a point beside it.
         if (latest.current.state && !m.queryRenderedFeatures(e.point, { layers: ["cameras", "events", "meteo"] }).length && m.queryRenderedFeatures(around(6), { layers: ["state-sites"] }).length) point = undefined;
         if (point?.layer.id === "events" && point.properties.segment) return latest.current.onSelect(String(point.properties.segment));
@@ -485,12 +486,6 @@ export function MapView(p: Props) {
               .queryRenderedFeatures(around(d), { layers })
               .map((f) => ({ ref: String(f.properties.ref), title: String(f.properties.title), d: f.geometry.type === "Point" ? ((q) => Math.hypot(q.x - x, q.y - y))(m.project(f.geometry.coordinates as [number, number])) : Number(f.properties.on ? 0 : 1) }))
               .sort((a, b) => a.d - b.d)[0];
-          const garage = near(8, ["garages"]);
-          if (garage) {
-            pinned = true;
-            popup!.setLngLat(e.lngLat).setText(garage.title).addTo(m);
-            return;
-          }
           const hit = near(18, ["transit-cities"]) ?? near(12, ["transit-stops"]) ?? near(8, ["transit-lines"]);
           return state.onSite(hit?.ref ?? state.transit.area);
         }
@@ -594,11 +589,11 @@ export function MapView(p: Props) {
     points("transit-lines", (tr?.lines ?? []).map((l) => ({ type: "Feature", geometry: { type: "MultiLineString", coordinates: l.line }, properties: { ref: l.ref, color: l.color, title: l.title, opacity: l.opacity, on: l.on } })));
     points("transit-stops", (tr?.stops ?? []).map((s) => point(s, { ref: s.ref, name: s.name, title: s.name })));
     points("transit-cities", (tr?.cities ?? []).map((s) => point(s, { ref: s.ref, name: s.name })));
-    points("garages", (tr?.garages ?? []).map((g) => point(g, { title: g.name })));
+    points("garages", q.garages.map((g) => point(g, { title: g.name })));
     points("bike-parking", (tr?.bikeParking ?? []).map(([lon, lat]) => point({ lon, lat }, {})));
     points("bike-lanes", tr?.bikeLanes.length ? [{ type: "Feature", geometry: { type: "MultiLineString", coordinates: tr.bikeLanes }, properties: {} }] : []);
     // Above the faded motorways, which would show through the dots.
-    if (tr) for (const id of ["transit-stops", "transit-selected", "garages", "transit-names", "transit-cities", "transit-city-names"]) m.moveLayer(id);
+    if (tr) for (const id of ["transit-stops", "transit-selected", "transit-names", "transit-cities", "transit-city-names"]) m.moveLayer(id);
     // A city has a thousand stops: from afar only its lines are drawn, or the stops of the chosen one.
     if (tr) m.setLayerZoomRange("transit-stops", tr.picked ? 8 : tr.area === "hz" ? 7 : 12.8, 24);
     m.setFilter("transit-selected", ["==", ["get", "ref"], (tr && st?.selectedSite) || ""]);
@@ -614,7 +609,7 @@ export function MapView(p: Props) {
     if (map.current && ready.current) paintMap(map.current, dark);
   }, [dark]);
 
-  useEffect(sync, [p.pick.on, p.pick.start, p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.cameras, p.cameraTitle, p.trucks, p.truckTitle, p.tolls, p.tollTitle, p.tollLink, p.oldRoad, p.state, p.road, p.route, p.show, p.selectedId, p.watching, p.eventTitle, p.meteoTitle, p.restTitle]);
+  useEffect(sync, [p.pick.on, p.pick.start, p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.cameras, p.cameraTitle, p.trucks, p.truckTitle, p.tolls, p.tollTitle, p.tollLink, p.oldRoad, p.state, p.road, p.route, p.garages, p.show, p.selectedId, p.watching, p.eventTitle, p.meteoTitle, p.restTitle]);
 
   // Bring a selected segment into the part of the map the panel does not cover.
   useEffect(() => {
