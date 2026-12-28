@@ -591,6 +591,8 @@ export function MapView(p: Props) {
     points("garages", (tr?.garages ?? []).map((g) => point(g, { title: g.name })));
     points("bike-parking", (tr?.bikeParking ?? []).map(([lon, lat]) => point({ lon, lat }, {})));
     points("bike-lanes", tr?.bikeLanes.length ? [{ type: "Feature", geometry: { type: "MultiLineString", coordinates: tr.bikeLanes }, properties: {} }] : []);
+    // Above the faded motorways, which would show through the dots.
+    if (tr) for (const id of ["transit-stops", "transit-selected", "garages", "transit-names", "transit-cities", "transit-city-names"]) m.moveLayer(id);
     // A city has a thousand stops: from afar only its lines are drawn, or the stops of the chosen one.
     if (tr) m.setLayerZoomRange("transit-stops", tr.picked ? 8 : tr.area === "hz" ? 7 : 12.8, 24);
     m.setFilter("transit-selected", ["==", ["get", "ref"], (tr && st?.selectedSite) || ""]);
@@ -676,13 +678,13 @@ export function MapView(p: Props) {
   }, [sailing, onlyOne, mapReady]);
   // An operator, one of its lines, or the whole country.
   const area = p.state?.transit ? (p.state.transit.picked ?? p.state.transit.area ?? "all") : null;
-  const areaLoaded = !!p.state?.transit?.lines.length;
+  const areaLoaded = !!p.state?.transit && p.state.transit.lines.length + p.state.transit.cities.length > 0;
   useEffect(() => {
     const m = map.current;
     const tr = latest.current.state?.transit;
     if (!m || !mapReady || !area || !tr || !areaLoaded) return;
     if (tr.stops.some((s) => s.ref === latest.current.state?.selectedSite)) return;
-    const all = tr.picked ? (tr.lines.find((l) => l.ref === tr.picked)?.line.flat() ?? []) : tr.area && tr.area !== "hz" ? middle(tr.stops) : tr.lines.flatMap((l) => l.line.flat());
+    const all = tr.picked ? (tr.lines.find((l) => l.ref === tr.picked)?.line.flat() ?? []) : tr.area && tr.area !== "hz" ? middle(tr.stops) : tr.lines.length ? tr.lines.flatMap((l) => l.line.flat()) : tr.cities.map((c): [number, number] => [c.lon, c.lat]);
     if (!all.length) return;
     const el = m.getContainer();
     keepClear(m);

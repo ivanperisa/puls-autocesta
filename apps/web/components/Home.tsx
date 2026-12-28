@@ -634,7 +634,7 @@ export function Home({ away }: { away: boolean }) {
       {viewing && <CameraViewer cameras={viewing} id={viewingId} onShow={setViewingId} onClose={() => setViewing(null)} />}
       {network === undefined && <RoadLoader />}
 
-      {!trip && !picking && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} onSite={chooseSite} ferries={{ file: ferries, port: site, onPort: chooseSite }} transit={{ operators: transit.index?.operators ?? [], op: transit.op, onOp: chooseSite }} />}
+      {!trip && !picking && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} onSite={chooseSite} ferries={{ file: ferries, port: site, onPort: chooseSite }} transit={{ operators: transit.operators, op: transit.op, onOp: chooseSite }} />}
       <RoutePlanner kept={keptTrips} places={places} roads={roads} network={network ?? []} from={from} to={to} onChange={chooseTrip} onStretch={(st) => {
           if (inState) chooseRoad(null);
           select((st.down ?? st.up)!.id);

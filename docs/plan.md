@@ -372,6 +372,7 @@ Izračun zapisa: 5 izvora × 288 pokretanja × 30 dana × 2 bucketa = 86.400.
 
 - Četvrta mreža (`r=J`, `b=zet`, `b=zet.s.<stajalište>`, `b=zet.l.<linija>`). Izdaleka samo gradovi i pruge, stajališta tek uz odabran grad i dovoljno blizu.
 - Sakupljač noću sprema GTFS i gradske datoteke Zagreba u `puls-raw/gtfs/`. `transit.yml` (4:11 UTC) slaže `transit/index.json`, `transit/<id>/network.json` (linije, stajališta, vozni dani za 11 dana) i `transit/<id>/t<n>.json` (polasci po 40 stajališta).
+- Prijevoznik se prikazuje samo dok mu je `validTo` danas ili kasnije; vraća se sam kad objavi novi vozni red.
 - Vrijeme je u minutama od ponoći dana kad je vožnja počela, pa može biti veće od 1440.
 
 ### Slojevi, postavke, rad bez mreže

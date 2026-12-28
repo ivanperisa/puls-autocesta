@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { localParts, type TransitLine, type TransitNetwork, type TransitStop, type TransitTimes } from "@puls/shared";
 import { getData } from "../lib/data";
-import { date, num } from "../lib/format";
+import { num } from "../lib/format";
 import { useLang } from "../lib/i18n";
-import { clock, current, findTransit, lineRef, nextDepartures, stopRef } from "../lib/transit";
+import { clock, findTransit, lineRef, nextDepartures, stopRef } from "../lib/transit";
 import type { useTransit } from "../lib/useTransit";
 import { Icon } from "./Icons";
 import { ShareButton } from "./Share";
@@ -18,16 +18,14 @@ const minuteNow = () => ((d) => localParts(d).hour * 60 + d.getMinutes())(new Da
 
 export function TransitPanel({ data, onChoose, onLayers }: Props) {
   const { t, lang } = useLang();
-  const { index, op, net, stop, line } = data;
+  const { loaded, operators, op, net, stop, line } = data;
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
   useEffect(() => (setQuery(""), setAll(false)), [op]);
-  const today = localParts(new Date()).date;
   const found = useMemo(() => (net ? findTransit(net, query) : null), [net, query]);
-  if (index === undefined) return <RowBones n={7} />;
-  if (index === null) return <p className="muted">{t.loadFailed}</p>;
-  const operator = index.operators.find((o) => o.id === op);
-  const old = (o: NonNullable<typeof operator>) => (o.validTo ? t.transitOld(date(o.validTo, lang)) : t.transitNoTimes);
+  if (loaded === undefined) return <RowBones n={7} />;
+  if (loaded === null) return <p className="muted">{t.loadFailed}</p>;
+  const operator = operators.find((o) => o.id === op);
   if (!operator)
     return (
       <>
@@ -36,14 +34,13 @@ export function TransitPanel({ data, onChoose, onLayers }: Props) {
           <p className="muted small">{t.transitPick}</p>
         </div>
         <ul className="rows">
-          {index.operators.map((o) => (
+          {operators.map((o) => (
             <li key={o.id}>
               <button onClick={() => onChoose(o.id)}>
                 <span>
                   {o.city ?? t.railway}
                   <span className="muted small row-note">
                     {o.name}
-                    {!current(o, today) && `. ${old(o)}`}
                   </span>
                 </span>
                 <span className="muted small nowrap">{t.transitCount(num(o.stops, lang), o.city === null)}</span>
@@ -56,8 +53,7 @@ export function TransitPanel({ data, onChoose, onLayers }: Props) {
     );
   if (net === undefined || !found) return net === null ? <p className="muted">{t.loadFailed}</p> : <RowBones n={8} />;
   if (net === null) return <p className="muted">{t.loadFailed}</p>;
-  const live = current(operator, today);
-  if (stop) return <StopPanel key={stop.id} op={operator.id} stop={stop} net={net} live={live} note={live ? null : old(operator)} onChoose={onChoose} />;
+  if (stop) return <StopPanel key={stop.id} op={operator.id} stop={stop} net={net} onChoose={onChoose} />;
   if (line) return <LinePanel op={operator.id} line={line} net={net} onChoose={onChoose} />;
   const lines = all || query ? found.lines : found.lines.slice(0, LINES);
   return (
@@ -65,7 +61,6 @@ export function TransitPanel({ data, onChoose, onLayers }: Props) {
       <div data-peek className="ferry-find">
         <h2>{operator.city ?? t.railway}</h2>
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.transitSearch} aria-label={t.transitSearch} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
-        {!live && <p className="small warn">{old(operator)}</p>}
         {operator.id === "zet" && (
           <button className="link" onClick={onLayers}>
             {t.cityLayers}
@@ -141,28 +136,27 @@ function Head({ title, line, onBack }: { title: string; line?: TransitLine; onBa
   );
 }
 
-function StopPanel({ op, stop, net, live, note, onChoose }: { op: string; stop: TransitStop; net: TransitNetwork; live: boolean; note: string | null; onChoose: (ref: string | null) => void }) {
+function StopPanel({ op, stop, net, onChoose }: { op: string; stop: TransitStop; net: TransitNetwork; onChoose: (ref: string | null) => void }) {
   const { t } = useLang();
   const [times, setTimes] = useState<TransitTimes | null | undefined>(undefined);
   const [minute, setMinute] = useState(minuteNow);
   useEffect(() => {
     let mine = true;
-    if (live) void getData<TransitTimes>(`transit/${op}/t${stop.f}.json`).then((x) => mine && setTimes(x));
+    void getData<TransitTimes>(`transit/${op}/t${stop.f}.json`).then((x) => mine && setTimes(x));
     const id = setInterval(() => setMinute(minuteNow()), 20_000);
     return () => {
       mine = false;
       clearInterval(id);
     };
-  }, [op, stop.f, live]);
+  }, [op, stop.f]);
   const next = nextDepartures(net, times ?? null, stop.id, localParts(new Date()).date, minute);
   return (
     <article className="panel">
       <div data-peek>
         <Head title={stop.name} onBack={() => onChoose(op)} />
-        {note && <p className="small warn">{note}</p>}
-        {live && times === undefined && <RowBones n={4} />}
-        {live && times === null && <p className="muted">{t.loadFailed}</p>}
-        {live && times && next.length === 0 && <p className="muted">{t.transitNoneSoon}</p>}
+        {times === undefined && <RowBones n={4} />}
+        {times === null && <p className="muted">{t.loadFailed}</p>}
+        {times && next.length === 0 && <p className="muted">{t.transitNoneSoon}</p>}
         {next.length > 0 && (
           <ul className="rows departures">
             {next.map((d) => (
@@ -182,13 +176,7 @@ function StopPanel({ op, stop, net, live, note, onChoose }: { op: string; stop: 
           </ul>
         )}
       </div>
-      {!live && (
-        <section>
-          <h3>{t.transitLines}</h3>
-          <LineRows op={op} lines={stop.lines.map((l) => net.lines[l]!)} onChoose={onChoose} />
-        </section>
-      )}
-      {live && <p className="muted small">{t.transitPlanned}</p>}
+      <p className="muted small">{t.transitPlanned}</p>
       <div className="panel-actions">
         <ShareButton title={stop.name} path={`/?r=J&b=${encodeURIComponent(stopRef(op, stop))}`} />
       </div>
