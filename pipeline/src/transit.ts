@@ -25,7 +25,12 @@ const r5 = (v: number) => Math.round(v * 1e5) / 1e5;
 const push = <K, V>(m: Map<K, V[]>, k: K, v: V) => (m.get(k) ?? m.set(k, []).get(k)!).push(v);
 
 /** "BUS KOL.-MONTE MAGNO" → "Bus Kol.-Monte Magno" */
-export const softCase = (s: string) => s.toLowerCase().replace(/(^|[\s\-(/"])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+export const softCase = (s: string) => s.toLowerCase().replace(/(^|[\s.\-(/"])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+
+/** "Prečko-Park Maksimir" → "Prečko – Park Maksimir", but "Čepin 3-4" stays. */
+export const dashed = (s: string) => s.replace(/\s+[-–]\s*|\s*[-–]\s+|(?<=\p{Ll})-(?=\p{Lu})/gu, " – ");
+/** Karlovac writes the direction beside the number: "4 Rožen Breg VIA D.Rečica" is the line 4. */
+export const lineNumber = (no: string) => /^(\d+)\s+\D/.exec(no)?.[1] ?? null;
 
 export async function buildOperator(zip: string, source: Source, today: string): Promise<{ operator: TransitOperator; network: TransitNetwork; times: TransitTimes[] }> {
   const tidy = (s: string) => (source.caps ? softCase(s) : s).replace(/\s+/g, " ").trim();
@@ -53,9 +58,25 @@ export async function buildOperator(zip: string, source: Source, today: string):
   const mean = (v: number[]) => r5(v.reduce((a, b) => a + b, 0) / v.length);
 
   const routes = new Map<string, { no: string; name: string; mode: TransitMode }>();
-  await eachRow(zip, "routes", ["route_id", "route_short_name", "route_long_name", "route_type"], ([id, no, name, type]) => routes.set(id!, { no: tidy(no!), name: tidy(name!), mode: MODES[type!] ?? "bus" }));
+  await eachRow(zip, "routes", ["route_id", "route_short_name", "route_long_name", "route_type"], ([id, no, name, type]) => routes.set(id!, { no: tidy(no!), name: dashed(tidy(name!)), mode: MODES[type!] ?? "bus" }));
+  // Directions and variants of one number are one line, named after the variant that runs most.
+  const canon = new Map<string, string>();
+  const byNumber = new Map<string, string>();
+  for (const [id, r] of routes) {
+    const no = lineNumber(r.no);
+    if (no) canon.set(id, byNumber.get(no) ?? (byNumber.set(no, id), id));
+  }
+  const names = new Map([...routes].map(([id, r]) => [id, r.name]));
+  const runs = new Map<string, number>();
   const trips = new Map<string, { route: string; service: number; head: string; shape: string }>();
-  await eachRow(zip, "trips", ["trip_id", "route_id", "service_id", "trip_headsign", "shape_id"], ([id, route, service, head, shape]) => trips.set(id!, { route: route!, service: serviceNo.get(service!) ?? -1, head: tidy(head!), shape: shape! }));
+  await eachRow(zip, "trips", ["trip_id", "route_id", "service_id", "trip_headsign", "shape_id"], ([id, route, service, head, shape]) => {
+    runs.set(route!, (runs.get(route!) ?? 0) + 1);
+    trips.set(id!, { route: canon.get(route!) ?? route!, service: serviceNo.get(service!) ?? -1, head: tidy(head!), shape: shape! });
+  });
+  for (const [no, id] of byNumber) {
+    const main = [...canon].filter(([, c]) => c === id).map(([v]) => v).sort((a, b) => (runs.get(b) ?? 0) - (runs.get(a) ?? 0))[0]!;
+    routes.set(id, { ...routes.get(id)!, no, name: names.get(main)! });
+  }
 
   const linesAt = new Map<string, Set<string>>();
   const departures = new Map<string, Map<string, Set<number>>>();

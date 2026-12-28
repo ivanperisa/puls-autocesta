@@ -2950,7 +2950,7 @@ a.btn {
 /* Beside its button, so that the map shows what changes. */
 @media (min-width: 761px) {
   .layers {
-    margin: auto 4.5rem auto auto;
+    margin: 5.5rem 4.5rem auto auto;
   }
   .layers::backdrop {
     background: none;
@@ -3119,4 +3119,20 @@ a.btn {
 }
 .alert-me p {
   margin: 0.5rem 0 0;
+}
+
+.ferry-row .shield {
+  white-space: nowrap;
+}
+.ferry-find .seg {
+  margin-top: 0.6rem;
+}
+@media (min-width: 761px) {
+  .settings {
+    margin: 3.6rem 1rem auto auto;
+  }
+  /* Few cities fill one row only. */
+  .home.on-transit:not(:has(.roads > :nth-child(5))) {
+    --chips: calc(var(--net) + 51px);
+  }
 }

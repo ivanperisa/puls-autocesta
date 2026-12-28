@@ -130,6 +130,12 @@ const OWN: [string, string, string, string][] = [
   ["ferries", "line-color", "#0e7490", "#4cb8cf"],
   ["ferry-names", "text-color", "#0e6076", "#8fd6e6"],
   ["ferry-names", "text-halo-color", "#ffffff", "#0c110f"],
+  ["transit-names", "text-color", "#1d2730", "#e6ece9"],
+  ["transit-names", "text-halo-color", "#ffffff", "#0c110f"],
+  ["transit-city-names", "text-color", "#1d2730", "#e6ece9"],
+  ["transit-city-names", "text-halo-color", "#ffffff", "#0c110f"],
+  ["transit-stops", "circle-color", "#ffffff", "#0c110f"],
+  ["transit-stops", "circle-stroke-color", "#8a3a6b", "#e3a9cb"],
   ["state-names", "text-color", "#1f5fa8", "#9cc4f0"],
   ["state-names", "text-halo-color", "#ffffff", "#0c110f"],
   ["segments-casing", "line-color", "#ffffff", "#0c110f"],
@@ -269,7 +275,7 @@ export function MapView(p: Props) {
           id: "transit-names",
           type: "symbol",
           source: "transit-stops",
-          minzoom: 13,
+          minzoom: 13.7,
           layout: { "text-field": ["get", "name"], "text-size": 12, "text-font": ["Noto Sans Bold"], "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.8 },
           paint: { "text-color": "#1d2730", "text-halo-color": "#ffffff", "text-halo-width": 1.6 },
         });
@@ -742,9 +748,11 @@ export function MapView(p: Props) {
 const WATCH_ZOOM = 11.5;
 const SITE_ZOOM = 9.5;
 const STOP_ZOOM = 14.5;
-/** The city itself: the middle 60 % of the stops, without the villages at the ends of the lines. */
+/** The city itself: the middle of the stops, without the villages at the ends of the lines. */
 function middle(stops: { lon: number; lat: number }[]): [number, number][] {
-  const cut = (v: number[]) => ((s) => [s[Math.floor(s.length * 0.2)]!, s[Math.floor(s.length * 0.8)]!] as const)(v.sort((a, b) => a - b));
+  // Trams stay in the city; buses go far out.
+  const edge = stops.length < 400 ? 0.08 : 0.2;
+  const cut = (v: number[]) => ((s) => [s[Math.floor(s.length * edge)]!, s[Math.floor(s.length * (1 - edge))]!] as const)(v.sort((a, b) => a - b));
   if (!stops.length) return [];
   const [x0, x1] = cut(stops.map((s) => s.lon));
   const [y0, y1] = cut(stops.map((s) => s.lat));

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { CityPlaces, TransitIndex, TransitNetwork } from "@puls/shared";
+import type { CityPlaces, TransitIndex, TransitMode, TransitNetwork } from "@puls/shared";
 import type { TransitLayer } from "../components/MapView";
 import { getData } from "./data";
 import { localParts } from "@puls/shared";
@@ -19,6 +19,7 @@ export function useTransit(active: boolean, site: string | null) {
   const railway = operators.some((o) => o.id === "hz");
   const [nets, setNets] = useState<Record<string, TransitNetwork | null>>({});
   const [city, setCity] = useState<CityPlaces | null>(null);
+  const [mode, setMode] = useState<TransitMode>("tram");
   const [show, setShow] = useState<CityShow>({ garages: false, bikeParking: false, bikeLanes: false });
   useEffect(() => {
     if (active && !index) void getData<TransitIndex>("transit/index.json").then(setIndex);
@@ -34,19 +35,24 @@ export function useTransit(active: boolean, site: string | null) {
   const net = wanted ? nets[wanted] : undefined;
   const stop = net?.stops.find((s) => s.id === choice.stop) ?? null;
   const line = net && op ? (net.lines.find((l) => lineRef(op, l) === `${op}.l.${choice.line}`) ?? null) : null;
+  // Where trams and buses both run, one kind at a time: together they cover the whole city.
+  const modes = useMemo(() => [...new Set((op ? (net?.lines ?? []) : []).map((l) => l.mode))].sort().reverse(), [op, net]);
+  const only = modes.length > 1 ? (modes.includes(mode) ? mode : modes[0]!) : null;
   const layer = useMemo<TransitLayer | null>(() => {
     if (!active) return null;
     const on = line ? new Set([line.id]) : stop ? new Set(stop.lines) : null;
+    const lines = (net?.lines ?? []).filter((l) => (on ? on.has(l.id) : !only || l.mode === only));
+    const drawn = new Set(lines.map((l) => l.id));
     return {
       area: op,
-      lines: (net?.lines ?? []).map((l) => ({ ref: lineRef(op ?? "hz", l), line: l.line, color: l.mode === "tram" ? TRAM : TRANSIT_COLOUR, title: [l.no, l.name].filter(Boolean).join(" "), opacity: on ? (on.has(l.id) ? 0.95 : 0.08) : op && op !== "hz" ? 0.28 : 0.6, on: !!on?.has(l.id) })),
+      lines: lines.map((l) => ({ ref: lineRef(op ?? "hz", l), line: l.line, color: l.mode === "tram" ? TRAM : TRANSIT_COLOUR, title: [l.no, l.name].filter(Boolean).join(" "), opacity: on ? 0.95 : l.mode === "tram" ? 0.85 : op && op !== "hz" ? 0.4 : 0.6, on: !!on?.has(l.id) })),
       picked: line ? lineRef(op!, line) : null,
-      stops: op ? (net?.stops ?? []).filter((s) => !line || s.lines.includes(line.id)).map((s) => ({ ref: stopRef(op, s), lon: s.lon, lat: s.lat, name: s.name })) : [],
+      stops: op ? (net?.stops ?? []).filter((s) => stop !== null || s.lines.some((l) => drawn.has(l))).map((s) => ({ ref: stopRef(op, s), lon: s.lon, lat: s.lat, name: s.name })) : [],
       cities: op ? [] : operators.filter((o) => o.city).map((o) => ({ ref: o.id, lon: o.lon, lat: o.lat, name: o.city! })),
       garages: op === "zet" && show.garages ? (city?.garages ?? []) : [],
       bikeParking: op === "zet" && show.bikeParking ? (city?.bikeParking ?? []) : [],
       bikeLanes: op === "zet" && show.bikeLanes ? (city?.bikeLanes ?? []) : [],
     };
-  }, [active, op, net, operators, line, stop, show, city]);
-  return { loaded: index, operators, op, net, stop, line, city, show, setShow, layer };
+  }, [active, op, net, operators, line, stop, only, show, city]);
+  return { mode: only, setMode, loaded: index, operators, op, net, stop, line, city, show, setShow, layer };
 }

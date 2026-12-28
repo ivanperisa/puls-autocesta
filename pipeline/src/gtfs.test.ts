@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { minutes, servicesOn, splitCsv, type Service } from "./gtfs";
-import { softCase, toLonLat } from "./transit";
+import { dashed, lineNumber, softCase, toLonLat } from "./transit";
 
 it("splits quoted fields", () => {
   expect(splitCsv('1,"Trg, sjever","a ""b""",')).toEqual(["1", "Trg, sjever", 'a "b"', ""]);
@@ -32,4 +32,12 @@ it("turns the national grid into degrees", () => {
 it("softens names in capitals", () => {
   expect(softCase("BUS KOL.-MONTE MAGNO")).toBe("Bus Kol.-Monte Magno");
   expect(softCase("ŠIJANA")).toBe("Šijana");
+});
+
+it("reads line numbers and names", () => {
+  expect(lineNumber("4 Rožen Breg VIA D.Rečica")).toBe("4");
+  expect(lineNumber("268")).toBeNull();
+  expect(dashed("Prečko-Park Maksimir")).toBe("Prečko – Park Maksimir");
+  expect(dashed("Korzo -Turanj - Kamensko")).toBe("Korzo – Turanj – Kamensko");
+  expect(dashed("Mio - Čepin 3-4")).toBe("Mio – Čepin 3-4");
 });

@@ -7,6 +7,7 @@ import { num } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { clock, findTransit, lineRef, nextDepartures, stopRef } from "../lib/transit";
 import type { useTransit } from "../lib/useTransit";
+import { Choice } from "./Board";
 import { Icon } from "./Icons";
 import { ShareButton } from "./Share";
 import { RowBones } from "./Skeleton";
@@ -18,7 +19,7 @@ const minuteNow = () => ((d) => localParts(d).hour * 60 + d.getMinutes())(new Da
 
 export function TransitPanel({ data, onChoose, onLayers }: Props) {
   const { t, lang } = useLang();
-  const { loaded, operators, op, net, stop, line } = data;
+  const { loaded, operators, op, net, stop, line, mode, setMode } = data;
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
   useEffect(() => (setQuery(""), setAll(false)), [op]);
@@ -55,12 +56,14 @@ export function TransitPanel({ data, onChoose, onLayers }: Props) {
   if (net === null) return <p className="muted">{t.loadFailed}</p>;
   if (stop) return <StopPanel key={stop.id} op={operator.id} stop={stop} net={net} onChoose={onChoose} />;
   if (line) return <LinePanel op={operator.id} line={line} net={net} onChoose={onChoose} />;
-  const lines = all || query ? found.lines : found.lines.slice(0, LINES);
+  const mine = query || !mode ? found.lines : found.lines.filter((l) => l.mode === mode);
+  const lines = all || query ? mine : mine.slice(0, LINES);
   return (
     <>
       <div data-peek className="ferry-find">
         <h2>{operator.city ?? t.railway}</h2>
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.transitSearch} aria-label={t.transitSearch} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
+        {mode && !query && <Choice label={t.transitMode} name="transit-mode" options={[["tram", t.trams], ["bus", t.buses]] as const} value={mode === "tram" ? "tram" : "bus"} onChange={setMode} />}
         {operator.id === "zet" && (
           <button className="link" onClick={onLayers}>
             {t.cityLayers}
@@ -86,9 +89,9 @@ export function TransitPanel({ data, onChoose, onLayers }: Props) {
         <section>
           <h2>{t.transitLines}</h2>
           <LineRows op={operator.id} lines={lines} onChoose={onChoose} />
-          {lines.length < found.lines.length && (
+          {lines.length < mine.length && (
             <button className="link" onClick={() => setAll(true)}>
-              {t.showAll(found.lines.length)}
+              {t.showAll(mine.length)}
             </button>
           )}
         </section>
