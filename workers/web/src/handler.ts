@@ -8,6 +8,8 @@ export interface Env {
 export function cacheSeconds(key: string): number {
   if (key === "status.json" || key === "now.json" || key.startsWith("live/")) return 60;
   if (key.startsWith("network/day/") || key.startsWith("state/")) return 300;
+  // Built once a day.
+  if (key.startsWith("transit/") || key === "ferry-times.json") return 3600;
   if (key === "network/segments.geojson") return 3600;
   return 600;
 }

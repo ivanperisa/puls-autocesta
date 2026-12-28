@@ -7,6 +7,7 @@ import { parseMeasurementSites, parsePredefinedLocations, type MeasurementSite, 
 import { OLD_ROADS_QUERY, OVERPASS_QUERY, STATE_ROADS_QUERY, type OsmWay } from "./geometry";
 import { runHourly } from "./hourly";
 import { lateness } from "./check";
+import { transit } from "./transit";
 import { updateTolls } from "./tolls";
 import { buildNetwork, type Network } from "./network";
 import { CONCESSION_ROADS, buildConcessions, type BareSensor, type OsmNode } from "./concessions";
@@ -211,7 +212,7 @@ async function main() {
     return osmDownload(STATE_ROADS_QUERY, STATE_ROADS_KEY);
   }
   if (command === "site") return uploadSite();
-  if (command !== "hourly" && command !== "check") {
+  if (command !== "hourly" && command !== "check" && command !== "transit") {
     console.error(usage);
     process.exit(2);
   }
@@ -231,6 +232,10 @@ async function main() {
     for (const p of problems) console.error(`LATE ${p}`);
     if (problems.length) process.exit(1);
     console.log("on time");
+    return;
+  }
+  if (command === "transit") {
+    for (const line of await transit(raw, pub, loadRepoFile<FerryFile>("ferries.json")!, now)) console.log(line);
     return;
   }
   const net = loadNetwork();

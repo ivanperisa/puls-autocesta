@@ -18,6 +18,8 @@ export type SourceConfig = {
   rawOnly?: boolean;
   /** Only the latest copy for the map; no 48-hour history in the raw bucket (signs would add 1.2 GB a day). */
   liveOnly?: boolean;
+  /** One file that replaces the last one, in the raw bucket under gtfs/: timetables and city places for the daily job. */
+  file?: "zip" | "json";
   /** The body is JSON, not XML. */
   json?: boolean;
 };
@@ -60,6 +62,17 @@ export const SOURCES: readonly SourceConfig[] = [
   // The older format of this dataset answers 401.
   { id: "hcRoadworks", dataset: "b2b.hc.roadworks.datex3", everyMinutes: 15, rawOnly: true, delay: 12 },
   { id: "stateMeteo", dataset: "b2b.weather.datex", everyMinutes: 15, rawOnly: true, delay: 12 },
+  // Timetables (GTFS). Each run holds a few files: ZET's alone has 13 MB.
+  { id: "zet", dataset: "b2b.gtfs.zet", everyMinutes: DAILY, file: "zip", delay: 17 },
+  { id: "hz", dataset: "b2b.gtfs.hz", everyMinutes: DAILY, file: "zip", delay: 22 },
+  { id: "jl", dataset: "b2b.gtfs.jl", everyMinutes: DAILY, file: "zip", delay: 22 },
+  { id: "at", dataset: "b2b.gtfs.at", everyMinutes: DAILY, file: "zip", delay: 22 },
+  { id: "osijekgpp", dataset: "b2b.gtfs.osijekgpp", everyMinutes: DAILY, file: "zip", delay: 27 },
+  { id: "pulapromet", dataset: "b2b.gtfs.pulapromet", everyMinutes: DAILY, file: "zip", delay: 27 },
+  { id: "karlovac", dataset: "b2b.gtfs.karlovac", everyMinutes: DAILY, file: "zip", delay: 27 },
+  { id: "garages", dataset: "b2b.zagreb.javne-garaze.json", everyMinutes: DAILY, file: "json", delay: 27 },
+  { id: "bikeParking", dataset: "b2b.zagreb.javna-parkiralista-za-bicikle.json", everyMinutes: DAILY, file: "json", delay: 27 },
+  { id: "bikeLanes", dataset: "b2b.zagreb.biciklisticke-staze.json", everyMinutes: DAILY, file: "json", delay: 27 },
 ];
 
 const DAILY_AT_UTC_MINUTE = 3 * 60;
@@ -127,8 +140,8 @@ export async function collectSource(
   let res: Response;
   try {
     res = await fetchFn(new URL(source.dataset, env.BASE_URL).toString(), {
-      headers: { Accept: source.json ? "application/json" : "application/xml, text/xml", ...authHeader(env) },
-      signal: AbortSignal.timeout(20_000),
+      headers: { Accept: source.file === "zip" ? "application/zip, */*" : source.json || source.file ? "application/json" : "application/xml, text/xml", ...authHeader(env) },
+      signal: AbortSignal.timeout(source.file ? 90_000 : 20_000),
     });
   } catch (err) {
     return { source: source.id, ok: false, reason: `fetch failed: ${(err as Error).message}` };
@@ -137,6 +150,14 @@ export async function collectSource(
 
   const body = await res.arrayBuffer();
   if (body.byteLength === 0) return { source: source.id, ok: false, reason: "empty body" };
+  if (source.file) {
+    const head = new Uint8Array(body, 0, Math.min(2, body.byteLength));
+    const good = source.file === "zip" ? head[0] === 0x50 && head[1] === 0x4b : head[0] === 0x7b;
+    if (!good) return { source: source.id, ok: false, reason: `not ${source.file}` };
+    const key = `gtfs/${source.id}.${source.file}`;
+    await env.RAW.put(key, body, { httpMetadata: { contentType: source.file === "zip" ? "application/zip" : "application/json" } });
+    return { source: source.id, ok: true, key, bytes: body.byteLength };
+  }
   if (source.json) {
     if (new Uint8Array(body, 0, 1)[0] !== 0x7b) return { source: source.id, ok: false, reason: "not JSON" };
   } else if (!looksLikeXml(body)) return { source: source.id, ok: false, reason: "not XML" };

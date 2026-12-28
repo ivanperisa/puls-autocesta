@@ -149,7 +149,7 @@ describe("shouldRun", () => {
 
 it("fetches every configured source once the night runs are over, a few at a time", async () => {
   const perRun: string[][] = [];
-  for (let minute = 0; minute < 15; minute++) {
+  for (let minute = 0; minute < 30; minute++) {
     if (minute % 5 !== 0 && minute % 5 !== 2) continue; // the two crons
     const urls: string[] = [];
     await collectAll(env(), new Date(Date.UTC(2026, 11, 21, 3, minute)), async (input) => { urls.push(String(input)); return new Response(xml); }, SOURCES);
@@ -157,4 +157,12 @@ it("fetches every configured source once the night runs are over, a few at a tim
   }
   expect(new Set(perRun.flat()).size).toBe(SOURCES.filter((s) => s.dataset).length);
   expect(Math.max(...perRun.map((r) => r.length))).toBeLessThanOrEqual(9);
+});
+
+it("keeps one copy of a timetable and refuses anything that is not an archive", async () => {
+  const zet = SOURCES.find((s) => s.id === "zet")!;
+  const e = env();
+  const at = new Date("2026-12-28T03:17:00Z");
+  expect(await collectSource(zet, e, at, async () => new Response(new Uint8Array([0x50, 0x4b, 3, 4])))).toMatchObject({ ok: true, key: "gtfs/zet.zip" });
+  expect(await collectSource(zet, e, at, async () => new Response("<html>"))).toMatchObject({ ok: false, reason: "not zip" });
 });

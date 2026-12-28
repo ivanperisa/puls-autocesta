@@ -370,3 +370,30 @@ export type FerryLine = {
 };
 export type FerryPort = { name: string; lon: number; lat: number; /** Only the village is known, not the pier: not drawn. */ approx?: boolean };
 export type FerryFile = { version: 1; ports: Record<string, FerryPort>; lines: FerryLine[] };
+
+/** Public transport, built once a day from the GTFS files of the national access point. */
+export type TransitMode = "tram" | "bus" | "train";
+export type TransitOperator = {
+  id: string;
+  name: string;
+  /** City it serves; null for the railway. */
+  city: string | null;
+  lon: number;
+  lat: number;
+  stops: number;
+  lines: number;
+  /** Last day with departures; before today means that only the lines are known. */
+  validTo: string | null;
+};
+export type TransitIndex = { version: 1; generatedAtUtc: string; operators: TransitOperator[] };
+export type TransitLine = { id: number; no: string; name: string; mode: TransitMode; line: [number, number][][] };
+/** One place with all its platforms. `f`: the file with its departures. */
+export type TransitStop = { id: string; name: string; lon: number; lat: number; lines: number[]; f: number };
+export type TransitNetwork = { version: 1; operator: string; lines: TransitLine[]; stops: TransitStop[]; /** Which services run on each of the next days. */ days: Record<string, number[]> };
+/** Departures of a group of stops: line, direction, service and minutes after midnight (over 1440 after the next midnight). */
+export type TransitTimes = { version: 1; stops: Record<string, { l: number; h: string; s: number; t: number[] }[]> };
+
+export type CityPlaces = { version: 1; garages: { name: string; lon: number; lat: number }[]; bikeParking: [number, number][]; bikeLanes: [number, number][][] };
+
+/** Sailings by day and line; every stop with minutes after midnight. */
+export type FerryTimes = { version: 1; generatedAtUtc: string; validTo: string | null; days: Record<string, Record<string, [port: string, minute: number][][]>> };
