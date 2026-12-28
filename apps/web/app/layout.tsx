@@ -15,8 +15,8 @@ const ABOUT = "Promet u Hrvatskoj uživo: gdje stoji, koliko traje put i koliko 
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://promet.ivanperisa.com"),
-  openGraph: { type: "website", locale: "hr_HR", siteName: TITLE, title: TITLE, description: ABOUT, images: [{ url: "/og.png", width: 1200, height: 630, alt: "Karta hrvatskih autocesta" }] },
-  twitter: { card: "summary_large_image", title: TITLE, description: ABOUT, images: ["/og.png"] },
+  openGraph: { type: "website", locale: "hr_HR", siteName: TITLE, title: TITLE, description: ABOUT, images: [{ url: "/og.png?v=2", width: 1200, height: 630, alt: "Karta hrvatskih autocesta" }] },
+  twitter: { card: "summary_large_image", title: TITLE, description: ABOUT, images: ["/og.png?v=2"] },
   title: "Puls prometa",
   description: "Promet u Hrvatskoj uživo i kroz vrijeme: autoceste, državne ceste, trajekti i javni prijevoz na jednoj karti.",
   icons: {
