@@ -43,6 +43,17 @@ export function Header() {
   const { t, lang } = useLang();
   const path = usePathname() ?? "/";
   const [now, setNow] = useState<NowFile | null>(null);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const look = () => setOffline(!navigator.onLine);
+    look();
+    addEventListener("online", look);
+    addEventListener("offline", look);
+    return () => {
+      removeEventListener("online", look);
+      removeEventListener("offline", look);
+    };
+  }, []);
   useEffect(() => {
     const tick = () => void load.now(true).then(setNow);
     tick();
@@ -73,7 +84,11 @@ export function Header() {
           </Link>
         ))}
       </nav>
-      {late && (
+      {offline ? (
+        <div className="banner" role="status">
+          {now?.hourUtc ? t.offlineSince(time(now.hourUtc, lang, true)) : t.offline}
+        </div>
+      ) : late && (
         <div className="banner" role="status">
           {t.stale(`${time(now!.hourUtc, lang, true)} (${ago(now!.hourUtc, lang)})`)}
         </div>

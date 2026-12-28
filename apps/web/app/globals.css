@@ -721,7 +721,7 @@ main,
 
 /* Height of what floats at the top: the trip fields and the motorway buttons. */
 .home {
-  --net: 48px;
+  --net: 86px;
   --row: 46px;
   --find: calc(2 * var(--row) + 11px);
   --chips: calc(var(--net) + 100px);
@@ -851,6 +851,30 @@ main,
 .net-state .net-sign {
   background: #1f5fa8;
 }
+.on-transit .net button[aria-pressed="true"],
+.on-transit .roads button[aria-pressed="true"],
+.shield-transit,
+.net-transit .net-sign {
+  background: #8a3a6b;
+  color: #fff;
+}
+.on-transit .net-open {
+  --net-colour: #8a3a6b;
+}
+:root[data-theme="dark"] .on-transit .net-open {
+  --net-colour: #e3a9cb;
+}
+@media (min-width: 761px) {
+  .on-transit .roads {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .on-transit .roads .port {
+    grid-column: auto;
+  }
+}
+.net.four {
+  grid-template-columns: 1fr 1fr;
+}
 .net-ferries .net-sign {
   background: #0e7490;
 }
@@ -913,6 +937,25 @@ main,
 .ferry-line button::before,
 .ferry-line .state-dot {
   background: #0e7490;
+}
+.transit-line button::before,
+.transit-line .state-dot {
+  background: #8a3a6b;
+}
+.sailings {
+  display: grid;
+  gap: 0.4rem;
+}
+.sailings li {
+  display: grid;
+  grid-template-columns: 3.4rem 1fr;
+  align-items: baseline;
+}
+.sailings .gone {
+  opacity: 0.5;
+}
+.sailings strong {
+  font-variant-numeric: tabular-nums;
 }
 .finder {
   width: min(520px, 100vw);
@@ -2880,4 +2923,141 @@ a.btn {
   .road-loader > span:last-child {
     animation: none;
   }
+}
+
+/* Layers of the map */
+.layers-ctrl button {
+  display: grid;
+  place-items: center;
+  color: #1d2730;
+}
+[data-theme="dark"] .layers-ctrl button {
+  color: var(--ink);
+}
+.layers {
+  width: min(380px, 100vw);
+  max-width: none;
+  max-height: min(680px, 88dvh);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  overscroll-behavior: contain;
+}
+.layers::backdrop {
+  background: rgb(10 20 15 / 0.3);
+}
+/* Beside its button, so that the map shows what changes. */
+@media (min-width: 761px) {
+  .layers {
+    margin: auto 4.5rem auto auto;
+  }
+  .layers::backdrop {
+    background: none;
+  }
+}
+.layers-in {
+  padding: 0.5rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+.layers-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 -0.75rem 0 0;
+  background: var(--card);
+}
+.layers-head h2 {
+  flex: 1;
+  margin: 0;
+}
+.layers fieldset {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.layers legend {
+  padding: 0;
+  font-weight: 600;
+}
+.layers .needs legend {
+  font-weight: 400;
+}
+@media (max-width: 760px) {
+  .layers {
+    width: 100vw;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+/* Kept trips, first on the screen */
+.my-trips {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.my-trips button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 54px;
+  padding: 0.4rem 0.8rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  text-align: left;
+}
+.my-trips .row-note {
+  color: var(--link);
+}
+.my-trips .slow .row-note,
+.my-trips .bad .row-note {
+  color: var(--works);
+}
+/* One row on phones: the map keeps its room. */
+@media (max-width: 760px) {
+  .my-trips {
+    display: flex;
+    margin: 0 -1rem 0.6rem;
+    padding: 0 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 1rem;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .my-trips li {
+    flex: 0 0 88%;
+    scroll-snap-align: start;
+  }
+  .my-trips li:only-child {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .home .maplibregl-ctrl-top-right {
+    display: flex;
+    flex-direction: row-reverse;
+  }
+}
+.sail-day select {
+  min-height: 44px;
+  margin-bottom: 0.6rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
 }

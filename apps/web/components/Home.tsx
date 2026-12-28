@@ -28,6 +28,11 @@ import { DELAY_MIN_S, RoutePanel } from "./RoutePanel";
 import { RoutePlanner, type Field } from "./RoutePlanner";
 import { distanceKm } from "../lib/conditions";
 import { FERRIES, isFerries, lineId, lineName, offMotorway } from "../lib/ferries";
+import { TransitPanel } from "./TransitPanel";
+import { isTransit } from "../lib/transit";
+import { useTransit } from "../lib/useTransit";
+import { Layers, type LayerGroup } from "./Layers";
+import { useStored } from "../lib/stored";
 import { FerryPanel } from "./FerryPanel";
 import { SitePanel, siteName, StatePanel, type StateLayers } from "./StatePanel";
 import { RoadPicker, RoadStrip } from "./RoadPicker";
@@ -36,12 +41,18 @@ const DEFAULT_VIEW: View = { lon: 16.0, lat: 44.6, zoom: 6.4 };
 /** The live feed normally trails by a few minutes. */
 const LIVE_LATE_MS = 30 * 60_000;
 const LIST_ROWS = 6;
+const NO_ROADS: StateLayer["roads"] = {};
+const NO_WEATHER: Weather[] = [];
+const NO_CAMERAS: Camera[] = [];
 const PORT_AREA_KM = 3;
 /** Said when the junction is not where the finger was. */
 const PICK_FAR_KM = 5;
 const NO_SPOTS: SignSpot[] = [];
 const NO_LINES: [number, number][][] = [];
 const TRUCK_NEEDS = ["fence", "shower", "food", "hotel", "fuel"] as const;
+const SHOW = { cameras: true, trucks: false, tolls: false, events: true, signs: true, chargers: false, meteo: false, rest: false, labels: true };
+const STATE_SHOW: StateLayers = { closures: true, roadworks: true, cameras: true, meteo: false, labels: true };
+const TYPES_SHOW = { accident: true, closure: true, roadworks: true, weather: false, other: false };
 const EVENT_TYPES = ["accident", "closure", "roadworks", "weather", "other"] as const;
 
 type Slider = { date: string; index: number; playing: boolean } | null;
@@ -69,13 +80,15 @@ export function Home({ away }: { away: boolean }) {
   const [road, setRoad] = useState<string | null>(null);
   // State roads: chosen like a motorway ("D" for all, "D8" for one), with their own counters and layers.
   const onFerries = isFerries(road);
+  const onTransit = isTransit(road);
   const inState = offMotorway(road);
   const [ferries, setFerries] = useState<FerryFile | null | undefined>(undefined);
   const [state, setState] = useState<StateData | null | undefined>(undefined);
   const [stateMetric, setStateMetric] = useState<StateMetric>("speed");
   const [site, setSite] = useState<string | null>(null);
+  const transit = useTransit(onTransit, site);
   const [focus, setFocus] = useState<{ lon: number; lat: number; title: string } | null>(null);
-  const [stateShow, setStateShow] = useState<StateLayers>({ closures: true, roadworks: true, cameras: true, meteo: false, labels: true });
+  const [stateShow, setStateShow] = useStored<StateLayers>("layers-state", STATE_SHOW);
   const [signs, setSigns] = useState<Signs | null>(null);
   const [weather, setWeather] = useState<Weather[]>([]);
   const [from, setFrom] = useState<Place | null>(null);
@@ -84,14 +97,16 @@ export function Home({ away }: { away: boolean }) {
   const trip = from !== null && to !== null;
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<View | null>(null);
-  const [show, setShow] = useState({ cameras: true, trucks: false, tolls: false, events: true, signs: true, chargers: false, meteo: false, rest: false, labels: true });
+  const [show, setShow] = useStored("layers", SHOW);
+  const [layersOpen, setLayersOpen] = useState(false);
   const [cameras, setCameras] = useState<Camera[]>([]);
   const [viewing, setViewing] = useState<Camera[] | null>(null);
   const [viewingId, setViewingId] = useState("");
   const watching = useMemo(() => viewing?.find((c) => c.id === viewingId) ?? null, [viewing, viewingId]);
   const [fixed, setFixed] = useState<Places>({ trucks: [], tolls: [] });
   const [needs, setNeeds] = useState<Set<string>>(new Set());
-  const [types, setTypes] = useState<Set<string>>(new Set(["accident", "closure", "roadworks"]));
+  const [typesOn, setTypesOn] = useStored("layers-events", TYPES_SHOW);
+  const types = useMemo(() => new Set(EVENT_TYPES.filter((ty) => typesOn[ty])), [typesOn]);
   const [slider, setSlider] = useState<Slider>(null);
   const [day, setDay] = useState<DayFile | null>(null);
   const [allEvents, setAllEvents] = useState(false);
@@ -139,13 +154,13 @@ export function Home({ away }: { away: boolean }) {
   }, [network, away]);
 
   useEffect(() => {
-    if (!inState || away) return;
+    if (!inState || onTransit || away) return;
     void load.ferries().then(setFerries);
     const tick = () => void loadState().then(setState);
     tick();
     const id = setInterval(tick, 5 * 60_000);
     return () => clearInterval(id);
-  }, [inState, away]);
+  }, [inState, onTransit, away]);
 
   const places = useMemo(() => buildPlaces(network ?? [], titleCase), [network]);
   // Leaving puts the map to rest; a link back can name a segment, a motorway or a trip, otherwise all stays as it was.
@@ -403,7 +418,11 @@ export function Home({ away }: { away: boolean }) {
         const a = placeNamed(places, k.od);
         const b = placeNamed(places, k.do);
         const way = a && b && network ? findRoute(network, a, b) : null;
-        return a && b && way ? [{ a, b, ...routeTime(way, travel, now?.segments ?? {}) }] : [];
+        if (!a || !b || !way) return [];
+        const on = new Set(way.map((x) => x.id));
+        const now_ = Date.now();
+        const here = (now?.events ?? []).filter((e) => e.endedAtUtc === null && Date.parse(e.startedAtUtc) <= now_ && e.segmentIds.some((id) => on.has(id)));
+        return [{ a, b, ...routeTime(way, travel, now?.segments ?? {}), accidents: here.filter((e) => e.type === "accident").length, closures: here.filter((e) => eventKind(e) === "closure").length }];
       }),
     [kept, places, network, travel, now],
   );
@@ -452,9 +471,10 @@ export function Home({ away }: { away: boolean }) {
     () =>
       inState
         ? {
-            roads: state?.network.roads ?? {},
-            road: road === "D" ? null : road,
-            ferries: (ferries?.lines ?? []).map((l) => {
+            transit: transit.layer,
+            roads: onTransit ? NO_ROADS : (state?.network.roads ?? NO_ROADS),
+            road: road === "D" || onTransit ? null : road,
+            ferries: (onTransit ? [] : (ferries?.lines ?? [])).map((l) => {
               const on = onFerries && !!site && (site === lineId(l.no) || l.stops.includes(site));
               return { no: l.no, line: l.line, on, opacity: !onFerries ? 0.5 : site && !on ? 0.2 : 0.9, title: `${l.no} ${lineName(l, ferries!.ports).name}\n${t.ferryKind[l.kind ?? "unknown"]}` };
             }),
@@ -463,7 +483,7 @@ export function Home({ away }: { away: boolean }) {
               if (!onFerries) chooseRoadRef.current(FERRIES);
               chooseSite(lineId(no));
             },
-            sites: onFerries ? portDots : (state?.sites ?? []).map((v) => ({
+            sites: onTransit ? [] : onFerries ? portDots : (state?.sites ?? []).map((v) => ({
               id: v.id,
               lon: v.site.lon,
               lat: v.site.lat,
@@ -479,11 +499,11 @@ export function Home({ away }: { away: boolean }) {
             onRoad: (r) => chooseRoadRef.current(r),
           }
         : null,
-    [inState, onFerries, ferries, portDots, state, road, stateMetric, site, stateEvents, focus, chooseSite, t, lang],
+    [inState, onTransit, transit.layer, onFerries, ferries, portDots, state, road, stateMetric, site, stateEvents, focus, chooseSite, t, lang],
   );
   const siteValue = inState ? (state?.sites.find((v) => v.id === site) ?? null) : null;
   const chooseRoad = (r: string | null) => {
-    if (isState(r) !== isState(road) || isFerries(r) !== onFerries) setViewing(null);
+    if (isState(r) !== isState(road) || isFerries(r) !== onFerries || isTransit(r) !== onTransit) setViewing(null);
     setSite(null);
     setFocus(null);
     setRoad(r);
@@ -511,17 +531,67 @@ export function Home({ away }: { away: boolean }) {
 
   const today = localParts(new Date()).date;
 
+  const flip = <T extends Record<string, boolean>>(v: T, set: (v: T) => void) => (k: keyof T & string, label: string, count?: number | null) => ({ key: k, label, on: v[k]!, count, toggle: () => set({ ...v, [k]: !v[k] }) });
+  const layerGroups = (): LayerGroup[] => {
+    if (onTransit) {
+      const f = flip(transit.show, transit.setShow);
+      return [{ title: t.alsoOnMap, items: [f("garages", t.garages, transit.city?.garages.length), f("bikeParking", t.bikeParking, transit.city?.bikeParking.length), f("bikeLanes", t.bikeLanes)] }];
+    }
+    if (inState) {
+      const f = flip(stateShow, setStateShow);
+      const reports = state?.now?.reports ?? [];
+      const n = (works: boolean) => (onFerries ? null : reports.filter((x) => (road === "D" || x.road === road) && (x.type === "roadworks") === works).length);
+      return [
+        { title: t.layersRoad, items: [f("closures", t.stateClosed, n(false)), f("roadworks", t.eventTypes.roadworks!, n(true))] },
+        { title: t.layersBeside, items: [f("cameras", t.layerCameras, onFerries ? portCameras.length : stateCameras.length), ...(onFerries ? [] : [f("meteo", t.layerMeteo, state?.now?.weather.length), f("labels", t.layerLabels)])] },
+      ];
+    }
+    const e = flip(typesOn, setTypesOn);
+    const f = flip(show, setShow);
+    const open = (ty: string) => (now?.events ?? []).filter((x) => x.type === ty && x.endedAtUtc === null).length;
+    return [
+      { title: t.layersRoad, items: [...EVENT_TYPES.map((ty) => e(ty, t.eventTypes[ty]!, open(ty))), f("signs", t.layerSigns, signs?.spots.length)] },
+      {
+        title: t.layersBeside,
+        items: [f("cameras", t.layerCameras, cameras.length), f("rest", t.layerRest, rest?.areas.length), f("chargers", t.layerChargers, chargers.length), f("tolls", t.layerTolls, fixed.tolls.length), f("trucks", t.layerTrucks, fixed.trucks.length)],
+        extra: show.trucks && (
+                  <fieldset className="needs">
+                    <legend className="small muted">{t.truckNeeds}</legend>
+                    {TRUCK_NEEDS.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={needs.has(n)}
+                        onClick={() => {
+                          const next = new Set(needs);
+                          if (!next.delete(n)) next.add(n);
+                          setNeeds(next);
+                        }}
+                      >
+                        {t.truckHas[n]}
+                      </button>
+                    ))}
+                    <p className="small muted">
+                      {mapTrucks.length} / {fixed.trucks.length}. {t.truckSource}
+                    </p>
+                  </fieldset>
+                ),
+      },
+      { title: t.layersOther, items: [f("meteo", t.layerMeteo, weather.length), f("labels", t.layerLabels)] },
+    ];
+  };
+
   if (network === null) return <main className="center-msg">{t.loadFailed}</main>;
 
   return (
-    <main className={`home ${onFerries ? "on-ferries" : inState ? "on-state" : ""} ${trip ? "on-trip" : ""} ${viewing ? "with-camera" : ""} ${away ? "away" : ""}`}>
+    <main className={`home ${onTransit ? "on-transit" : onFerries ? "on-ferries" : inState ? "on-state" : ""} ${trip ? "on-trip" : ""} ${viewing ? "with-camera" : ""} ${away ? "away" : ""}`}>
       {view && network && (
         <MapView
           segments={network}
           styles={styles}
           selectedId={selected}
           onSelect={select}
-          label={onFerries ? t.ferryMap : inState ? t.stateMap : t.roadMap}
+          label={onTransit ? t.transitMap : onFerries ? t.ferryMap : inState ? t.stateMap : t.roadMap}
           state={stateLayer}
           events={inState ? stateMapEvents : onRoute ? events.filter((e) => e.segmentIds.some((id) => onRoute.has(id))) : events}
           eventTitle={inState ? stateEventTitle : eventTitle}
@@ -530,11 +600,11 @@ export function Home({ away }: { away: boolean }) {
           signs={spots}
           signTitle={signTitle}
           chargers={onRoute ? chargers.filter((c) => c.nearestSegmentId && onRoute.has(c.nearestSegmentId)) : chargers}
-          meteo={inState ? stateMeteo : weather}
+          meteo={onTransit ? NO_WEATHER : inState ? stateMeteo : weather}
           meteoTitle={meteoTitle}
           restAreas={rest?.areas ?? []}
           restTitle={restTitle}
-          cameras={onFerries ? portCameras : inState ? stateCameras : mapCameras}
+          cameras={onTransit ? NO_CAMERAS : onFerries ? portCameras : inState ? stateCameras : mapCameras}
           cameraTitle={cameraTitle}
           onCamera={openCamera}
           watching={watching}
@@ -546,15 +616,25 @@ export function Home({ away }: { away: boolean }) {
           onLink={(href) => router.push(href, { scroll: false })}
           pick={pick}
           oldRoad={oldLines}
+          onLayers={onTransit && transit.op !== "zet" ? null : () => setLayersOpen(true)}
+          layersLabel={t.layers}
           show={inState ? stateMapShow : show}
           view={view}
           onView={setView}
         />
       )}
+      {layersOpen && (
+        <Layers
+          groups={layerGroups()}
+          note={onTransit ? t.cityNote : undefined}
+          onReset={onTransit ? undefined : () => (inState ? setStateShow(STATE_SHOW) : (setShow(SHOW), setTypesOn(TYPES_SHOW), setNeeds(new Set())))}
+          onClose={() => setLayersOpen(false)}
+        />
+      )}
       {viewing && <CameraViewer cameras={viewing} id={viewingId} onShow={setViewingId} onClose={() => setViewing(null)} />}
       {network === undefined && <RoadLoader />}
 
-      {!trip && !picking && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} onSite={chooseSite} ferries={{ file: ferries, port: site, onPort: chooseSite }} />}
+      {!trip && !picking && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} onSite={chooseSite} ferries={{ file: ferries, port: site, onPort: chooseSite }} transit={{ operators: transit.index?.operators ?? [], op: transit.op, onOp: chooseSite }} />}
       <RoutePlanner kept={keptTrips} places={places} roads={roads} network={network ?? []} from={from} to={to} onChange={chooseTrip} onStretch={(st) => {
           if (inState) chooseRoad(null);
           select((st.down ?? st.up)!.id);
@@ -568,7 +648,9 @@ export function Home({ away }: { away: boolean }) {
       <aside className="side" ref={side} data-snap={sheet.snap} {...sheet.handlers}>
         <button className="grab" data-grab onClick={sheet.toggle} aria-label={t.sheetSize} />
         <div className="side-scroll" data-scroll>
-          {onFerries ? (
+          {onTransit ? (
+            <TransitPanel data={transit} onChoose={chooseSite} onLayers={() => setLayersOpen(true)} />
+          ) : onFerries ? (
             <FerryPanel file={ferries} state={state} chosen={site} cameras={stateCameras} onCamera={openCamera} onChoose={chooseSite} />
           ) : inState ? (
             siteValue && state ? (
@@ -589,8 +671,6 @@ export function Home({ away }: { away: boolean }) {
                   setFocus({ lon: w.lon, lat: w.lat, title: meteoTitle(asWeather(w)) });
                   sheet.setSnap("half");
                 }}
-                layers={stateShow}
-                onLayers={setStateShow}
               />
             )
           ) : selectedSeg ? (
@@ -635,6 +715,13 @@ export function Home({ away }: { away: boolean }) {
           ) : (
             <>
               <div data-peek className="now">
+                {!roadShown && keptTrips.length > 0 && (
+                  <ul className="my-trips" aria-label={t.trips}>
+                    {keptTrips.map((k) => (
+                      <TripCard key={`${k.a.name}|${k.b.name}`} {...k} known={!!now || travel.size > 0} onOpen={() => chooseTrip(k.a, k.b)} />
+                    ))}
+                  </ul>
+                )}
                 <Choice label={t.measure} name="metric" options={METRICS.filter((m) => m !== "dev" || metric === "dev" || hasTypical).map((m) => [m, t[`short_${m}`]] as const)} value={metric} onChange={setMetric} />
                 <Legend metric={effMetric} />
                 <div className="when">
@@ -672,25 +759,6 @@ export function Home({ away }: { away: boolean }) {
                 )}
                 {live && !slider && Date.now() - Date.parse(live.atUtc) > LIVE_LATE_MS && <p className="small warn">{t.stale(time(live.atUtc, lang, true))}</p>}
               </div>
-
-              {!roadShown && keptTrips.length > 0 && (
-                <section>
-                  <h2>{t.trips}</h2>
-                  <ul className="rows">
-                    {keptTrips.map(({ a, b, totalS, delayS }) => (
-                      <li key={`${a.name}|${b.name}`}>
-                        <button onClick={() => chooseTrip(a, b)}>
-                          <span>
-                            {a.name} <span aria-hidden>→</span> {b.name}
-                            {delayS >= DELAY_MIN_S && <span className="muted small row-note">{t.routeDelay(minutes(delayS, lang))}</span>}
-                          </span>
-                          <span className="row-value">{now || travel.size ? duration(totalS, lang) : <Bone w="4rem" />}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
 
               {roadShown && <RoadStrip road={roadShown} colour={(id) => styles.get(id)?.color ?? NO_DATA} label={(id) => styles.get(id)?.label ?? ""} signs={slider ? null : signs} onSelect={select} />}
 
@@ -775,65 +843,6 @@ export function Home({ away }: { away: boolean }) {
                 )}
               </section>
 
-              <section>
-                <h2>{t.layers}</h2>
-                <div className="toggles">
-                  {EVENT_TYPES.map((ty) => (
-                    <label key={ty}>
-                      <input
-                        type="checkbox"
-                        checked={types.has(ty)}
-                        onChange={(e) => {
-                          const n = new Set(types);
-                          e.target.checked ? n.add(ty) : n.delete(ty);
-                          setTypes(n);
-                        }}
-                      />
-                      {t.eventTypes[ty]}
-                      <span className="muted">{(now?.events ?? []).filter((x) => x.type === ty && x.endedAtUtc === null).length}</span>
-                    </label>
-                  ))}
-                  {(
-                    [
-                      ["signs", t.layerSigns],
-                      ["cameras", t.layerCameras],
-                      ["tolls", t.layerTolls],
-                      ["chargers", t.layerChargers],
-                      ["meteo", t.layerMeteo],
-                      ["rest", t.layerRest],
-                      ["trucks", t.layerTrucks],
-                      ["labels", t.layerLabels],
-                    ] as const
-                  ).map(([k, label]) => (
-                    <label key={k}>
-                      <input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-                {show.trucks && (
-                  <fieldset className="needs">
-                    <legend className="small muted">{t.truckNeeds}</legend>
-                    {TRUCK_NEEDS.map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        aria-pressed={needs.has(n)}
-                        onClick={() => {
-                          const next = new Set(needs);
-                          if (!next.delete(n)) next.add(n);
-                          setNeeds(next);
-                        }}
-                      >
-                        {t.truckHas[n]}
-                      </button>
-                    ))}
-                    <p className="small muted">
-                      {mapTrucks.length} / {fixed.trucks.length}. {t.truckSource}
-                    </p>
-                  </fieldset>
-                )}
-              </section>
               <p className="muted small">{t.footer}</p>
             </>
           )}
@@ -883,5 +892,24 @@ function Legend({ metric }: { metric: Metric }) {
         <small>{t.noData}</small>
       </span>
     </div>
+  );
+}
+
+/** A kept trip as it is now. */
+function TripCard({ a, b, totalS, delayS, accidents, closures, known, onOpen }: { a: Place; b: Place; totalS: number; delayS: number; accidents: number; closures: number; known: boolean; onOpen: () => void }) {
+  const { t, lang } = useLang();
+  const notes = [delayS >= DELAY_MIN_S && t.routeDelay(minutes(delayS, lang)), accidents > 0 && t.tripAccidents(accidents), closures > 0 && t.tripClosures(closures)].filter(Boolean);
+  return (
+    <li>
+      <button className={closures || accidents ? "bad" : delayS >= DELAY_MIN_S ? "slow" : ""} onClick={onOpen}>
+        <span>
+          <strong>
+            {a.name} <span aria-hidden>→</span> {b.name}
+          </strong>
+          <span className="small row-note">{known ? (notes.length ? notes.join(", ") : t.tripClear) : t.loading}</span>
+        </span>
+        <span className="row-value">{known ? duration(totalS, lang) : <Bone w="4rem" />}</span>
+      </button>
+    </li>
   );
 }

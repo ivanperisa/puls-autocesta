@@ -3,7 +3,7 @@ import { RoadLoader } from "./Skeleton";
 import type * as GeoJSON from "geojson";
 
 import { useEffect, useRef, useState } from "react";
-import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Popup as MlPopup } from "maplibre-gl";
+import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Popup as MlPopup, IControl } from "maplibre-gl";
 import type { Camera, PublicEvent, RestArea } from "@puls/shared";
 import { icy, type SignSpot, type Weather } from "../lib/conditions";
 import { useDark } from "../lib/theme";
@@ -16,6 +16,9 @@ export type SegmentStyle = { color: string; label: string; title: string };
 export type View = { lon: number; lat: number; zoom: number; explicit?: boolean };
 
 type Props = {
+  /** Opens the list of layers; without it the map has no button for it. */
+  onLayers: (() => void) | null;
+  layersLabel: string;
   label: string;
   segments: Segment[];
   styles: Map<string, SegmentStyle>;
@@ -58,7 +61,21 @@ type Props = {
   onView: (v: View) => void;
 };
 
+/** Public transport: cities from afar, stops and lines of one operator up close. */
+export type TransitLayer = {
+  /** The chosen operator; the map moves to it. */
+  area: string | null;
+  lines: { ref: string; line: [number, number][][]; color: string; title: string; opacity: number; on: boolean }[];
+  picked: string | null;
+  stops: { ref: string; lon: number; lat: number; name: string }[];
+  cities: { ref: string; lon: number; lat: number; name: string }[];
+  garages: { name: string; lon: number; lat: number }[];
+  bikeParking: [number, number][];
+  bikeLanes: [number, number][][];
+};
+
 export type StateLayer = {
+  transit: TransitLayer | null;
   roads: Record<string, [number, number][][]>;
   /** "D8" when one road is chosen. */
   road: string | null;
@@ -141,6 +158,18 @@ function paintMap(m: MlMap, night: boolean) {
   }
 }
 
+/** A button of ours among the map's own. */
+function layersButton(latest: { current: Props }): IControl {
+  const box = document.createElement("div");
+  box.className = "maplibregl-ctrl maplibregl-ctrl-group layers-ctrl";
+  const b = document.createElement("button");
+  b.type = "button";
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m12 4 8.500 4.500L12 13 3.500 8.500 12 4Zm-8.500 8.500L12 17l8.500-4.500M3.500 16.500 12 21l8.500-4.500"/></svg>';
+  b.onclick = () => latest.current.onLayers?.();
+  box.append(b);
+  return { onAdd: () => box, onRemove: () => box.remove() };
+}
+
 type FC = GeoJSON.FeatureCollection;
 
 export function MapView(p: Props) {
@@ -176,17 +205,22 @@ export function MapView(p: Props) {
       // Fingers pinch; buttons are for mice.
       if (matchMedia("(pointer: fine)").matches) m.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       m.addControl(new ml.GeolocateControl({ trackUserLocation: false }), "top-right");
+      m.addControl(layersButton(latest), "top-right");
       popup = new ml.Popup({ closeButton: false, closeOnClick: false, maxWidth: "260px", className: "hover-popup" });
       note.current = popup;
 
-      m.on("style.load", () => paintMap(m, isDark()));
+      m.on("style.load", () => {
+        // Latin names only: the others doubled the labels and brought half a megabyte of letters.
+        for (const l of m.getStyle().layers) if (l.type === "symbol" && JSON.stringify(l.layout?.["text-field"] ?? "").includes("nonlatin")) m.setLayoutProperty(l.id, "text-field", ["coalesce", ["get", "name:hr"], ["get", "name:latin"], ["get", "name"]]);
+        paintMap(m, isDark());
+      });
       m.on("load", () => {
         const empty: FC = { type: "FeatureCollection", features: [] };
         m.addSource("segments", { type: "geojson", data: empty, promoteId: "id" });
         m.addSource("events", { type: "geojson", data: empty });
         m.addSource("meteo", { type: "geojson", data: empty });
         m.addSource("rest", { type: "geojson", data: empty });
-        for (const id of ["signs", "chargers", "junctions", "ends", "watching", "cameras", "trucks", "tolls", "oldroad", "ferries", "state-roads", "state-works", "state-sites"]) m.addSource(id, { type: "geojson", data: empty });
+        for (const id of ["signs", "chargers", "junctions", "ends", "watching", "cameras", "trucks", "tolls", "oldroad", "ferries", "state-roads", "state-works", "state-sites", "transit-lines", "transit-stops", "transit-cities", "garages", "bike-parking", "bike-lanes"]) m.addSource(id, { type: "geojson", data: empty });
         for (const kmh of LIMITS) m.addImage(`limit-${kmh}`, drawLimit(kmh), { pixelRatio: 3 });
         m.addImage("sign-warning", drawTriangle("!"), { pixelRatio: 3 });
         m.addImage("sign-slippery", drawTriangle("drop"), { pixelRatio: 3 });
@@ -224,6 +258,28 @@ export function MapView(p: Props) {
           minzoom: 8.5,
           layout: { "symbol-placement": "line", "symbol-spacing": 350, "text-field": ["get", "road"], "text-size": 12, "text-font": ["Noto Sans Bold"], "text-rotation-alignment": "viewport" },
           paint: { "text-color": "#1f5fa8", "text-halo-color": "#ffffff", "text-halo-width": 2 },
+        });
+        m.addLayer({ id: "bike-lanes", type: "line", source: "bike-lanes", minzoom: 10, layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#2e7d32", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 14, 2.5] } });
+        m.addLayer({ id: "transit-lines", type: "line", source: "transit-lines", layout: { "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "opacity"] }, paint: { "line-color": ["get", "color"], "line-opacity": ["get", "opacity"], "line-width": ["interpolate", ["linear"], ["zoom"], 6, ["case", ["get", "on"], 3, 1.2], 12, ["case", ["get", "on"], 5, 2.5], 15, ["case", ["get", "on"], 7, 4]] } });
+        m.addLayer({ id: "transit-stops", type: "circle", source: "transit-stops", minzoom: 6.5, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 1.5, 11, 2.5, 14, 6, 16, 9], "circle-color": "#ffffff", "circle-stroke-color": "#8a3a6b", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 7, 1, 14, 2.5] } });
+        m.addLayer({ id: "bike-parking", type: "circle", source: "bike-parking", minzoom: 11, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2, 15, 6], "circle-color": "#2e7d32", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5 } });
+        m.addLayer({ id: "garages", type: "symbol", source: "garages", minzoom: 10, layout: { "icon-image": "truck", "icon-size": 1.1, "icon-allow-overlap": true } });
+        m.addLayer({ id: "transit-selected", type: "circle", source: "transit-stops", filter: ["==", ["get", "ref"], ""], paint: { "circle-radius": 9, "circle-color": "#8a3a6b", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
+        m.addLayer({
+          id: "transit-names",
+          type: "symbol",
+          source: "transit-stops",
+          minzoom: 13,
+          layout: { "text-field": ["get", "name"], "text-size": 12, "text-font": ["Noto Sans Bold"], "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.8 },
+          paint: { "text-color": "#1d2730", "text-halo-color": "#ffffff", "text-halo-width": 1.6 },
+        });
+        m.addLayer({ id: "transit-cities", type: "circle", source: "transit-cities", paint: { "circle-radius": 11, "circle-color": "#8a3a6b", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
+        m.addLayer({
+          id: "transit-city-names",
+          type: "symbol",
+          source: "transit-cities",
+          layout: { "text-field": ["get", "name"], "text-size": 14, "text-font": ["Noto Sans Bold"], "text-variable-anchor": ["left", "right", "bottom", "top"], "text-radial-offset": 1.1, "text-allow-overlap": true },
+          paint: { "text-color": "#1d2730", "text-halo-color": "#ffffff", "text-halo-width": 2 },
         });
         m.addLayer({ id: "segments-casing", type: "line", source: "segments", layout: { "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": ramp(2), "line-offset": offset, "line-opacity": ["get", "opacity"] as unknown as number } });
         m.addLayer({
@@ -338,7 +394,7 @@ export function MapView(p: Props) {
       hover("meteo", (pr) => String(pr.title ?? ""));
       hover("rest", (pr) => String(pr.title ?? ""));
       hover("signs", (pr) => String(pr.title ?? ""));
-      for (const id of ["chargers", "cameras", "trucks", "tolls", "ferries", "state-sites"]) hover(id, (pr) => String(pr.title ?? ""));
+      for (const id of ["chargers", "cameras", "trucks", "tolls", "ferries", "state-sites", "transit-lines", "transit-stops", "garages"]) hover(id, (pr) => String(pr.title ?? ""));
       const under = (at: { lng: number; lat: number }) => {
         // Metres in a pixel at this zoom and latitude (tiles of 512 px).
         const kmPerPx = (40075 * Math.cos((at.lat * Math.PI) / 180)) / (512 * 2 ** m.getZoom());
@@ -417,6 +473,21 @@ export function MapView(p: Props) {
           return;
         }
         const state = latest.current.state;
+        if (state?.transit) {
+          const near = (d: number, layers: string[]) =>
+            m
+              .queryRenderedFeatures(around(d), { layers })
+              .map((f) => ({ ref: String(f.properties.ref), title: String(f.properties.title), d: f.geometry.type === "Point" ? ((q) => Math.hypot(q.x - x, q.y - y))(m.project(f.geometry.coordinates as [number, number])) : Number(f.properties.on ? 0 : 1) }))
+              .sort((a, b) => a.d - b.d)[0];
+          const garage = near(8, ["garages"]);
+          if (garage) {
+            pinned = true;
+            popup!.setLngLat(e.lngLat).setText(garage.title).addTo(m);
+            return;
+          }
+          const hit = near(18, ["transit-cities"]) ?? near(12, ["transit-stops"]) ?? near(8, ["transit-lines"]);
+          return state.onSite(hit?.ref ?? state.transit.area);
+        }
         if (state) {
           const site = m.queryRenderedFeatures(around(12), { layers: ["state-sites"] }).map((f) => ({ id: String(f.properties.id), d: ((q) => Math.hypot(q.x - x, q.y - y))(m.project((f.geometry as GeoJSON.Point).coordinates as [number, number])) })).sort((a, b) => a.d - b.d)[0];
           if (site) return state.onSite(site.id);
@@ -513,6 +584,16 @@ export function MapView(p: Props) {
     points("ferries", (st?.ferries ?? []).map((f) => ({ type: "Feature", geometry: { type: "MultiLineString", coordinates: f.line }, properties: { no: f.no, title: f.title, opacity: f.opacity, on: f.on } })));
     // Names of ports tell more than numbers of counters, so they show from farther away.
     m.setLayerZoomRange("state-labels", st?.ports ? 7.3 : 9.5, 24);
+    const tr = st?.transit ?? null;
+    points("transit-lines", (tr?.lines ?? []).map((l) => ({ type: "Feature", geometry: { type: "MultiLineString", coordinates: l.line }, properties: { ref: l.ref, color: l.color, title: l.title, opacity: l.opacity, on: l.on } })));
+    points("transit-stops", (tr?.stops ?? []).map((s) => point(s, { ref: s.ref, name: s.name, title: s.name })));
+    points("transit-cities", (tr?.cities ?? []).map((s) => point(s, { ref: s.ref, name: s.name })));
+    points("garages", (tr?.garages ?? []).map((g) => point(g, { title: g.name })));
+    points("bike-parking", (tr?.bikeParking ?? []).map(([lon, lat]) => point({ lon, lat }, {})));
+    points("bike-lanes", tr?.bikeLanes.length ? [{ type: "Feature", geometry: { type: "MultiLineString", coordinates: tr.bikeLanes }, properties: {} }] : []);
+    // A city has a thousand stops: from afar only its lines are drawn, or the stops of the chosen one.
+    if (tr) m.setLayerZoomRange("transit-stops", tr.picked ? 8 : tr.area === "hz" ? 7 : 12.8, 24);
+    m.setFilter("transit-selected", ["==", ["get", "ref"], (tr && st?.selectedSite) || ""]);
     points("state-works", (q.show.events ? (st?.works ?? []) : []).map((w) => ({ type: "Feature", geometry: { type: "LineString", coordinates: w.line }, properties: { color: EVENT_COLORS[w.type] } })));
     points("state-sites", (st?.sites ?? []).map((s) => point(s, { id: s.id, color: s.color, label: s.label, title: s.title, opacity: st!.road && st!.road !== s.road ? 0.3 : 1, rank: s.label ? 1 : 0 })));
     m.setLayoutProperty("state-labels", "visibility", q.show.labels ? "visible" : "none");
@@ -593,13 +674,29 @@ export function MapView(p: Props) {
     const ys = all.map((c) => c[1]);
     m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 30, bottom: sheetRise(el) + 30, left: 40, right: 40 } : 90, maxZoom: 12.5, duration: 600 });
   }, [sailing, onlyOne, mapReady]);
+  // An operator, one of its lines, or the whole country.
+  const area = p.state?.transit ? (p.state.transit.picked ?? p.state.transit.area ?? "all") : null;
+  const areaLoaded = !!p.state?.transit?.lines.length;
+  useEffect(() => {
+    const m = map.current;
+    const tr = latest.current.state?.transit;
+    if (!m || !mapReady || !area || !tr || !areaLoaded) return;
+    if (tr.stops.some((s) => s.ref === latest.current.state?.selectedSite)) return;
+    const all = tr.picked ? (tr.lines.find((l) => l.ref === tr.picked)?.line.flat() ?? []) : tr.area && tr.area !== "hz" ? middle(tr.stops) : tr.lines.flatMap((l) => l.line.flat());
+    if (!all.length) return;
+    const el = m.getContainer();
+    keepClear(m);
+    const xs = all.map((c) => c[0]);
+    const ys = all.map((c) => c[1]);
+    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 20, bottom: sheetRise(el) + 20, left: 25, right: 25 } : 50, maxZoom: 14, duration: 600 });
+  }, [area, areaLoaded, mapReady]);
   const siteId = p.state?.selectedSite ?? null;
   const focus = p.state?.focus ?? null;
   // What was said about a notice goes away with it.
   useEffect(() => () => void (focus && note.current?.remove()), [focus]);
   useEffect(() => {
     const m = map.current;
-    const at = focus ?? latest.current.state?.sites.find((s) => s.id === siteId);
+    const at = focus ?? latest.current.state?.sites.find((s) => s.id === siteId) ?? latest.current.state?.transit?.stops.find((s) => s.ref === siteId);
     if (!m || !mapReady || !at) return;
     if (focus?.title) note.current?.setLngLat([focus.lon, focus.lat]).setText(focus.title).addTo(m);
     const el = m.getContainer();
@@ -607,9 +704,20 @@ export function MapView(p: Props) {
     const pad = covered(el);
     const bottom = pad.bottom + (isPhone(el) ? sheetRise(el) : 0);
     const pt = m.project([at.lon, at.lat]);
-    if (m.getZoom() >= SITE_ZOOM && pt.x > pad.left + 40 && pt.x < el.clientWidth - pad.right - 40 && pt.y > pad.top + 40 && pt.y < el.clientHeight - bottom - 40) return;
-    m.easeTo({ center: [at.lon, at.lat], zoom: Math.max(m.getZoom(), SITE_ZOOM), offset: [0, (pad.bottom - bottom) / 2], duration: 600 });
-  }, [siteId, focus, mapReady]);
+    const close = latest.current.state?.transit ? STOP_ZOOM : SITE_ZOOM;
+    if (m.getZoom() >= close && pt.x > pad.left + 40 && pt.x < el.clientWidth - pad.right - 40 && pt.y > pad.top + 40 && pt.y < el.clientHeight - bottom - 40) return;
+    m.easeTo({ center: [at.lon, at.lat], zoom: Math.max(m.getZoom(), close), offset: [0, (pad.bottom - bottom) / 2], duration: 600 });
+  }, [siteId, focus, areaLoaded, mapReady]);
+
+  const { layersLabel } = p;
+  const hasLayers = p.onLayers !== null;
+  useEffect(() => {
+    const b = box.current?.querySelector<HTMLButtonElement>(".layers-ctrl button");
+    if (!b) return;
+    b.title = layersLabel;
+    b.setAttribute("aria-label", layersLabel);
+    b.parentElement!.hidden = !hasLayers;
+  }, [layersLabel, hasLayers, mapReady]);
 
   // The picture takes a corner of the map; the camera moves to the middle of what is left.
   const watchingId = p.watching?.id ?? null;
@@ -631,6 +739,15 @@ export function MapView(p: Props) {
 
 const WATCH_ZOOM = 11.5;
 const SITE_ZOOM = 9.5;
+const STOP_ZOOM = 14.5;
+/** The city itself: the middle 60 % of the stops, without the villages at the ends of the lines. */
+function middle(stops: { lon: number; lat: number }[]): [number, number][] {
+  const cut = (v: number[]) => ((s) => [s[Math.floor(s.length * 0.2)]!, s[Math.floor(s.length * 0.8)]!] as const)(v.sort((a, b) => a - b));
+  if (!stops.length) return [];
+  const [x0, x1] = cut(stops.map((s) => s.lon));
+  const [y0, y1] = cut(stops.map((s) => s.lat));
+  return [[x0, y0], [x1, y1]];
+}
 /** The map lies behind the search field and the bottom sheet on phones. */
 const isPhone = (el: HTMLElement) => el.ownerDocument.defaultView!.matchMedia("(max-width: 760px)").matches;
 

@@ -14,7 +14,7 @@ import type {
   StateDayFile,
   StateDaysFile,
   StateHoursFile,
-  FerryFile, StateNetworkFile,
+  FerryFile, FerryTimes, StateNetworkFile,
   StateNowFile,
   Status,
   DayFile,
@@ -30,7 +30,8 @@ const cache = new Map<string, { at: number; data: Promise<unknown> }>();
 /** Fetch a public JSON file; null when it does not exist yet. Kept for a few minutes (bust with fresh). */
 export function getData<T>(path: string, fresh = false): Promise<T | null> {
   const known = cache.get(path);
-  if (!fresh && known && Date.now() - known.at < KEEP_MS) return known.data as Promise<T | null>;
+  // Two parts of the screen asking at the same moment share one answer.
+  if (known && Date.now() - known.at < (fresh ? 5000 : KEEP_MS)) return known.data as Promise<T | null>;
   const p = fetch(`${DATA_URL}/${path}`, { cache: fresh ? "no-store" : "default" })
     .then(async (r) => (r.ok ? ((await r.json()) as T) : null))
     .catch(() => null);
@@ -82,6 +83,7 @@ export const load = {
   meteo: () => getData<MeteoFile>("meteo.json"),
   restAreas: () => getData<RestAreasFile>("rest-areas.json"),
   ferries: () => getData<FerryFile>("ferries.json"),
+  ferryTimes: () => getData<FerryTimes>("ferry-times.json"),
   stateNetwork: () => getData<StateNetworkFile>("state-network.json"),
   stateNow: () => getData<StateNowFile>("state-now.json"),
   stateDays: () => getData<StateDaysFile>("state/days.json"),

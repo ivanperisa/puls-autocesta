@@ -1,12 +1,13 @@
 import type { FerryFile, FerryLine } from "@puls/shared";
 import { distanceKm } from "./conditions";
 import { isState, plain } from "./stateroads";
+import { isTransit } from "./transit";
 
 /** The third network on the map: `r=T`, with a port (`b=split`) or a line (`b=l.631`). */
 export const FERRIES = "T";
 export const isFerries = (road: string | null) => road === FERRIES;
 /** Anything but the motorways. */
-export const offMotorway = (road: string | null) => isState(road) || isFerries(road);
+export const offMotorway = (road: string | null) => isState(road) || isFerries(road) || isTransit(road);
 export const lineId = (no: string) => `l.${no}`;
 
 export const abroad = (l: FerryLine) => l.no.length === 2;

@@ -44,12 +44,10 @@ type Props = {
   onSite: (id: string) => void;
   onReport: (r: StateReport) => void;
   onStation: (w: StateWeather) => void;
-  layers: StateLayers;
-  onLayers: (l: StateLayers) => void;
 };
 
 /** All state roads, or one of them from end to end. */
-export function StatePanel({ data, road, metric, onMetric, onSite, onReport, onStation, layers, onLayers }: Props) {
+export function StatePanel({ data, road, metric, onMetric, onSite, onReport, onStation }: Props) {
   const { t, lang } = useLang();
   const one = road === ALL_STATE ? null : road;
   const scale = STATE_SCALES[metric];
@@ -156,26 +154,6 @@ export function StatePanel({ data, road, metric, onMetric, onSite, onReport, onS
           <Reports title={t.stateClosed} items={reports.filter((r) => r.type !== "roadworks")} none={one ? null : t.onRoadNone} onReport={onReport} />
           <Reports title={t.eventTypes.roadworks!} items={reports.filter((r) => r.type === "roadworks")} none={null} onReport={onReport} />
           {weather.length > 0 && <WeatherRows weather={weather} onStation={onStation} />}
-          <section>
-            <h2>{t.layers}</h2>
-            <div className="toggles">
-              {(
-                [
-                  ["closures", t.stateClosed, reports.filter((r) => r.type !== "roadworks").length],
-                  ["roadworks", t.eventTypes.roadworks!, reports.filter((r) => r.type === "roadworks").length],
-                  ["cameras", t.layerCameras, null],
-                  ["meteo", t.layerMeteo, null],
-                  ["labels", t.layerLabels, null],
-                ] as const
-              ).map(([k, label, n]) => (
-                <label key={k}>
-                  <input type="checkbox" checked={layers[k]} onChange={(e) => onLayers({ ...layers, [k]: e.target.checked })} />
-                  {label}
-                  {n !== null && <span className="muted">{n}</span>}
-                </label>
-              ))}
-            </div>
-          </section>
           <p className="muted small">{t.stateFooter}</p>
         </>
       )}

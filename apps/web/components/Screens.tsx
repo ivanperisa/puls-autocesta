@@ -43,6 +43,11 @@ export function Screens() {
     scrollTo({ top: location.search ? 0 : (left.current.get(path) ?? 0), behavior: "instant" });
   }, [path]);
 
+  // Later visits open without a connection.
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
+
   // The other screens' code, once this one is up.
   useEffect(() => {
     const id = setTimeout(() => (Object.keys(code) as Path[]).forEach((p) => void code[p]()), 3000);

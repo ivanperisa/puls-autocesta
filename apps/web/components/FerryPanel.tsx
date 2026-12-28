@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import type { Camera, FerryFile, FerryLine, PublicEvent } from "@puls/shared";
+import { useEffect, useMemo, useState } from "react";
+import { localParts, type Camera, type FerryFile, type FerryLine, type FerryTimes, type PublicEvent } from "@puls/shared";
 import { distanceKm } from "../lib/conditions";
-import { num } from "../lib/format";
+import { load } from "../lib/data";
+import { date, num } from "../lib/format";
+import { clock } from "../lib/transit";
 import { abroad, camerasAt, findLines, island, lineId, lineName, linesAt, OPERATOR_URL } from "../lib/ferries";
 import { useLang } from "../lib/i18n";
 import { asEvent, asWeather, nearest, type StateData } from "../lib/stateroads";
@@ -19,9 +21,11 @@ const NEAR_STATION_KM = 20;
 
 type Props = { file: FerryFile | null | undefined; state: StateData | null | undefined; chosen: string | null; cameras: Camera[]; onCamera: (id: string) => void; onChoose: (id: string | null) => void };
 
-/** Ferry lines and ports. Sailing times are left to the operators: they change by season. */
+/** Ferry lines and ports. Sailing times only where the operator has published them; otherwise a link to its own timetable. */
 export function FerryPanel({ file, state, chosen, cameras, onCamera, onChoose }: Props) {
   const { t } = useLang();
+  const [times, setTimes] = useState<FerryTimes | null>(null);
+  useEffect(() => void load.ferryTimes().then(setTimes), []);
   const [query, setQuery] = useState("");
   const found = useMemo(() => (file ? findLines(file, query) : []), [file, query]);
   const withCamera = useMemo(() => (file ? Object.entries(file.ports).filter(([, p]) => !p.approx && camerasAt(cameras, p).length > 0).sort((a, b) => a[1].name.localeCompare(b[1].name, "hr")) : []), [file, cameras]);
@@ -34,8 +38,8 @@ export function FerryPanel({ file, state, chosen, cameras, onCamera, onChoose }:
     );
   if (file === null) return <p className="muted">{t.loadFailed}</p>;
   const line = file.lines.find((l) => lineId(l.no) === chosen);
-  if (line) return <LinePanel key={line.no} line={line} file={file} state={state} cameras={cameras} onCamera={onCamera} onChoose={onChoose} />;
-  if (chosen && file.ports[chosen]) return <PortPanel key={chosen} id={chosen} file={file} state={state} cameras={cameras} onCamera={onCamera} onChoose={onChoose} />;
+  if (line) return <LinePanel key={line.no} line={line} times={times} file={file} state={state} cameras={cameras} onCamera={onCamera} onChoose={onChoose} />;
+  if (chosen && file.ports[chosen]) return <PortPanel key={chosen} id={chosen} times={times} file={file} state={state} cameras={cameras} onCamera={onCamera} onChoose={onChoose} />;
 
   const groups: [string, FerryLine[]][] = [
     [t.ferryCars, found.filter((l) => l.kind === "car" && !abroad(l))],
@@ -114,7 +118,7 @@ function Head({ title, badge, onBack }: { title: string; badge?: string; onBack:
   );
 }
 
-type OneProps = { file: FerryFile; state: StateData | null | undefined; cameras: Camera[]; onCamera: (id: string) => void; onChoose: (id: string | null) => void };
+type OneProps = { times: FerryTimes | null; file: FerryFile; state: StateData | null | undefined; cameras: Camera[]; onCamera: (id: string) => void; onChoose: (id: string | null) => void };
 
 function Notices({ state, at }: { state: StateData | null | undefined; at: { lon: number; lat: number }[] }) {
   const { t } = useLang();
@@ -132,7 +136,53 @@ function Notices({ state, at }: { state: StateData | null | undefined; at: { lon
   );
 }
 
-function LinePanel({ line, file, state, cameras, onCamera, onChoose }: OneProps & { line: FerryLine }) {
+/** Sailings of one day: of a line with all its ports, or from one port on every line. */
+function Sailings({ times, file, no, port }: { times: FerryTimes | null; file: FerryFile; no?: string; port?: string }) {
+  const { t, lang } = useLang();
+  const now = new Date();
+  const today = localParts(now).date;
+  const minute = localParts(now).hour * 60 + now.getMinutes();
+  const ways = (day: string) =>
+    Object.entries(times?.days[day] ?? {})
+      .filter(([l]) => !no || l === no)
+      .flatMap(([l, list]) => list.map((way) => ({ no: l, way: port ? way.slice(Math.max(0, way.findIndex(([p]) => p === port))) : way })))
+      .filter(({ way }) => way.length > 1 && (!port || way[0]![0] === port))
+      .sort((a, b) => a.way[0]![1] - b.way[0]![1]);
+  const days = Object.keys(times?.days ?? {}).filter((d) => d >= today && ways(d).length > 0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const day = picked ?? days[0];
+  if (!day) return null;
+  const name = (id: string) => file.ports[id]?.name ?? id;
+  return (
+    <section>
+      <h3>{t.sailings}</h3>
+      <label className="sail-day">
+        <select value={day} onChange={(e) => setPicked(e.target.value)} aria-label={t.sailingDay}>
+          {days.map((d) => (
+            <option key={d} value={d}>
+              {d === today ? t.today : date(d, lang)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <ul className="sailings">
+        {ways(day).map(({ no: l, way }, i) => (
+          <li key={i} className={day === today && way[0]![1] < minute ? "gone" : ""}>
+            <strong>{clock(way[0]![1])}</strong>
+            <span>
+              {!port && name(way[0]![0])}
+              {port && <span className="shield shield-ferry">{l}</span>}{" "}
+              <span className={port ? "" : "muted"}>{way.slice(1).map(([p, m]) => `${name(p)} ${clock(m)}`).join(", ")}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {times?.validTo && <p className="muted small">{t.sailingsTo(date(times.validTo, lang))}</p>}
+    </section>
+  );
+}
+
+function LinePanel({ line, times, file, state, cameras, onCamera, onChoose }: OneProps & { line: FerryLine }) {
   const { t, lang } = useLang();
   const { name } = lineName(line, file.ports);
   const stops = [...new Set(line.stops)].flatMap((id) => (file.ports[id] ? [{ id, ...file.ports[id] }] : []));
@@ -147,6 +197,7 @@ function LinePanel({ line, file, state, cameras, onCamera, onChoose }: OneProps 
           <span className="muted">{[line.operator, line.km !== null && t.ferryKm(num(line.km, lang))].filter(Boolean).join(", ")}</span>
         </p>
       </div>
+      <Sailings times={times} file={file} no={line.no} />
       <a className="btn primary" href={OPERATOR_URL[line.operator]} target="_blank" rel="noreferrer">
         {t.ferryTimes(line.operator)}
       </a>
@@ -178,7 +229,7 @@ function LinePanel({ line, file, state, cameras, onCamera, onChoose }: OneProps 
   );
 }
 
-function PortPanel({ id, file, state, cameras, onCamera, onChoose }: OneProps & { id: string }) {
+function PortPanel({ id, times, file, state, cameras, onCamera, onChoose }: OneProps & { id: string }) {
   const { t } = useLang();
   const port = file.ports[id]!;
   const station = nearest(state?.now?.weather ?? [], port, NEAR_STATION_KM)[0];
@@ -188,6 +239,7 @@ function PortPanel({ id, file, state, cameras, onCamera, onChoose }: OneProps & 
         <Head title={[port.name, island(id)].filter(Boolean).join(", ")} onBack={() => onChoose(null)} />
       </div>
       <Cameras cameras={port.approx ? [] : camerasAt(cameras, port)} title={t.ferryPortCameras} onOpen={onCamera} />
+      <Sailings times={times} file={file} port={id} />
       <section>
         <h3>{t.ferryFrom}</h3>
         <LineRows lines={linesAt(file, id)} file={file} onChoose={onChoose} />
