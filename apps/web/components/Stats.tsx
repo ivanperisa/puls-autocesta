@@ -8,6 +8,7 @@ import type { DayFile, ForecastAccuracyFile, RankingsFile, RevenueDayFile, Reven
 import { localParts } from "@puls/shared";
 import { load, type Segment } from "../lib/data";
 import { date, euros, num, pct, time } from "../lib/format";
+import { Week } from "./Week";
 import { useLang } from "../lib/i18n";
 import { isState } from "../lib/stateroads";
 import { ROADS_2025, YEARS } from "../lib/official";
@@ -125,6 +126,7 @@ export function Stats() {
   const link = (id: string) => `/?s=${encodeURIComponent(id)}${lang === "en" ? "&lang=en" : ""}`;
 
   const roads = useMemo(() => buildRoads(network), [network]);
+  const roadSegments = useMemo(() => (road ? network.filter((s) => s.properties.road === road) : network), [network, road]);
   const series = compare.flatMap((id, i) =>
     (day?.hoursUtc ?? []).map((h, k) => ({ x: new Date(h), vph: day!.vph[id]?.[k] ?? null, name: name(id), color: COMPARE_COLORS[i]! })),
   );
@@ -299,6 +301,8 @@ export function Stats() {
           </div>
         )}
       </section>
+
+      {rank?.date && firstDay && <Week last={shown && shown < rank.date ? shown : rank.date} first={firstDay} segments={roadSegments} road={road} name={name} link={link} />}
 
       {rank && !road && (
         <section>

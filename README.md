@@ -1,4 +1,4 @@
-# Puls autocesta
+# Puls prometa
 
 Karta i statistika prometa na HAC-ovim autocestama, bez servera i baze. Plan: [docs/plan.md](docs/plan.md).
 

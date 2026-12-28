@@ -9,6 +9,7 @@ import type { Road } from "../lib/roads";
 import { ALL_STATE, isState, roadNumber, stateRoadList } from "../lib/stateroads";
 import { LimitSign } from "./Conditions";
 import { bigPorts, FERRIES, isFerries } from "../lib/ferries";
+import { useParts, type Part } from "../lib/parts";
 import { isTransit, TRANSIT } from "../lib/transit";
 import { Icon } from "./Icons";
 import { titleCase } from "./Panel";
@@ -51,13 +52,16 @@ export function RoadPicker({ roads, road, onRoad, onSite, ferries, transit }: Pi
       document.removeEventListener("keydown", key);
     };
   }, [open]);
+  const parts = useParts();
+  const current = state ? "state" : atSea ? "ferries" : onTransit ? "transit" : "motorway";
   const nets = [
     { id: "motorway", name: t.roads, about: t.netMotorways, icon: "road" as const, road: () => last.motorway },
     { id: "state", name: t.stateRoads, about: t.netState, icon: "route" as const, road: () => last.state },
     ...(ferries ? [{ id: "ferries", name: t.ferries, about: t.netFerries, icon: "ferry" as const, road: () => FERRIES }] : []),
     ...(transit ? [{ id: "transit", name: t.transit, about: t.netTransit, icon: "bus" as const, road: () => TRANSIT }] : []),
-  ];
-  const net = nets.find((n) => n.id === (state ? "state" : atSea ? "ferries" : onTransit ? "transit" : "motorway")) ?? nets[0]!;
+    // A link may lead to a part that is switched off: then it shows until the person leaves it.
+  ].filter((n) => n.id === "motorway" || n.id === current || parts[n.id as Part]);
+  const net = nets.find((n) => n.id === current) ?? nets[0]!;
   const go = (n: (typeof nets)[number]) => {
     setOpen(false);
     if (n.id !== net.id) onRoad(n.road());
@@ -79,14 +83,14 @@ export function RoadPicker({ roads, road, onRoad, onSite, ferries, transit }: Pi
   }, [road, roads.length, quick, ferries?.port, transit?.op]);
   return (
     <div className={`road-bar${state ? " on-state" : atSea ? " on-ferries" : onTransit ? " on-transit" : ""}`}>
-      <div className={ferries ? "net four" : "net"} role="group" aria-label={t.networkPick}>
+      {nets.length > 1 && <div className={nets.length === 3 ? "net three" : "net"} role="group" aria-label={t.networkPick}>
         {nets.map((n) => (
           <button key={n.id} aria-pressed={n.id === net.id} onClick={() => go(n)}>
             {n.name}
           </button>
         ))}
-      </div>
-      <div className="net-menu" ref={menu}>
+      </div>}
+      {nets.length > 1 && <div className="net-menu" ref={menu}>
         <button className="net-open" aria-expanded={open} aria-label={`${t.networkPick}: ${net.name}`} onClick={() => setOpen(!open)}>
           {net.name}
           <Icon name="down" size={18} />
@@ -107,7 +111,7 @@ export function RoadPicker({ roads, road, onRoad, onSite, ferries, transit }: Pi
             ))}
           </div>
         )}
-      </div>
+      </div>}
       <div ref={row} key={state ? "state" : atSea ? "ferries" : onTransit ? "transit" : "motorway"} className="roads" role="group" aria-label={state ? t.stateLong : atSea ? t.ferries : onTransit ? t.transit : t.roads}>
         {onTransit ? (
           <>

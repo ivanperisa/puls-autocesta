@@ -1,0 +1,23 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "puls-push",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // No address of its own: puls-web hands it /push/* (service binding).
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // A minute after the collector has stored the travel times.
+  "triggers": { "crons": ["1-59/5 * * * *"] },
+  "r2_buckets": [
+    // Subscriptions lie in the bucket that is never served.
+    { "binding": "RAW", "bucket_name": "puls-raw" },
+    { "binding": "PUBLIC", "bucket_name": "puls-public" }
+  ],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4101", "simple": { "limit": 12, "period": 60 } }],
+  "vars": {
+    "SITE": "https://promet.ivanperisa.com",
+    "VAPID_PUBLIC": "BJN0XUFeCZVKwBiilnd5fcwVgbtZUQRBDfU-aUjBcqy3pbjtWLJaesEi-orZ-2-rB8hAGyCovI7gZEESTOqbMM0"
+  }
+  // Secret (wrangler secret put): VAPID_PRIVATE
+}

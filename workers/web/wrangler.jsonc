@@ -9,6 +9,7 @@
   // The site (apps/web static export) and the data are both read from puls-public:
   // site/* is uploaded by the deploy-site workflow, everything else by the hourly pipeline.
   "r2_buckets": [{ "binding": "PUBLIC", "bucket_name": "puls-public" }],
+  "services": [{ "binding": "PUSH", "service": "puls-push" }],
   "vars": {
     // Public since publication was allowed. "false" locks the site again behind the SITE_PASSWORD secret.
     "SITE_PUBLIC": "true"

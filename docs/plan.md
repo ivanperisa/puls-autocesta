@@ -1,8 +1,8 @@
-# Puls autocesta: plan implementacije
+# Puls prometa: plan implementacije
 
 Dec 18, 2026 · @Ivan Periša
 
-Puls autocesta je besplatna web aplikacija s kartom i statistikom prometa na HAC-ovim autocestama. Radi bez servera i baze: statistika se računa unaprijed i poslužuje kao JSON. Procjena je 108–148 sati rada, a smislena statistika traži još 2–4 tjedna prikupljanja.
+Puls prometa je besplatna web aplikacija s kartom i statistikom prometa na HAC-ovim autocestama. Radi bez servera i baze: statistika se računa unaprijed i poslužuje kao JSON. Procjena je 108–148 sati rada, a smislena statistika traži još 2–4 tjedna prikupljanja.
 
 ## Cilj i opseg
 
@@ -363,7 +363,26 @@ Izračun zapisa: 5 izvora × 288 pokretanja × 30 dana × 2 bucketa = 86.400.
 
 ### Trajekti
 
-- Treća mreža na karti (`r=T`): 38 linija i njihove luke u `data/network/ferries.json`, bez reda plovidbe.
+- Treća mreža na karti (`r=T`): 38 linija i njihove luke u `data/network/ferries.json`. Polasci su u `ferry-times.json` (21 dan) dok vrijedi objavljeni red plovidbe.
 - Redoslijed luka je iz `b2b.gtfs.jl`; linija 337 (Rapska plovidba) dodana je ručno. Put na moru slaže `pipeline/src/ferries.ts` iz trajektnih ruta OpenStreetMapa.
 - `kind: null` (433, 505, 807) znači da nije potvrđeno prima li linija vozila.
 - Obavijesti o prekidima plovidbe nema ni u jednom skupu kojem imamo pristup.
+
+### Javni prijevoz
+
+- Četvrta mreža (`r=J`, `b=zet`, `b=zet.s.<stajalište>`, `b=zet.l.<linija>`). Izdaleka samo gradovi i pruge, stajališta tek uz odabran grad i dovoljno blizu.
+- Sakupljač noću sprema GTFS i gradske datoteke Zagreba u `puls-raw/gtfs/`. `transit.yml` (4:11 UTC) slaže `transit/index.json`, `transit/<id>/network.json` (linije, stajališta, vozni dani za 11 dana) i `transit/<id>/t<n>.json` (polasci po 40 stajališta).
+- Vrijeme je u minutama od ponoći dana kad je vožnja počela, pa može biti veće od 1440.
+
+### Slojevi, postavke, rad bez mreže
+
+- Gumb Slojevi na karti (`Layers`) drži sve filtre; izbor ostaje na uređaju (`useStored`).
+- Postavke (`Settings`): izgled, jezik i dijelovi aplikacije koji se mogu isključiti (`lib/parts.ts`). Poveznica na isključeni dio i dalje radi.
+- `public/sw.js`: podaci i stranice s mreže, a bez nje zadnje spremljeno; pločice karte iz spremišta.
+
+### Obavijesti
+
+- Worker `puls-push` (svakih 5 min, `workers/push`): nova nesreća, zatvaranje ili zastoj iznad 10 min na spremljenom putu. Prvi pregled samo pamti što već postoji. Od 22 do 6 h ne šalje ništa.
+- Pretplate su u `puls-raw/push/<sažetak adrese>.json`; brišu se isključivanjem ili kad preglednik javi da više ne postoje. `puls-web` prosljeđuje `/push/*` vezom među Workerima.
+- Tajna `VAPID_PRIVATE` je samo u Workeru; javni ključ je u `wrangler.jsonc`. Novi par ključeva poništava sve pretplate.
+- Događaji dolaze iz `now.json` (svakih pola sata), vrijeme putovanja iz `live/travelTimes.xml` (5 min).

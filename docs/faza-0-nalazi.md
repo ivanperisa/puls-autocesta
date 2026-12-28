@@ -152,3 +152,11 @@ Točan naziv svakog skupa piše na njegovoj stranici u katalogu `https://www.pro
 - **Vjetar:** `b2b.weather.datex` šalje km/h, osim postaja na Pelješcu, koje šalju m/s.
 - **Brojila** šalju `0` i `255` kad ne mjere brzinu, a neka mjesecima ponavljaju isto očitanje.
 - **Kamere HAK-a** izvan autocesta: granični prijelazi, trajektne luke, mostovi i dio cesta (oko 150).
+
+## Javni prijevoz (28. 12. 2026.)
+
+- **Vrijede:** ZET do 31. 3. 2027., Osijek do 2029., Karlovac i Jadrolinija do 31. 12. 2026. **Istekli:** HŽ (14. 12. 2025.), Autotrolej (31. 12. 2025.), Pulapromet (7. 9. 2025.).
+- **Jadrolinija** za kraj 2026. ima polaske samo za liniju 310; ostali su završili s ljetom.
+- **ZET:** `stop_times` ima 167 MB raspakirano, pa se čita redak po redak. Usluge su samo u `calendar_dates`.
+- **Osijek i Pula** pišu nazive velikim slovima. Karlovac nema nadređenih stajališta. Putanje linija imaju samo ZET i Pulapromet.
+- **Grad Zagreb:** garaže i stajališta su u HTRS96/TM (EPSG:3765), biciklistički podaci u EPSG:3857; staze su ograničene na 2000 zapisa. Popis nadzornih kamera nema slike.

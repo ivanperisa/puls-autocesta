@@ -1,5 +1,7 @@
 export interface Env {
   PUBLIC: R2Bucket;
+  /** puls-push: subscriptions to trip alerts. */
+  PUSH?: { fetch(req: Request): Promise<Response> };
   SITE_PUBLIC: string;
   SITE_PASSWORD?: string;
 }
@@ -118,11 +120,12 @@ async function serveSite(req: Request, env: Env, url: URL): Promise<Response> {
 }
 
 export async function handle(req: Request, env: Env): Promise<Response> {
+  if (env.PUSH && env.SITE_PUBLIC === "true" && new URL(req.url).pathname.startsWith("/push/")) return withHeaders(await env.PUSH.fetch(req));
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
   const url = new URL(req.url);
   if (url.pathname === "/robots.txt" && env.SITE_PUBLIC !== "true") return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
   if (!allowed(req, env)) {
-    return withHeaders(new Response("Puls autocesta is not public yet.", { status: 401, headers: { "www-authenticate": 'Basic realm="Puls autocesta", charset="UTF-8"', "content-type": "text/plain; charset=utf-8" } }));
+    return withHeaders(new Response("Puls prometa is not public yet.", { status: 401, headers: { "www-authenticate": 'Basic realm="Puls prometa", charset="UTF-8"', "content-type": "text/plain; charset=utf-8" } }));
   }
   const privateExtra: Record<string, string> = env.SITE_PUBLIC === "true" ? {} : { "x-robots-tag": "noindex, nofollow" };
   if (url.pathname.startsWith("/data/")) {

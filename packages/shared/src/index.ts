@@ -5,3 +5,4 @@ export * from "./datex";
 export * from "./holidays";
 export * from "./public";
 export * from "./stateroads";
+export * from "./events";

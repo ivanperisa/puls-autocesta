@@ -1,7 +1,7 @@
 {
-  "name": "Puls autocesta",
-  "short_name": "Puls",
-  "description": "Promet na hrvatskim autocestama uživo i kroz vrijeme.",
+  "name": "Puls prometa",
+  "short_name": "Puls prometa",
+  "description": "Autoceste, državne ceste, trajekti i javni prijevoz u Hrvatskoj.",
   "lang": "hr",
   "id": "/",
   "start_url": "/",

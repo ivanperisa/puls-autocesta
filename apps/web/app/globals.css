@@ -721,7 +721,7 @@ main,
 
 /* Height of what floats at the top: the trip fields and the motorway buttons. */
 .home {
-  --net: 86px;
+  --net: 0px;
   --row: 46px;
   --find: calc(2 * var(--row) + 11px);
   --chips: calc(var(--net) + 100px);
@@ -871,9 +871,6 @@ main,
   .on-transit .roads .port {
     grid-column: auto;
   }
-}
-.net.four {
-  grid-template-columns: 1fr 1fr;
 }
 .net-ferries .net-sign {
   background: #0e7490;
@@ -3060,4 +3057,66 @@ a.btn {
   background: var(--card);
   color: var(--ink);
   font: inherit;
+}
+
+.week-days,
+.week-jams {
+  margin: 0.4rem 0 1.25rem;
+  padding: 0;
+  list-style: none;
+  max-width: 44rem;
+}
+.week-days li {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr 2.6rem;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 34px;
+}
+.week-days .bar {
+  height: 12px;
+  background: none;
+}
+.week-days .bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  opacity: 0.55;
+}
+.week-days .top .bar span {
+  opacity: 1;
+}
+.week-days strong,
+.week-jams strong {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.week-jams li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+}
+/* As many networks as are switched on: one row, two rows, or none. */
+.home:has(.net) {
+  --net: 48px;
+}
+.home:has(.net > :nth-child(4)) {
+  --net: 86px;
+}
+.settings h3 {
+  margin: 1rem 0 0.4rem;
+}
+.settings fieldset {
+  margin-top: 1.25rem;
+}
+.alert-me {
+  margin-top: 0.6rem;
+}
+.alert-me p {
+  margin: 0.5rem 0 0;
 }

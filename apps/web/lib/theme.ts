@@ -21,9 +21,3 @@ export function setTheme(t: Theme) {
   else localStorage.setItem("theme", t);
   dispatchEvent(new Event("puls-theme-set"));
 }
-
-/** The other look. Going back to what the device uses means following the device again. */
-export function toggleTheme() {
-  const dark = document.documentElement.dataset.theme !== "dark";
-  setTheme(dark === matchMedia("(prefers-color-scheme: dark)").matches ? "auto" : dark ? "dark" : "light");
-}

@@ -10,15 +10,15 @@ import { Screens } from "../components/Screens";
 import { LangProvider } from "../lib/i18n";
 import { THEME_SCRIPT } from "../lib/theme-script";
 
-const TITLE = "Puls autocesta";
-const ABOUT = "Promet na hrvatskim autocestama uživo: gdje stoji, koliko traje put i koliko stoji cestarina.";
+const TITLE = "Puls prometa";
+const ABOUT = "Promet u Hrvatskoj uživo: gdje stoji, koliko traje put i koliko stoji cestarina. Autoceste, državne ceste, trajekti i javni prijevoz.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://promet.ivanperisa.com"),
   openGraph: { type: "website", locale: "hr_HR", siteName: TITLE, title: TITLE, description: ABOUT, images: [{ url: "/og.png", width: 1200, height: 630, alt: "Karta hrvatskih autocesta" }] },
   twitter: { card: "summary_large_image", title: TITLE, description: ABOUT, images: ["/og.png"] },
-  title: "Puls autocesta",
-  description: "Promet na hrvatskim autocestama uživo i kroz vrijeme: karta, brzina, kašnjenja, događaji i statistika.",
+  title: "Puls prometa",
+  description: "Promet u Hrvatskoj uživo i kroz vrijeme: autoceste, državne ceste, trajekti i javni prijevoz na jednoj karti.",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "32x32" },
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
   // Opens without the browser's bars from the home screen.
-  appleWebApp: { capable: true, title: "Puls autocesta", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Puls prometa", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };

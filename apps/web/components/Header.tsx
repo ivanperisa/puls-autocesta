@@ -7,33 +7,23 @@ import type { NowFile } from "@puls/shared";
 import { load } from "../lib/data";
 import { ago, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
-import { toggleTheme, useDark } from "../lib/theme";
+import { useParts } from "../lib/parts";
+import { Settings } from "./Settings";
 import { Icon } from "./Icons";
 
 /** Hourly statistics cover complete hours and can start late; past this something is wrong. */
 const STATS_LATE_MS = 4 * 3_600_000;
 
-function LangButton() {
-  const { t, lang, setLang } = useLang();
-  const other = lang === "hr" ? "en" : "hr";
-  return (
-    <button className="lang" onClick={() => setLang(other)} lang={other} aria-label={t.langSwitch}>
-      {other.toUpperCase()}
-    </button>
-  );
-}
-
-/** Theme and language, in the corner of every screen. */
+/** Settings, in the corner of every screen. */
 export function Tools() {
   const { t } = useLang();
-  const dark = useDark();
-  const label = dark ? t.toLight : t.toDark;
+  const [open, setOpen] = useState(false);
   return (
     <span className="tools">
-      <button className="lang" onClick={toggleTheme} aria-label={label} title={label}>
-        <Icon name={dark ? "sun" : "moon"} size={20} />
+      <button className="lang" onClick={() => setOpen(true)} aria-label={t.settings} title={t.settings}>
+        <Icon name="settings" size={22} />
       </button>
-      <LangButton />
+      {open && <Settings onClose={() => setOpen(false)} />}
     </span>
   );
 }
@@ -60,6 +50,7 @@ export function Header() {
     const id = setInterval(tick, 5 * 60_000);
     return () => clearInterval(id);
   }, []);
+  const parts = useParts();
   const links = [
     ["/", t.navMap, "map"],
     ["/statistika/", t.navStats, "stats"],
@@ -77,7 +68,7 @@ export function Header() {
         <Tools />
       </header>
       <nav className="tabs" aria-label={t.navLabel}>
-        {links.map(([href, label, icon]) => (
+        {links.filter(([href]) => !((href === "/statistika/" && !parts.stats) || (href === "/cestarina/" && !parts.tolls))).map(([href, label, icon]) => (
           <Link key={href} href={href} scroll={false} aria-current={active(href) ? "page" : undefined}>
             <Icon name={icon} />
             <span>{label}</span>

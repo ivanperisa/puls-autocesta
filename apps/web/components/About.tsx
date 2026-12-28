@@ -5,13 +5,11 @@ import { RULES, type NowFile, type SourceId, type Status } from "@puls/shared";
 import { load } from "../lib/data";
 import { ago, date } from "../lib/format";
 import { useLang } from "../lib/i18n";
-import { setTheme, useTheme } from "../lib/theme";
-import { Board, Choice, Odometer } from "./Board";
+import { Board, Odometer } from "./Board";
 
 export function About() {
   const { t, lang } = useLang();
   const [now, setNow] = useState<NowFile | null>(null);
-  const theme = useTheme();
   const [installed, setInstalled] = useState(false);
   useEffect(() => setInstalled(matchMedia("(display-mode: standalone)").matches), []);
   const [status, setStatus] = useState<Status | null>(null);
@@ -29,8 +27,6 @@ export function About() {
           <p className="board-sub">{t.collectedEvery}</p>
         </Board>
         <section>
-          <h3>{t.theme}</h3>
-          <Choice label={t.theme} name="theme" options={[["auto", t.themeAuto], ["light", t.themeLight], ["dark", t.themeDark]] as const} value={theme} onChange={setTheme} />
         </section>
         {!installed && (
           <section>
@@ -64,7 +60,8 @@ export function About() {
             <li>HAC traffic counters, events and roadworks, travel times, signs above the road, weather stations and rest areas, from the Croatian National Access Point (promet-info.hr), DATEX II.</li>
             <li>AZM counters, signs, weather stations and events for the A2; HAK (Croatian Auto Club) events and roadworks.</li>
             <li>State roads: counters, events, roadworks and weather stations of Hrvatske ceste, HAK notices for county and local roads, and HAK cameras at borders, ferry ports, bridges and mountain roads.</li>
-            <li>Ferries: lines and ports from the public transport data of the national access point (Jadrolinija), with the line Stinica – Mišnjak of Rapska plovidba added by hand; routes at sea from OpenStreetMap. No sailing times or disruptions.</li>
+            <li>Ferries: lines and ports from the public transport data of the national access point (Jadrolinija), with the line Stinica – Mišnjak of Rapska plovidba added by hand; routes at sea from OpenStreetMap. Sailing times show while the timetable Jadrolinija published there is valid; there is no data on disruptions.</li>
+            <li>Public transport: timetables (GTFS) of ZET, Autotrolej, GPP Osijek, Pulapromet, Autotransport Karlovac and HŽ Putnički prijevoz from the national access point, once a day. Some have expired, so only their lines and stops are known. Public garages and bicycle places are data of the City of Zagreb.</li>
             <li>Cameras: HAC, Bina-Istra and HAK. The pictures come straight from their servers; cameras whose picture is older than an hour are left out (checked every 3 hours).</li>
             <li>Truck parking: HAC list from 2017.</li>
             <li>Toll prices: HAC price list API (data.gov.hr), checked daily.</li>
@@ -102,6 +99,11 @@ export function About() {
               <strong>Event impact</strong> describes how traffic differed while an event lasted; it does not prove the event caused it.
             </li>
           </ul>
+          <h2>Privacy</h2>
+          <ul>
+            <li>There are no accounts or cookies. Kept trips, your vehicle and the settings stay on your device. Cloudflare counts visits without cookies.</li>
+            <li>If you turn on alerts, we store the notification address your browser gives and the trip you want them for. Both are deleted as soon as you turn them off.</li>
+          </ul>
           <h2>Limits</h2>
           <ul>
             <li>Signs show what HAC reports for the electronic signs. Lane closures older than 3 days and warnings older than 60 days are left out, because many were never cleared. The signs on the road always apply.</li>
@@ -119,7 +121,7 @@ export function About() {
       ) : (
         <>
           <p>
-            Puls autocesta prikazuje promet na hrvatskim autocestama: HAC (Hrvatske autoceste), AZM (A2) i Bina-Istra (A8 i A9). Nema poslužitelja ni baze: podaci se dohvaćaju svakih 5 minuta, statistika se računa svaki sat i
+            Puls prometa prikazuje promet u Hrvatskoj: autoceste (HAC, AZM na A2, Bina-Istra na A8 i A9), državne ceste, trajekte i javni prijevoz. Nema poslužitelja ni baze: podaci se dohvaćaju svakih 5 minuta, statistika se računa svaki sat i
             poslužuje kao datoteke. Prikupljanje traje od <strong>{start}</strong>
           </p>
           <h2>Izvori</h2>
@@ -127,7 +129,8 @@ export function About() {
             <li>HAC brojila prometa, događaji i radovi, vrijeme putovanja, znakovi iznad ceste, meteo postaje i odmorišta, preko Nacionalne pristupne točke RH (promet-info.hr), DATEX II.</li>
             <li>AZM-ova brojila, znakovi, meteo postaje i događaji za A2; HAK-ovi događaji i radovi.</li>
             <li>Državne ceste: brojila, događaji, radovi i meteo postaje Hrvatskih cesta, HAK-ove obavijesti za županijske i lokalne ceste te HAK-ove kamere na granicama, u trajektnim lukama, na mostovima i planinskim cestama.</li>
-            <li>Trajekti: linije i luke iz podataka nacionalne pristupne točke o javnom prijevozu (Jadrolinija), uz ručno dodanu liniju Stinica – Mišnjak Rapske plovidbe; plovni putovi iz OpenStreetMapa. Bez polazaka i prekida plovidbe.</li>
+            <li>Trajekti: linije i luke iz podataka nacionalne pristupne točke o javnom prijevozu (Jadrolinija), uz ručno dodanu liniju Stinica – Mišnjak Rapske plovidbe; plovni putovi iz OpenStreetMapa. Polasci se prikazuju dok vrijedi red plovidbe koji je Jadrolinija objavila na toj točki; prekida plovidbe nema.</li>
+            <li>Javni prijevoz: vozni redovi (GTFS) ZET-a, Autotroleja, GPP-a Osijek, Pulaprometa, Autotransporta Karlovac i HŽ Putničkog prijevoza s nacionalne pristupne točke, jednom dnevno. Neki su istekli, pa za njih postoje samo linije i stajališta. Javne garaže i biciklistička mjesta su podaci Grada Zagreba.</li>
             <li>Kamere: HAC, Bina-Istra i HAK. Slike dolaze izravno s njihovih poslužitelja; kamere čija je slika starija od sat vremena ne prikazuju se (provjera svaka 3 sata).</li>
             <li>Parkirališta za kamione: HAC-ov popis iz 2017.</li>
             <li>Cijene cestarine: HAC-ov API cjenika (data.gov.hr), provjera jednom dnevno.</li>
@@ -164,6 +167,11 @@ export function About() {
             <li>
               <strong>Učinak događaja</strong> opisuje koliko je promet odstupao dok je događaj trajao, ali ne dokazuje uzrok.
             </li>
+          </ul>
+          <h2>Privatnost</h2>
+          <ul>
+            <li>Nema prijave ni kolačića. Spremljeni putovi, vozilo i postavke ostaju na tvojem uređaju. Cloudflare broji posjete bez kolačića.</li>
+            <li>Ako uključiš obavijesti, spremamo adresu za obavijesti koju daje preglednik i put za koji ih želiš. Brišu se čim ih isključiš.</li>
           </ul>
           <h2>Ograničenja</h2>
           <ul>

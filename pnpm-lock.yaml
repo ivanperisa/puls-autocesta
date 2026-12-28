@@ -89,6 +89,19 @@ importers:
         specifier: ^4.50.0
         version: 4.176.0(@types/node@26.6.12)(vitest@3.2.7(@types/node@26.6.12)(tsx@4.23.16))
 
+  workers/push:
+    dependencies:
+      '@puls/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^4.20251201.0
+        version: 4.20260702.1
+      wrangler:
+        specifier: ^4.50.0
+        version: 4.176.0(@types/node@26.6.12)(vitest@3.2.7(@types/node@26.6.12)(tsx@4.23.16))
+
   workers/web:
     devDependencies:
       '@cloudflare/workers-types':

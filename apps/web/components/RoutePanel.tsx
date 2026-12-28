@@ -14,6 +14,8 @@ import { Cameras } from "./Cameras";
 import { LimitSign } from "./Conditions";
 import { TripCost } from "./TripCost";
 import { eventKind } from "../lib/events";
+import { setAlert, useAlert } from "../lib/alerts";
+import { AlertButton } from "./AlertButton";
 import { usePrefs } from "../lib/prefs";
 import { Departure } from "./Departure";
 import { Icon } from "./Icons";
@@ -50,6 +52,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
 
   const prefs = usePrefs();
   const trip = { od: from.name, do: to.name };
+  const alert = useAlert(trip);
   const kept = useTrips().some((x) => sameTrip(x, trip));
 
   const order = useMemo(() => new Map((legs ?? []).map((s, i) => [s.id, i])), [legs]);
@@ -120,12 +123,13 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
         </div>
       </div>
       <div className="actions">
-        <button className="btn with-icon" aria-pressed={kept} onClick={() => toggleTrip(trip)}>
+        <button className="btn with-icon" aria-pressed={kept} onClick={() => (toggleTrip(trip), kept && alert && void setAlert(trip, null, lang))}>
           <Icon name="star" size={20} />
           {kept ? t.tripSaved : t.tripSave}
         </button>
         <ShareButton title={`${from.name} – ${to.name}`} path={`/?od=${encodeURIComponent(from.name)}&do=${encodeURIComponent(to.name)}`} />
       </div>
+      <AlertButton key={`${from.name}|${to.name}`} trip={trip} legs={legs} onOn={() => !kept && toggleTrip(trip)} />
       <p className="muted small">
         {t.routeScope(start, end)}
         {(from.off || to.off) && ` ${t.routeOff}`}
