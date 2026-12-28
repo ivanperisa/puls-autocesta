@@ -63,16 +63,16 @@ export const SOURCES: readonly SourceConfig[] = [
   { id: "hcRoadworks", dataset: "b2b.hc.roadworks.datex3", everyMinutes: 15, rawOnly: true, delay: 12 },
   { id: "stateMeteo", dataset: "b2b.weather.datex", everyMinutes: 15, rawOnly: true, delay: 12 },
   // Timetables (GTFS). Each run holds a few files: ZET's alone has 13 MB.
-  { id: "zet", dataset: "b2b.gtfs.zet", everyMinutes: DAILY, file: "zip", delay: 17 },
-  { id: "hz", dataset: "b2b.gtfs.hz", everyMinutes: DAILY, file: "zip", delay: 22 },
-  { id: "jl", dataset: "b2b.gtfs.jl", everyMinutes: DAILY, file: "zip", delay: 22 },
-  { id: "at", dataset: "b2b.gtfs.at", everyMinutes: DAILY, file: "zip", delay: 22 },
-  { id: "osijekgpp", dataset: "b2b.gtfs.osijekgpp", everyMinutes: DAILY, file: "zip", delay: 27 },
-  { id: "pulapromet", dataset: "b2b.gtfs.pulapromet", everyMinutes: DAILY, file: "zip", delay: 27 },
-  { id: "karlovac", dataset: "b2b.gtfs.karlovac", everyMinutes: DAILY, file: "zip", delay: 27 },
-  { id: "garages", dataset: "b2b.zagreb.javne-garaze.json", everyMinutes: DAILY, file: "json", delay: 27 },
-  { id: "bikeParking", dataset: "b2b.zagreb.javna-parkiralista-za-bicikle.json", everyMinutes: DAILY, file: "json", delay: 27 },
-  { id: "bikeLanes", dataset: "b2b.zagreb.biciklisticke-staze.json", everyMinutes: DAILY, file: "json", delay: 27 },
+  { id: "zet", dataset: "b2b.gtfs.zet", everyMinutes: DAILY, file: "zip", delay: 20 },
+  { id: "hz", dataset: "b2b.gtfs.hz", everyMinutes: DAILY, file: "zip", delay: 25 },
+  { id: "jl", dataset: "b2b.gtfs.jl", everyMinutes: DAILY, file: "zip", delay: 25 },
+  { id: "at", dataset: "b2b.gtfs.at", everyMinutes: DAILY, file: "zip", delay: 25 },
+  { id: "osijekgpp", dataset: "b2b.gtfs.osijekgpp", everyMinutes: DAILY, file: "zip", delay: 35 },
+  { id: "pulapromet", dataset: "b2b.gtfs.pulapromet", everyMinutes: DAILY, file: "zip", delay: 35 },
+  { id: "karlovac", dataset: "b2b.gtfs.karlovac", everyMinutes: DAILY, file: "zip", delay: 35 },
+  { id: "garages", dataset: "b2b.zagreb.javne-garaze.json", everyMinutes: DAILY, file: "json", delay: 40 },
+  { id: "bikeParking", dataset: "b2b.zagreb.javna-parkiralista-za-bicikle.json", everyMinutes: DAILY, file: "json", delay: 40 },
+  { id: "bikeLanes", dataset: "b2b.zagreb.biciklisticke-staze.json", everyMinutes: DAILY, file: "json", delay: 40 },
 ];
 
 const DAILY_AT_UTC_MINUTE = 3 * 60;
