@@ -20,11 +20,16 @@ type Props = {
   onChange: (from: Place | null, to: Place | null) => void;
   onStretch: (s: Stretch) => void;
   onStateRoad: (road: string) => void;
+  /** The end that the next tap on the map sets. */
+  picking: Field | null;
+  /** The tapped place is already the other end. */
+  pickSame: boolean;
+  onPicking: (f: Field | null) => void;
 };
-type Field = "from" | "to";
+export type Field = "from" | "to";
 
 /** Start and destination on the map screen. Folds to one line once both are known. */
-export function RoutePlanner({ kept, places, roads, network, from, to, onChange, onStretch, onStateRoad }: Props) {
+export function RoutePlanner({ kept, places, roads, network, from, to, onChange, onStretch, onStateRoad, picking, pickSame, onPicking }: Props) {
   const { t, lang } = useLang();
   const [text, setText] = useState({ from: "", to: "" });
   const [active, setActive] = useState<Field | null>(null);
@@ -90,6 +95,26 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
     );
   };
 
+  if (picking) {
+    const row = (f: Field) => (
+      <div className={`search-row pick-row${picking === f ? " pick-now" : ""}`}>
+        <span className={`end end-${f}`} aria-hidden />
+        <span className="pick-text">{picking === f ? (pickSame ? t.pickSame : f === "from" ? t.pickFrom : t.pickTo) : (chosen[f]?.name ?? (f === "from" ? t.routeFrom : t.routeTo))}</span>
+        {f === "to" && (
+          <button className="pick-stop" onClick={() => onPicking(null)}>
+            {t.pickStop}
+          </button>
+        )}
+      </div>
+    );
+    return (
+      <div className="board search picking" ref={box} role="status">
+        {row("from")}
+        {row("to")}
+      </div>
+    );
+  }
+
   if (from && to && !editing)
     return (
       <div className="board search folded" ref={box}>
@@ -107,6 +132,13 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
         </button>
       </div>
     );
+
+  const startPicking = (f: Field) => {
+    setActive(null);
+    setEditing(false);
+    (document.activeElement as HTMLElement | null)?.blur();
+    onPicking(f);
+  };
 
   const field = (f: Field) => (
     <div className="search-row">
@@ -149,8 +181,13 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
       />
       {f === "from" ? (
         <Tools />
+      ) : !from && !to ? (
+        <button className="pick-start" onClick={() => startPicking("from")}>
+          <Icon name="pin" size={18} />
+          {t.pickOnMap}
+        </button>
       ) : (
-        <button className="icon-btn" onClick={() => onChange(to, from)} disabled={!from && !to} aria-label={t.routeSwap} title={t.routeSwap}>
+        <button className="icon-btn" onClick={() => onChange(to, from)} aria-label={t.routeSwap} title={t.routeSwap}>
           <Icon name="swap" size={20} />
         </button>
       )}
@@ -161,8 +198,18 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
     <div className="board search" ref={box}>
       {field("from")}
       {field("to")}
-      {(typed || (active === "from" && !from)) && (
+      {(typed || (active !== null && !chosen[active]) || (active !== null && query === "") || (active !== null && editing)) && (
         <ul className="search-results" id="route-options">
+          {active !== null && !typed && (
+            <li>
+              <button onClick={() => startPicking(active)}>
+                <span className="seg-label">
+                  <Icon name="pin" size={20} />
+                  {t.pickThis}
+                </span>
+              </button>
+            </li>
+          )}
           {active === "from" && query === "" && (
             <li>
               <button onClick={locate} disabled={locating === "busy"}>

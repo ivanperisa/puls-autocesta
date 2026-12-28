@@ -9,6 +9,7 @@ import { icy, type SignSpot, type Weather } from "../lib/conditions";
 import { useDark } from "../lib/theme";
 import { titleCase } from "./Panel";
 import type { Segment, TollStation, TruckPark } from "../lib/data";
+import type { Place } from "../lib/route";
 
 export type SegmentStyle = { color: string; label: string; title: string };
 export type View = { lon: number; lat: number; zoom: number; explicit?: boolean };
@@ -49,6 +50,8 @@ type Props = {
   oldRoad: [number, number][][];
   /** State roads in place of the motorways, which only stay as a faint background. */
   state: StateLayer | null;
+  /** The trip can be marked on the map: by a tap while `on`, by a long press or the right button at any time. */
+  pick: { on: boolean; start: [number, number] | null; startIsFrom: boolean; at: (at: { lon: number; lat: number }, kmPerPx: number) => { place: Place; title: string; note: string | null } | null; onTap: (p: Place) => void; onSet: (field: "from" | "to", p: Place) => void; from: string; to: string };
   show: { cameras: boolean; trucks: boolean; tolls: boolean; events: boolean; signs: boolean; chargers: boolean; meteo: boolean; rest: boolean; labels: boolean };
   view: View;
   onView: (v: View) => void;
@@ -322,7 +325,7 @@ export function MapView(p: Props) {
         m.on("mousemove", layer, (e: MapMouseEvent & { features?: GeoJSON.Feature[] }) => {
           m.getCanvas().style.cursor = "pointer";
           const f = e.features?.[0];
-          if (f && !pinned) popup!.setLngLat(e.lngLat).setText(title(f.properties ?? {})).addTo(m);
+          if (f && !pinned && !latest.current.pick.on) popup!.setLngLat(e.lngLat).setText(title(f.properties ?? {})).addTo(m);
         });
         m.on("mouseleave", layer, () => {
           m.getCanvas().style.cursor = "";
@@ -335,9 +338,70 @@ export function MapView(p: Props) {
       hover("rest", (pr) => String(pr.title ?? ""));
       hover("signs", (pr) => String(pr.title ?? ""));
       for (const id of ["chargers", "cameras", "trucks", "tolls", "ferries", "state-sites"]) hover(id, (pr) => String(pr.title ?? ""));
+      const under = (at: { lng: number; lat: number }) => {
+        // Metres in a pixel at this zoom and latitude (tiles of 512 px).
+        const kmPerPx = (40075 * Math.cos((at.lat * Math.PI) / 180)) / (512 * 2 ** m.getZoom());
+        return latest.current.pick.at({ lon: at.lng, lat: at.lat }, kmPerPx);
+      };
+      const ask = (at: { lng: number; lat: number }) => {
+        const spot = under(at);
+        if (!spot) return;
+        pinned = true;
+        const box = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = spot.title;
+        box.append(name);
+        if (spot.note) {
+          const note = document.createElement("div");
+          note.className = "muted small";
+          note.textContent = spot.note;
+          box.append(note);
+        }
+        const row = document.createElement("div");
+        row.className = "pick-ends";
+        for (const f of ["from", "to"] as const) {
+          const b = document.createElement("button");
+          b.textContent = latest.current.pick[f];
+          b.className = `pick-${f}`;
+          b.onclick = () => {
+            pinned = false;
+            popup!.remove();
+            latest.current.pick.onSet(f, spot.place);
+          };
+          row.append(b);
+        }
+        box.append(row);
+        popup!.setLngLat(at).setDOMContent(box).addTo(m);
+      };
+      // iPhones send no contextmenu, so a long press is timed here.
+      let held = 0;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let down = { x: 0, y: 0 };
+      const letGo = () => clearTimeout(timer);
+      const hold = (at: { lng: number; lat: number }) => {
+        if (Date.now() - held < 1000) return;
+        held = Date.now();
+        ask(at);
+      };
+      m.on("touchstart", (e) => {
+        letGo();
+        if (e.points.length !== 1) return;
+        down = e.point;
+        timer = setTimeout(() => hold(e.lngLat), 550);
+      });
+      m.on("touchmove", (e) => Math.hypot(e.point.x - down.x, e.point.y - down.y) > 8 && letGo());
+      m.on("touchend", letGo);
+      m.on("touchcancel", letGo);
+      m.on("contextmenu", (e) => hold(e.lngLat));
       m.on("click", (e) => {
+        // The finger that asked is only now lifted.
+        if (Date.now() - held < 700) return;
         pinned = false;
         popup!.remove();
+        if (latest.current.pick.on) {
+          const spot = under(e.lngLat);
+          return spot ? latest.current.pick.onTap(spot.place) : undefined;
+        }
         const { x, y } = e.point;
         const around = (d: number): [[number, number], [number, number]] => [[x - d, y - d], [x + d, y + d]];
         // Points lie on top of the road and are small: they win, with room for a finger.
@@ -417,7 +481,12 @@ export function MapView(p: Props) {
     points("junctions", q.state ? [] : junctions(q.segments));
     const legs = q.route ? [...q.route].flatMap((id) => q.segments.find((s) => s.id === id) ?? []) : [];
     const end = (at: GeoJSON.Position | undefined, color: string): GeoJSON.Feature[] => (at ? [{ type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { color } }] : []);
-    points("ends", [...end(legs[0]?.geometry.coordinates[0], "#0b6b45"), ...end(legs.at(-1)?.geometry.coordinates.at(-1), "#1b2420")]);
+    // While an end is being chosen the junctions are the subject.
+    m.setLayerZoomRange("junctions", q.pick.on ? 5 : 7.5, 24);
+    m.setLayerZoomRange("junction-names", q.pick.on ? 8 : 8.5, 24);
+    m.setPaintProperty("junctions", "circle-radius", ["interpolate", ["linear"], ["zoom"], 6, q.pick.on ? 2.2 : 1, 7.5, q.pick.on ? 4.5 : 1.5, 11, q.pick.on ? 8 : 4]);
+    m.getCanvas().style.cursor = q.pick.on ? "crosshair" : "";
+    points("ends", [...end(legs[0]?.geometry.coordinates[0] ?? q.pick.start ?? undefined, legs.length || q.pick.startIsFrom ? "#0b6b45" : "#1b2420"), ...end(legs.at(-1)?.geometry.coordinates.at(-1), "#1b2420")]);
     points(
       "signs",
       q.show.signs
@@ -455,7 +524,7 @@ export function MapView(p: Props) {
     if (map.current && ready.current) paintMap(map.current, dark);
   }, [dark]);
 
-  useEffect(sync, [p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.cameras, p.cameraTitle, p.trucks, p.truckTitle, p.tolls, p.tollTitle, p.tollLink, p.oldRoad, p.state, p.road, p.route, p.show, p.selectedId, p.watching, p.eventTitle, p.meteoTitle, p.restTitle]);
+  useEffect(sync, [p.pick.on, p.pick.start, p.segments, p.styles, p.events, p.meteo, p.restAreas, p.signs, p.signTitle, p.chargers, p.cameras, p.cameraTitle, p.trucks, p.truckTitle, p.tolls, p.tollTitle, p.tollLink, p.oldRoad, p.state, p.road, p.route, p.show, p.selectedId, p.watching, p.eventTitle, p.meteoTitle, p.restTitle]);
 
   // Bring a selected segment into the part of the map the panel does not cover.
   useEffect(() => {

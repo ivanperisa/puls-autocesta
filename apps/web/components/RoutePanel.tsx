@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Bone, RowBones } from "./Skeleton";
 import { useEffect, useMemo, useState } from "react";
 import { TOLL_CLASSES, type Camera, type NowFile, type PublicEvent, type RestArea, type TollFile } from "@puls/shared";
@@ -7,7 +8,7 @@ import { icy, type Signs, type Weather } from "../lib/conditions";
 import { camerasOn, getData, type Segment, type TruckPark } from "../lib/data";
 import { date, duration, eur, minutes, num, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
-import { routeTime, routeTolls, type Place, type Travel } from "../lib/route";
+import { routeTime, tripToll, type Place, type Travel } from "../lib/route";
 import type { OldTrip } from "../lib/oldroad";
 import { sameTrip, toggleTrip, useTrips } from "../lib/trips";
 import { Cameras } from "./Cameras";
@@ -67,7 +68,8 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
   const { totalS, delayS, km, assumed } = routeTime(legs, travel, now?.segments ?? {});
   const start = titleCase(legs[0]!.properties.fromJunction);
   const end = titleCase(legs.at(-1)!.properties.toJunction);
-  const paid = tolls ? routeTolls(legs, tolls, CAR) : [];
+  const toll = tolls ? tripToll(legs, tolls, CAR) : null;
+  const paid = toll?.parts ?? [];
 
   const here = weather.filter((w) => w.nearestSegmentId && order.has(w.nearestSegmentId));
   const extreme = (value: (w: Weather) => number | null, sign: 1 | -1) =>
@@ -99,6 +101,19 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
               {num(km, lang)} <span className="unit">km</span>
             </div>
             <div className="muted small">{t.routeArrive(time(new Date(Date.now() + totalS * 1000).toISOString(), lang))}</div>
+          </div>
+          <div className="figure">
+            <div className="figure-value">
+              {toll ? (
+                <>
+                  {toll.state === "least" && <span className="unit">{t.tollLeast} </span>}
+                  {toll.state === "unknown" ? "–" : eur(toll.eur, lang)}
+                </>
+              ) : (
+                <Bone w="5rem" />
+              )}
+            </div>
+            <div className="muted small">{toll?.state === "free" ? t.tollNone : toll?.state === "unknown" ? t.tollUnknown : t.tollCar}</div>
           </div>
         </div>
       </div>
@@ -152,15 +167,21 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
             {paid.length > 1 && (
               <div>
                 <dt>{t.total}</dt>
-                <dd>{eur(paid.reduce((a, p) => a + p.eur, 0), lang)}</dd>
+                <dd>{eur(toll!.eur, lang)}</dd>
               </div>
             )}
           </dl>
           <p className="muted small">{t.routeTollNote}</p>
+          {toll?.state === "least" && <p className="muted small">{t.tollLeastNote}</p>}
+          {paid.length === 1 && paid[0]!.from !== paid[0]!.to && (
+            <Link prefetch={false} className="link" href={`/cestarina/?od=${encodeURIComponent(paid[0]!.from)}&do=${encodeURIComponent(paid[0]!.to)}${lang === "en" ? "&lang=en" : ""}`}>
+              {t.tollOther}
+            </Link>
+          )}
         </section>
       )}
 
-      {tolls && <OldRoad old={oldRoad} km={km} s={totalS} toll={paid.reduce((a, p) => a + p.eur, 0)} roads={[...new Set(legs.map((s) => s.properties.road))]} />}
+      {tolls && <OldRoad old={oldRoad} km={km} s={totalS} toll={toll!.eur} roads={[...new Set(legs.map((s) => s.properties.road))]} />}
 
       <Cameras cameras={camerasOn(cameras, legs)} title={t.camerasRoute} onOpen={onCamera} />
 

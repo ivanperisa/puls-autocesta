@@ -1,7 +1,7 @@
 import type { TollFile } from "@puls/shared";
 import { describe, expect, it } from "vitest";
 import type { Segment } from "./data";
-import { buildPlaces, findRoute, placeNamed, routeTime, routeTolls, searchPlaces } from "./route";
+import { buildPlaces, findRoute, placeAt, placeNamed, tripToll, routeTime, routeTolls, searchPlaces } from "./route";
 
 const both = (road: string, a: string, b: string, km: number): Segment[] =>
   [[a, b], [b, a]].map(([f, t]) => ({ id: `${road}-${f}-${t}`, geometry: { coordinates: [[16, 45], [16, 45]] }, properties: { road, fromJunction: f, toJunction: t, lengthKm: km } }) as unknown as Segment);
@@ -52,5 +52,31 @@ describe("route", () => {
       { from: "Zagreb", to: "Split", eur: 26 },
     ]);
     expect(routeTolls(findRoute(net, at("Split"), at("Rijeka"))!, file, 1)).toEqual([{ from: "Split", to: "Rijeka (Grobnik)", eur: 25 }]);
+  });
+});
+
+describe("a tap on the map", () => {
+  const seg = (a: string, b: string, x: number, x2: number) => ({ id: a + b, geometry: { coordinates: [[x, 45], [x2, 45]] }, properties: { road: "A3", fromJunction: a, toJunction: b, lengthKm: 5 } }) as unknown as Segment;
+  const line = [seg("LUČKO", "BUZIN", 15.9, 16), seg("BUZIN", "BOSILJEVO 2", 16, 16.5), seg("BOSILJEVO 2", "SPLIT", 16.5, 17)];
+  const all = buildPlaces(line, (s) => s[0] + s.slice(1).toLowerCase());
+  const tap = (lon: number, kmPerPx: number) => placeAt(all, line, { lon, lat: 45 }, kmPerPx)?.place.name;
+
+  it("means the town from afar and the junction up close", () => {
+    expect(tap(15.99, 1)).toBe("Zagreb");
+    expect(tap(15.99, 0.05)).toBe("Buzin");
+  });
+  it("skips crossings without an exit", () => {
+    expect(tap(16.45, 0.05)).toBe("Buzin");
+    expect(tap(16.55, 0.05)).toBe("Split");
+  });
+});
+
+describe("toll of a trip", () => {
+  const file = { stations: ["Zagreb", "Split"], rows: [[0, 1, [16, 26.4]]] } as unknown as TollFile;
+  const toll = (a: string, b: string) => tripToll(findRoute(net, at(a), at(b))!, file, 1);
+  it("tells a free trip from one without a price", () => {
+    expect(toll("Zagreb", "Split")).toMatchObject({ eur: 26.4, state: "exact" });
+    expect(toll("Buzin", "Zagreb istok").state).toBe("free");
+    expect(toll("Bosiljevo 2", "Split").state).toBe("unknown");
   });
 });

@@ -309,9 +309,14 @@ main,
   margin: 0;
   padding: 0.75rem 0;
 }
-.route-figures {
-  grid-template-columns: auto auto;
+.figures.route-figures {
+  grid-template-columns: repeat(3, auto);
   justify-content: space-between;
+  gap: 0.75rem;
+}
+.route-figures .figure-value {
+  font-size: 1.5rem;
+  white-space: nowrap;
 }
 .leg-km {
   margin-left: auto;
@@ -330,6 +335,64 @@ main,
 .search input::placeholder {
   color: #fff;
   opacity: 0.8;
+}
+.pick-start,
+.pick-stop {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  height: 34px;
+  margin-right: 0.5rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pick-text {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0.6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+.pick-now .pick-text {
+  font-weight: 600;
+  opacity: 1;
+}
+.maplibregl-popup-content {
+  outline: 1px solid var(--line);
+}
+.pick-ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.pick-ends button {
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 8px;
+  background: #0b6b45;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+.pick-ends .pick-to {
+  background: #1b2420;
+}
+:root[data-theme="dark"] .pick-ends .pick-to {
+  background: #e6ece9;
+  color: #1b2420;
+}
+.map canvas {
+  -webkit-touch-callout: none;
 }
 .search-results {
   position: absolute;

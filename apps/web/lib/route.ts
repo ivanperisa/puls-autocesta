@@ -79,6 +79,39 @@ export function nearestPlace(places: Place[], network: Segment[], at: { lat: num
   return name ? (places.find((p) => p.nodes.length === 1 && p.nodes[0] === name && !p.off) ?? places.find((p) => p.nodes.includes(name)) ?? null) : null;
 }
 
+/** Motorways cross here, but nobody can leave or join them. */
+const NO_EXIT = new Set(["BOSILJEVO 2", "SREDANCI"]);
+/** A town with several junctions counts as one point while they stand this close on the screen. */
+const TOWN_PX = 55;
+
+export type Spot = { place: Place; km: number; lon: number; lat: number };
+
+/** What a tap on the map means: the closest junction, or the whole town when the map is far out. */
+export function placeAt(places: Place[], network: Segment[], at: { lat: number; lon: number }, kmPerPx: number): Spot | null {
+  const where = new Map<string, { lon: number; lat: number }>();
+  for (const s of network) {
+    const [lon, lat] = s.geometry.coordinates[0]! as [number, number];
+    const [lon2, lat2] = s.geometry.coordinates.at(-1)! as [number, number];
+    if (!where.has(s.properties.fromJunction)) where.set(s.properties.fromJunction, { lon, lat });
+    if (!where.has(s.properties.toJunction)) where.set(s.properties.toJunction, { lon: lon2, lat: lat2 });
+  }
+  let best: { name: string; km: number; lon: number; lat: number } | null = null;
+  for (const [name, p] of where) {
+    const km = distanceKm(at, p);
+    if (!NO_EXIT.has(name) && (!best || km < best.km)) best = { name, km, ...p };
+  }
+  if (!best) return null;
+  const { name, ...spot } = best;
+  const town = places.find((p) => !p.off && p.nodes.length > 1 && p.nodes.includes(name));
+  if (town) {
+    const all = town.nodes.flatMap((n) => where.get(n) ?? []);
+    const spread = Math.max(...all.flatMap((a) => all.map((b) => distanceKm(a, b))));
+    if (spread / kmPerPx < TOWN_PX) return { place: town, ...spot };
+  }
+  const place = places.find((p) => !p.off && p.nodes.length === 1 && p.nodes[0] === name);
+  return place ? { place, ...spot } : null;
+}
+
 /** One interchange with two names: Matulji on the A8 is Učka on the A7. */
 const SAME: Record<string, string> = { MATULJI: "UČKA" };
 const hub = (junction: string) => SAME[junction] ?? junction;
@@ -199,4 +232,17 @@ export function routeTolls(all: Segment[], file: TollFile, classIndex: number): 
     i = j;
   }
   return out;
+}
+
+/** Ends for which the price list has no station, so the sum may be too small. */
+const NO_PRICE = new Set([...NO_EXIT, "GP BRANJIN VRH"]);
+
+export type TripToll = { parts: Toll[]; eur: number; /** "least": a stretch without a listed price comes on top. */ state: "exact" | "least" | "free" | "unknown" };
+
+export function tripToll(legs: Segment[], file: TollFile, classIndex: number): TripToll {
+  const parts = routeTolls(legs, file, classIndex);
+  const eur = parts.reduce((a, p) => a + p.eur, 0);
+  const open = [legs[0]?.properties.fromJunction, legs.at(-1)?.properties.toJunction].some((n) => n !== undefined && NO_PRICE.has(n));
+  if (parts.length) return { parts, eur, state: open ? "least" : "exact" };
+  return { parts, eur, state: open || legs.every((l) => l.properties.road === "A10") ? "unknown" : "free" };
 }

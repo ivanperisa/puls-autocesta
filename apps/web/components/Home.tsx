@@ -11,7 +11,7 @@ import { useLang } from "../lib/i18n";
 import { loadLive, type Live } from "../lib/live";
 import { icy, loadSigns, loadWeather, weatherFor, type Signs, type SignSpot, type Weather } from "../lib/conditions";
 import { buildRoads, opposite } from "../lib/roads";
-import { buildPlaces, findRoute, loadTravel, placeNamed, routeTime, type Place, type Travel } from "../lib/route";
+import { placeAt, buildPlaces, findRoute, loadTravel, placeNamed, routeTime, type Place, type Travel } from "../lib/route";
 import { colorFor, METRICS, NO_DATA, SCALES, valueOf, type Metric } from "../lib/scale";
 import { asCamera, asEvent, asWeather, isState, loadState, nearest, stateColour, type StateData, type StateMetric } from "../lib/stateroads";
 import { useTrips } from "../lib/trips";
@@ -24,7 +24,7 @@ import { MapView, type SegmentStyle, type StateLayer, type View } from "./MapVie
 import { useOldRoad } from "./OldRoad";
 import { facilityList, Panel, segmentName, stationName, titleCase, truckFacilities } from "./Panel";
 import { DELAY_MIN_S, RoutePanel } from "./RoutePanel";
-import { RoutePlanner } from "./RoutePlanner";
+import { RoutePlanner, type Field } from "./RoutePlanner";
 import { distanceKm } from "../lib/conditions";
 import { FERRIES, isFerries, lineId, lineName, offMotorway } from "../lib/ferries";
 import { FerryPanel } from "./FerryPanel";
@@ -36,6 +36,8 @@ const DEFAULT_VIEW: View = { lon: 16.0, lat: 44.6, zoom: 6.4 };
 const LIVE_LATE_MS = 30 * 60_000;
 const LIST_ROWS = 6;
 const PORT_AREA_KM = 3;
+/** Said when the junction is not where the finger was. */
+const PICK_FAR_KM = 5;
 const NO_SPOTS: SignSpot[] = [];
 const NO_LINES: [number, number][][] = [];
 const TRUCK_NEEDS = ["fence", "shower", "food", "hotel", "fuel"] as const;
@@ -189,7 +191,8 @@ export function Home({ away }: { away: boolean }) {
     if (away) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (viewing) setViewing(null);
+      if (pickingRef.current) setPicking(null);
+      else if (viewing) setViewing(null);
       else if (inState) setSite(null);
       else select(null);
     };
@@ -328,6 +331,55 @@ export function Home({ away }: { away: boolean }) {
     },
     [sheet.setSnap],
   );
+  const [picking, setPicking] = useState<Field | null>(null);
+  const [pickSame, setPickSame] = useState(false);
+  const startPicking = (f: Field | null) => {
+    setPicking(f);
+    setPickSame(false);
+    if (!f) return;
+    setViewing(null);
+    setSelected(null);
+    setSite(null);
+    setFocus(null);
+    setRoad(null);
+    sheet.setSnap("peek");
+  };
+  const setEnd = (f: Field, p: Place) => {
+    const other = f === "from" ? to : from;
+    // The same place at both ends: the newer choice stays.
+    const kept = other?.name === p.name ? null : other;
+    if (!kept) startPicking(f === "from" ? "to" : "from");
+    else setPicking(null);
+    if (inState) setRoad(null);
+    f === "from" ? chooseTrip(p, kept) : chooseTrip(kept, p);
+  };
+  const setEndRef = useRef(setEnd);
+  setEndRef.current = setEnd;
+  const pickingRef = useRef(picking);
+  pickingRef.current = picking;
+  const pick = {
+    on: picking !== null,
+    start: useMemo<[number, number] | null>(() => {
+      const one = !trip && (from ?? to);
+      const s = one && network?.find((x) => x.properties.fromJunction === one.nodes[0]);
+      return s ? (s.geometry.coordinates[0] as [number, number]) : null;
+    }, [trip, from, to, network]),
+    startIsFrom: from !== null,
+    at: (at: { lon: number; lat: number }, kmPerPx: number) => {
+      const spot = placeAt(places, network ?? [], at, kmPerPx);
+      return spot && { place: spot.place, title: spot.place.name, note: spot.km >= PICK_FAR_KM ? t.pickNear(num(spot.km, lang)) : null };
+    },
+    onTap: (p: Place) => {
+      const f = pickingRef.current;
+      if (!f) return;
+      if ((f === "from" ? to : from)?.name === p.name) return setPickSame(true);
+      setPickSame(false);
+      setEndRef.current(f, p);
+    },
+    onSet: (f: Field, p: Place) => setEndRef.current(f, p),
+    from: t.pickAsFrom,
+    to: t.pickAsTo,
+  };
   // A shared link names both ends of the trip.
   useEffect(() => {
     if (tripRead.current || places.length === 0) return;
@@ -489,6 +541,7 @@ export function Home({ away }: { away: boolean }) {
           tollTitle={tollTitle}
           tollLink={tollLink}
           onLink={(href) => router.push(href, { scroll: false })}
+          pick={pick}
           oldRoad={oldLines}
           show={inState ? stateMapShow : show}
           view={view}
@@ -498,12 +551,15 @@ export function Home({ away }: { away: boolean }) {
       {viewing && <CameraViewer cameras={viewing} id={viewingId} onShow={setViewingId} onClose={() => setViewing(null)} />}
       {network === undefined && <RoadLoader />}
 
-      {!trip && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} onSite={chooseSite} ferries={{ file: ferries, port: site, onPort: chooseSite }} />}
+      {!trip && !picking && <RoadPicker roads={roads} road={road} onRoad={chooseRoad} onSite={chooseSite} ferries={{ file: ferries, port: site, onPort: chooseSite }} />}
       <RoutePlanner kept={keptTrips} places={places} roads={roads} network={network ?? []} from={from} to={to} onChange={chooseTrip} onStretch={(st) => {
           if (inState) chooseRoad(null);
           select((st.down ?? st.up)!.id);
         }}
         onStateRoad={chooseRoad}
+        picking={picking}
+        pickSame={pickSame}
+        onPicking={startPicking}
       />
 
       <aside className="side" ref={side} data-snap={sheet.snap} {...sheet.handlers}>
