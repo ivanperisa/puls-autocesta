@@ -1,7 +1,7 @@
 import type { TollFile } from "@puls/shared";
 import { describe, expect, it } from "vitest";
 import type { Segment } from "./data";
-import { buildPlaces, findRoute, placeAt, placeNamed, tripToll, routeTime, routeTolls, searchPlaces } from "./route";
+import { buildPlaces, findRoute, placeAt, placeNamed, tripToll, routeTime, routeTolls, searchPlaces, surePlace } from "./route";
 
 const both = (road: string, a: string, b: string, km: number): Segment[] =>
   [[a, b], [b, a]].map(([f, t]) => ({ id: `${road}-${f}-${t}`, geometry: { coordinates: [[16, 45], [16, 45]] }, properties: { road, fromJunction: f, toJunction: t, lengthKm: km } }) as unknown as Segment);
@@ -79,4 +79,13 @@ describe("toll of a trip", () => {
     expect(toll("Buzin", "Zagreb istok").state).toBe("free");
     expect(toll("Bosiljevo 2", "Split").state).toBe("unknown");
   });
+});
+
+it("takes a typed name only when it is clear", () => {
+  const p = (name: string) => ({ name, nodes: [name], roads: [], off: false });
+  const some = [p("Zagreb"), p("Zagreb Istok"), p("Zadar"), p("Split")];
+  expect(surePlace(some, "zagreb ")?.name).toBe("Zagreb");
+  expect(surePlace(some, "spl")?.name).toBe("Split");
+  expect(surePlace(some, "za")).toBeNull();
+  expect(surePlace(some, "")).toBeNull();
 });

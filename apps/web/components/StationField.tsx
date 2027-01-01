@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLang } from "../lib/i18n";
-import { searchPlaces, type Place } from "../lib/route";
+import { searchPlaces, surePlace, type Place } from "../lib/route";
 
 /** A toll station by typing: its own name, its junction or a town near it. `options` map each name to a station. */
 export function StationField({ label, value, options, onChange }: { label: string; value: string; options: (Place & { station: string })[]; onChange: (station: string) => void }) {
@@ -13,9 +13,17 @@ export function StationField({ label, value, options, onChange }: { label: strin
   const input = useRef<HTMLInputElement>(null);
   const open = text !== null;
 
+  /** Leaving without a tap on the list: a clear name counts. */
+  const leave = () => {
+    const sure = text ? surePlace(options, text) : null;
+    if (sure && sure.station !== value) onChange(sure.station);
+    setText(null);
+  };
+  const leaving = useRef(leave);
+  leaving.current = leave;
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setText(null);
+    const onDown = (e: PointerEvent) => !box.current?.contains(e.target as Node) && leaving.current();
     document.addEventListener("pointerdown", onDown, true);
     return () => document.removeEventListener("pointerdown", onDown, true);
   }, [open]);
@@ -32,7 +40,7 @@ export function StationField({ label, value, options, onChange }: { label: strin
   };
 
   return (
-    <div className="station" ref={box} onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setText(null)}>
+    <div className="station" ref={box} onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && leave()}>
       <label>
         <span>{label}</span>
         <input

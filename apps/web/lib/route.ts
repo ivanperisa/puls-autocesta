@@ -65,6 +65,12 @@ export function searchPlaces(places: Place[], query: string): Place[] {
     .map((x) => x.p);
 }
 
+/** What a typed text means without asking: the exact name, or the only match. */
+export function surePlace<P extends Place>(places: P[], query: string): P | null {
+  const found = searchPlaces(places, query) as P[];
+  return found.length === 1 || (found[0] && plain(found[0].name) === plain(query).trim()) ? found[0]! : null;
+}
+
 export const placeNamed = (places: Place[], name: string | null) => (name ? (places.find((p) => plain(p.name) === plain(name)) ?? null) : null);
 
 /** Junction closest to a position, for "my location". */

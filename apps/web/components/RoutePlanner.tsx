@@ -5,7 +5,7 @@ import { load, type Segment } from "../lib/data";
 import { duration } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { searchStretches, type Road, type Stretch } from "../lib/roads";
-import { nearestPlace, searchPlaces, type Place } from "../lib/route";
+import { nearestPlace, searchPlaces, surePlace, type Place } from "../lib/route";
 import { Tools } from "./Header";
 import { Icon } from "./Icons";
 import { titleCase } from "./Panel";
@@ -38,13 +38,54 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
   const box = useRef<HTMLDivElement>(null);
   const inputs = { from: useRef<HTMLInputElement>(null), to: useRef<HTMLInputElement>(null) };
 
-  useEffect(() => setText({ from: from?.name ?? "", to: to?.name ?? "" }), [from, to]);
+  // Each field follows its own end, so choosing one never wipes what is typed in the other.
+  const fromName = from?.name ?? "";
+  const toName = to?.name ?? "";
+  useEffect(() => setText((x) => ({ ...x, from: fromName })), [fromName]);
+  useEffect(() => setText((x) => ({ ...x, to: toName })), [toName]);
+  // Typed before the page was ready: the field holds it, React does not know yet.
+  const early = useRef<{ from: string; to: string } | null>(null);
+  const keep = (f: Field) => (el: HTMLInputElement | null) => {
+    inputs[f].current = el;
+    if (el && el.value && !early.current?.[f] && text[f] === "") early.current = { from: "", to: "", ...early.current, [f]: el.value };
+  };
+  useEffect(() => {
+    const typedEarly = early.current;
+    if (!typedEarly) return;
+    setText((x) => ({ from: x.from || typedEarly.from, to: x.to || typedEarly.to }));
+    const f = (["from", "to"] as const).find((k) => inputs[k].current === document.activeElement);
+    if (f) setActive(f);
+  }, []);
+
+  /** The state as of this very moment: a tap can come before the next render. */
+  const latest = useRef({ from, to, text });
+  latest.current = { from, to, text };
+  /** Leaving a field without a tap on the list: a clear name counts, an unclear one waits. */
+  const settle = (f: Field) => {
+    const { from, to, text } = latest.current;
+    const old = f === "from" ? from : to;
+    if (text[f] === (old?.name ?? "")) return;
+    const place = surePlace(places, text[f]) ?? old;
+    if (!place) return;
+    const next = { from, to, [f]: place };
+    const words = { ...text, [f]: place.name };
+    latest.current = { ...next, text: words };
+    setText(words);
+    if (place !== old) onChange(next.from, next.to);
+  };
+  const settling = useRef(settle);
+  settling.current = settle;
+  // Typed before the places were loaded.
+  useEffect(() => {
+    if (places.length) for (const f of ["from", "to"] as const) if (f !== active) settling.current(f);
+  }, [places]);
 
   // A tap on the map or the list closes the suggestions.
   useEffect(() => {
     if (!active && !editing) return;
     const onDown = (e: PointerEvent) => {
       if (box.current?.contains(e.target as Node)) return;
+      if (active) settling.current(active);
       setActive(null);
       setEditing(false);
     };
@@ -68,9 +109,12 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
   const numbered = number ? stateRoads.filter((r) => r.slice(1).startsWith(number)).slice(0, 5) : [];
 
   const set = (field: Field, place: Place | null) => {
+    const { from, to, text } = latest.current;
     const next = { from, to, [field]: place };
+    const words = { ...text, [field]: place?.name ?? "" };
+    latest.current = { ...next, text: words };
     onChange(next.from, next.to);
-    setText((x) => ({ ...x, [field]: place?.name ?? "" }));
+    setText(words);
     const other = field === "from" ? "to" : "from";
     if (place && !next[other]) {
       inputs[other].current?.focus();
@@ -144,7 +188,7 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
     <div className="search-row">
       <span className={`end end-${f}`} aria-hidden />
       <input
-        ref={inputs[f]}
+        ref={keep(f)}
         role="combobox"
         aria-expanded={active === f && found.length > 0}
         aria-controls="route-options"
@@ -152,6 +196,7 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
         placeholder={f === "from" ? t.routeFrom : t.routeTo}
         value={text[f]}
         onFocus={(e) => {
+          settle(f === "from" ? "to" : "from");
           setActive(f);
           e.currentTarget.select();
         }}
@@ -169,6 +214,7 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
           } else if (e.key === "Enter" && found[0]) set(f, found[0]);
           if (e.key === "Escape") {
             e.stopPropagation();
+            setText({ ...text, [f]: chosen[f]?.name ?? "" });
             setActive(null);
             setEditing(false);
             e.currentTarget.blur();
@@ -193,6 +239,8 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
       )}
     </div>
   );
+
+  const waiting = active === null && places.length > 0 ? (["from", "to"] as const).find((f) => text[f] !== "" && !chosen[f]) : undefined;
 
   return (
     <div className="board search" ref={box}>
@@ -282,7 +330,16 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
               </button>
             </li>
           ))}
-          {typed && found.length + stretches.length + numbered.length === 0 && <li className="muted search-none">{t.placeNone}</li>}
+          {typed && found.length + stretches.length + numbered.length === 0 && <li className="muted search-none">{places.length ? t.placeNone : t.placesLoading}</li>}
+        </ul>
+      )}
+      {waiting && (
+        <ul className="search-results">
+          <li>
+            <button onClick={() => inputs[waiting].current?.focus()}>
+              <span className="seg-label">{t.placeWhich(text[waiting])}</span>
+            </button>
+          </li>
         </ul>
       )}
     </div>
