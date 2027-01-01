@@ -27,7 +27,7 @@ import { facilityList, Panel, segmentName, stationName, titleCase, truckFaciliti
 import { DELAY_MIN_S, RoutePanel } from "./RoutePanel";
 import { RoutePlanner, type Field } from "./RoutePlanner";
 import { distanceKm } from "../lib/conditions";
-import { FERRIES, isFerries, lineId, lineName, offMotorway } from "../lib/ferries";
+import { FERRIES, isFerries, lineId, lineName, offMotorway, snapFor } from "../lib/ferries";
 import { TransitPanel } from "./TransitPanel";
 import { isTransit } from "../lib/transit";
 import { useGarages, useTransit } from "../lib/useTransit";
@@ -119,9 +119,10 @@ export function Home({ away }: { away: boolean }) {
       setSelected(id);
       // On phones the picture stands where the panel opens.
       if (id && matchMedia("(max-width: 760px)").matches) setViewing(null);
-      sheet.setSnap(id || road || trip ? "half" : "peek");
+      // Its main figures stay in sight at the bottom, the map keeps the rest.
+      sheet.setSnap(!id && road ? "half" : "peek");
     },
-    [sheet.setSnap, road, trip],
+    [sheet.setSnap, road],
   );
 
   useEffect(() => {
@@ -130,7 +131,7 @@ export function Home({ away }: { away: boolean }) {
     setSelected(u.selected);
     setRoad(u.road);
     if (offMotorway(u.road)) setSite(u.site);
-    if (u.road) sheet.setSnap("half");
+    if (u.road) sheet.setSnap(u.selected ? "peek" : snapFor(u.road, offMotorway(u.road) ? u.site : null));
     setView(u.view);
     load.network().then((n) => setNetwork(n ? n.features.filter((f) => !f.properties.composite) : null));
     load.restAreas().then(setRest);
@@ -184,7 +185,7 @@ export function Home({ away }: { away: boolean }) {
     setSelected(q.get("s"));
     setRoad(a && b ? null : q.get("r"));
     setSite(offMotorway(q.get("r")) ? q.get("b") : null);
-    sheet.setSnap("half");
+    sheet.setSnap(q.get("s") || (a && b) ? "peek" : snapFor(q.get("r"), q.get("b")));
   }, [away, places, sheet.setSnap]);
 
   const tripRead = useRef(false);
@@ -346,7 +347,7 @@ export function Home({ away }: { away: boolean }) {
       if (a && b) {
         setRoad(null);
         setSlider(null);
-        sheet.setSnap("half");
+        sheet.setSnap("peek");
       } else if (!a && !b) sheet.setSnap("peek");
     },
     [sheet.setSnap],
@@ -411,7 +412,7 @@ export function Home({ away }: { away: boolean }) {
     setFrom(a);
     setTo(b);
     setRoad(null);
-    sheet.setSnap("half");
+    sheet.setSnap("peek");
   }, [places, sheet.setSnap]);
   const kept = useTrips();
   const keptTrips = useMemo(
@@ -461,9 +462,9 @@ export function Home({ away }: { away: boolean }) {
       setSite(id);
       setFocus(null);
       if (id && matchMedia("(max-width: 760px)").matches) setViewing(null);
-      if (id) sheet.setSnap("half");
+      if (id) sheet.setSnap(snapFor(road, id));
     },
-    [sheet.setSnap],
+    [sheet.setSnap, road],
   );
   const portDots = useMemo<StateLayer["sites"]>(() => {
     const line = ferries?.lines.find((l) => lineId(l.no) === site);
@@ -510,7 +511,7 @@ export function Home({ away }: { away: boolean }) {
     setFocus(null);
     setRoad(r);
     setSelected(null);
-    if (r) sheet.setSnap("half");
+    sheet.setSnap(snapFor(r, null));
   };
   const chooseRoadRef = useRef(chooseRoad);
   chooseRoadRef.current = chooseRoad;
@@ -649,7 +650,7 @@ export function Home({ away }: { away: boolean }) {
         onPicking={startPicking}
       />
 
-      <aside className="side" ref={side} data-snap={sheet.snap} {...sheet.handlers}>
+      <aside className="side" ref={side} data-snap={sheet.snap} {...sheet.handlers} onClick={sheet.open}>
         <button className="grab" data-grab onClick={sheet.toggle} aria-label={t.sheetSize} />
         <div className="side-scroll" data-scroll>
           {onTransit ? (
@@ -718,7 +719,8 @@ export function Home({ away }: { away: boolean }) {
             />
           ) : (
             <>
-              <div data-peek className="now">
+              <div className="now">
+              <div data-peek>
                 {!roadShown && keptTrips.length > 0 && (
                   <ul className="my-trips" aria-label={t.trips}>
                     {keptTrips.map((k) => (
@@ -726,24 +728,17 @@ export function Home({ away }: { away: boolean }) {
                     ))}
                   </ul>
                 )}
-                <Choice label={t.measure} name="metric" options={METRICS.filter((m) => m !== "dev" || metric === "dev" || hasTypical).map((m) => [m, t[`short_${m}`]] as const)} value={metric} onChange={setMetric} />
+                <p className="peek-head">
+                  <strong>{t[`short_${effMetric}`]}</strong>
+                  {!slider && live && Date.now() - Date.parse(live.atUtc) > LIVE_LATE_MS ? (
+                    <span className="small warn-text">{t.staleShort(time(live.atUtc, lang, true))}</span>
+                  ) : (
+                    <span className="muted small">
+                      {slider ? (day ? (sliderHour ? time(sliderHour, lang, true) : "") : t.noData) : live ? t.liveAt(time(live.atUtc, lang)) : now?.hourUtc ? t.hourAt(time(now.hourUtc, lang)) : <Bone w="5rem" />}
+                    </span>
+                  )}
+                </p>
                 <Legend metric={effMetric} />
-                <div className="when">
-                  <button aria-pressed={!slider} onClick={() => setSlider(null)}>
-                    {t.sliderNow}
-                  </button>
-                  {[
-                    [today, t.today],
-                    [addDays(today, -1), t.yesterday],
-                  ].map(([d, label]) => (
-                    <button key={d} aria-pressed={slider?.date === d} onClick={() => setSlider({ date: d!, index: slider && slider.date === d ? slider.index : 0, playing: false })}>
-                      {label}
-                    </button>
-                  ))}
-                  <span className="muted small when-note">
-                    {slider ? (day ? "" : t.noData) : live ? (Date.now() - Date.parse(live.atUtc) > LIVE_LATE_MS ? "" : t.liveAt(time(live.atUtc, lang))) : now?.hourUtc ? t.hourAt(time(now.hourUtc, lang)) : <Bone w="5rem" />}
-                  </span>
-                </div>
                 {slider && day && (
                   <div className="scrub">
                     <button className="icon-btn" onClick={() => setSlider({ ...slider, playing: !slider.playing })} aria-label={slider.playing ? t.pause : t.play}>
@@ -761,7 +756,23 @@ export function Home({ away }: { away: boolean }) {
                     <output>{sliderHour ? time(sliderHour, lang) : ""}</output>
                   </div>
                 )}
-                {live && !slider && Date.now() - Date.parse(live.atUtc) > LIVE_LATE_MS && <p className="small warn">{t.stale(time(live.atUtc, lang, true))}</p>}
+              </div>
+              <div className="controls">
+                <Choice label={t.measure} name="metric" options={METRICS.filter((m) => m !== "dev" || metric === "dev" || hasTypical).map((m) => [m, t[`short_${m}`]] as const)} value={metric} onChange={setMetric} />
+                <div className="when">
+                  <button aria-pressed={!slider} onClick={() => setSlider(null)}>
+                    {t.sliderNow}
+                  </button>
+                  {[
+                    [today, t.today],
+                    [addDays(today, -1), t.yesterday],
+                  ].map(([d, label]) => (
+                    <button key={d} aria-pressed={slider?.date === d} onClick={() => setSlider({ date: d!, index: slider && slider.date === d ? slider.index : 0, playing: false })}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               </div>
 
               {roadShown && <RoadStrip road={roadShown} colour={(id) => styles.get(id)?.color ?? NO_DATA} label={(id) => styles.get(id)?.label ?? ""} signs={slider ? null : signs} onSelect={select} />}

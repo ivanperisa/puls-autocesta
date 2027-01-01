@@ -21,7 +21,7 @@ import { Departure } from "./Departure";
 import { Icon } from "./Icons";
 import { OldRoad } from "./OldRoad";
 import { ShareButton } from "./Share";
-import { facilityList, stationName, titleCase, TruckList } from "./Panel";
+import { facilityList, PeekEvent, stationName, titleCase, TruckList } from "./Panel";
 
 /** Below this the delay is noise in HAC's estimate. */
 export const DELAY_MIN_S = 120;
@@ -99,7 +99,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
         <div className="figures route-figures">
           <div className="figure">
             <div className="figure-value">{now || travel.size ? duration(totalS, lang) : <Bone w="8rem" />}</div>
-            <div className={delayS >= DELAY_MIN_S ? "small warn" : "muted small"}>{delayS >= DELAY_MIN_S ? t.routeDelay(minutes(delayS, lang)) : t.routeNoDelay}</div>
+            <div className={delayS >= DELAY_MIN_S ? "small warn-text" : "muted small"}>{delayS >= DELAY_MIN_S ? t.routeDelay(minutes(delayS, lang)) : t.routeNoDelay}</div>
           </div>
           <div className="figure">
             <div className="figure-value">
@@ -121,6 +121,7 @@ export function RoutePanel({ from, to, legs, now, travel, weather, signs, restAr
             <div className="muted small">{toll?.state === "free" ? t.tollNone : toll?.state === "unknown" ? t.tollUnknown : t.tollFor(prefs.cls)}</div>
           </div>
         </div>
+        <PeekEvent events={events} />
       </div>
       <div className="actions">
         <button className="btn with-icon" aria-pressed={kept} onClick={() => (toggleTrip(trip), kept && alert && void setAlert(trip, null, lang))}>

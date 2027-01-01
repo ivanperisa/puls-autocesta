@@ -2629,7 +2629,7 @@ a.btn {
   }
   .home .maplibregl-ctrl-bottom-right,
   .home .maplibregl-ctrl-bottom-left {
-    bottom: var(--peek, 200px);
+    bottom: var(--peek, 100px);
   }
 
   .home.on-trip {
@@ -2670,7 +2670,7 @@ a.btn {
     border: 0;
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -4px 20px rgba(27, 36, 32, 0.16);
-    transform: translateY(calc(100% - 180px));
+    transform: translateY(calc(100% - 100px));
     will-change: transform;
   }
   .side:not([data-snap="full"]) {
@@ -3156,4 +3156,125 @@ dialog:focus-visible {
   display: block;
   min-height: 44px;
   margin-top: 0.75rem;
+}
+
+/* What stays in sight when the sheet is down */
+[data-peek] {
+  display: flow-root;
+}
+.peek-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+}
+.peek-head strong {
+  font-weight: 600;
+}
+.warn-text {
+  color: var(--works);
+}
+.now .legend-note {
+  margin-top: 0.5rem;
+}
+.now .legend {
+  margin-top: 0.5rem;
+}
+.peek-figures {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.peek-figures .figure-value {
+  font-size: 1.6rem;
+  white-space: nowrap;
+}
+.peek-event {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding-bottom: 0.6rem;
+}
+.peek-event > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.peek-event > :not(span) {
+  flex: none;
+}
+.idle-hint,
+.idle-pick {
+  display: none;
+}
+@media (min-width: 761px) {
+  .now {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .now .controls {
+    order: -1;
+  }
+}
+@media (max-width: 760px) {
+  .home:has(.search.idle) {
+    --find: calc(var(--row) + 10px);
+  }
+  .search.idle .search-row + .search-row,
+  .search.idle .end {
+    display: none;
+  }
+  .search.idle input {
+    height: var(--row);
+  }
+  .search.idle input::placeholder {
+    color: transparent;
+  }
+  .search.idle .idle-pick {
+    display: grid;
+  }
+  .idle-hint {
+    position: absolute;
+    left: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    height: var(--row);
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .now {
+    padding-bottom: 0;
+  }
+  .now .controls {
+    padding-bottom: 0.6rem;
+  }
+  .side .panel-head h2 {
+    padding: 0.3rem 0 0.2rem;
+    font-size: 1.1rem;
+    align-self: center;
+  }
+  [data-peek] .meter {
+    height: 5px;
+  }
+  .peek-figures,
+  [data-peek] .route-figures {
+    gap: 0.75rem;
+    padding: 0 0 0.6rem;
+  }
+  .peek-figures .figure-value {
+    font-size: 1.4rem;
+  }
+  .peek-figures .figure .small {
+    line-height: 1.2;
+  }
+}
+@media (max-width: 760px) {
+  [data-peek].ferry-find {
+    padding-bottom: 0.7rem;
+  }
 }

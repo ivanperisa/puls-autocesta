@@ -99,20 +99,27 @@ export function Panel({ segment, now, live, hourUtc, events, weather, signs, res
             </button>
           )}
         </div>
-        <div className="figures">
+        <div className="figures peek-figures">
           {(speed !== null || p.sensorIds.length > 0) && <Figure value={num(speed, lang)} unit={t.unitKmh} label={speedFromTravel ? t.speedFromTravel : t.m_speed}>
             <Meter value={speed} max={SPEED_SCALE_KMH} colour={colorFor("speed", speed)} />
           </Figure>}
           {(vph !== null || p.sensorIds.length > 0) && <Figure value={num(vph, lang)} unit={t.unitVph} label={vph === null && p.sensorIds.length > 0 ? t.countersSilent : record !== null ? `${t.m_vph}, ${t.record(num(record, lang))}` : t.m_vph}>
             {record !== null && vph !== null && <Meter value={vph} max={record} colour="var(--ink)" />}
           </Figure>}
+          {now?.travelS != null && (
+            <div className="figure">
+              <div className="figure-value">{minutes(now.travelS, lang)}</div>
+              <div className={(now.delayS ?? 0) >= LATE_S ? "small warn-text" : "muted small"}>{(now.delayS ?? 0) >= LATE_S ? t.routeDelay(minutes(now.delayS!, lang)) : t.m_travel}</div>
+            </div>
+          )}
         </div>
+        <PeekEvent events={open} />
       </div>
 
       {signs && <SignSummary signs={signs} />}
 
       <dl className="facts">
-        {now?.travelS != null && <Fact label={t.travelTime} value={minutes(now.travelS, lang)} note={now.hacExpectedS != null ? `${t.hacExpected} ${minutes(now.hacExpectedS, lang)}` : undefined} />}
+        {now?.hacExpectedS != null && <Fact label={t.travelExpected} value={minutes(now.hacExpectedS, lang)} />}
         {now?.delayS != null && <Fact label={t.delay} value={minutes(now.delayS, lang)} note={`${t.freeFlow} ${minutes(now.freeFlowS, lang)}`} />}
         {now?.dev != null && <Fact label={t.m_dev} value={pct(now.dev, lang, true)} note={`${t.typical} ${num(now.typVph, lang)} ${t.unitVph}`} />}
         {now?.heavy != null && <Fact label={t.heavy} value={pct(now.heavy, lang)} />}
@@ -195,6 +202,23 @@ export function Panel({ segment, now, live, hourUtc, events, weather, signs, res
         </button>
       </div>
     </article>
+  );
+}
+
+/** From here on a delay on one segment is worth a colour. */
+const LATE_S = 60;
+const WEIGHT = ["closure", "accident", "roadworks"];
+/** The gravest thing on the road in one line, seen without opening the sheet. */
+export function PeekEvent({ events }: { events: PublicEvent[] }) {
+  const { t, lang } = useLang();
+  const [e, ...rest] = [...events].sort((a, b) => ((x, y) => (x < 0 ? 9 : x) - (y < 0 ? 9 : y))(WEIGHT.indexOf(eventKind(a)), WEIGHT.indexOf(eventKind(b))));
+  if (!e) return null;
+  return (
+    <p className="peek-event small">
+      <strong className={`type-${eventKind(e)}`}>{t.eventType[eventKind(e)]}</strong>
+      <span>{(lang === "en" ? e.description.en : null) ?? e.description.hr ?? ""}</span>
+      {rest.length > 0 && <b>{t.more(rest.length)}</b>}
+    </p>
   );
 }
 

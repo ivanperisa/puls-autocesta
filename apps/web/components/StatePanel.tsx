@@ -14,7 +14,7 @@ import { Cameras } from "./Cameras";
 import { Plot, PlotFigure } from "./Charts";
 import { Meter, WeatherTiles } from "./Conditions";
 import { Icon } from "./Icons";
-import { EventItem, Figure } from "./Panel";
+import { EventItem, Figure, PeekEvent } from "./Panel";
 import { ShareButton } from "./Share";
 import { Bone, ChartBones, RowBones } from "./Skeleton";
 
@@ -63,8 +63,12 @@ export function StatePanel({ data, road, metric, onMetric, onSite, onReport, onS
 
   return (
     <>
-      <div data-peek className="now">
-        <Choice label={t.measure} name="state-metric" options={[["speed", t.short_speed], ["vph", t.short_vph]] as const} value={metric} onChange={onMetric} />
+      <div className="now">
+      <div data-peek>
+        <p className="peek-head">
+          <strong>{metric === "speed" ? t.short_speed : t.short_vph}</strong>
+          <span className="muted small">{data === undefined ? <Bone w="5rem" /> : data?.measuredAtUtc ? (data.live ? t.liveAt : t.hourAt)(time(data.measuredAtUtc, lang)) : ""}</span>
+        </p>
         <div className="legend" role="img" aria-label={`${t.legend}: ${metric === "speed" ? t.stateRatio : t.stateVph}`}>
           {scale.colors.map((c, i) => (
             <span key={c} style={{ background: c }}>
@@ -75,10 +79,11 @@ export function StatePanel({ data, road, metric, onMetric, onSite, onReport, onS
             <small>{metric === "speed" ? t.stateFew : t.noData}</small>
           </span>
         </div>
-        <p className="legend-note small muted">
-          <span>{metric === "speed" ? t.stateRatio : t.stateVph}</span>
-          <span>{data === undefined ? <Bone w="5rem" /> : data?.measuredAtUtc ? (data.live ? t.liveAt : t.hourAt)(time(data.measuredAtUtc, lang)) : ""}</span>
-        </p>
+      </div>
+      <div className="controls">
+        <Choice label={t.measure} name="state-metric" options={[["speed", t.short_speed], ["vph", t.short_vph]] as const} value={metric} onChange={onMetric} />
+        <p className="small muted legend-note">{metric === "speed" ? t.stateRatio : t.stateVph}</p>
+      </div>
       </div>
 
       {data === null && <p className="muted">{t.loadFailed}</p>}
@@ -256,7 +261,7 @@ export function SitePanel({ value: v, data, cameras, onCamera, onSite, onRoad, o
             <Shield road={road} /> {siteLabel(v.site, t.stateCounter)}
           </h2>
         </div>
-        <div className="figures">
+        <div className="figures peek-figures">
           <Figure value={num(v.speed, lang)} unit={t.unitKmh} label={v.ratio !== null ? t.stateOfFree(pct(Math.min(1, v.ratio), lang), num(v.free, lang)) : v.speed === null ? t.stateNoSpeed : t.m_speed}>
             <Meter value={v.speed} max={v.free ?? SPEED_SCALE_KMH} colour={stateColour("speed", v)} />
           </Figure>
@@ -264,6 +269,7 @@ export function SitePanel({ value: v, data, cameras, onCamera, onSite, onRoad, o
             {row && <Meter value={v.vph} max={Math.max(1, v.vph ?? 0, ...row.vph.map((x) => x ?? 0))} colour="var(--ink)" />}
           </Figure>
         </div>
+        <PeekEvent events={events} />
       </div>
       {data.measuredAtUtc && (
         <p className="muted small">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FocusEvent, type PointerEvent, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
 
 export type Snap = "peek" | "half" | "full";
 const ORDER: Snap[] = ["peek", "half", "full"];
@@ -58,9 +58,19 @@ export function useSheet(ref: RefObject<HTMLElement | null>, contentKey: unknown
     if (!el) return;
     const ro = new ResizeObserver(() => !drag.current?.active && settle(snapRef.current, false));
     ro.observe(el);
-    const peek = el.querySelector("[data-peek]");
-    if (peek) ro.observe(peek);
-    return () => ro.disconnect();
+    // A panel may come only once its data is loaded.
+    let peek: Element | null = null;
+    const follow = () => {
+      const next = el.querySelector("[data-peek]");
+      if (next === peek) return;
+      if (peek) ro.unobserve(peek);
+      if (next) ro.observe(next);
+      peek = next;
+    };
+    follow();
+    const mo = new MutationObserver(follow);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => (ro.disconnect(), mo.disconnect());
   }, [ref, settle, contentKey]);
 
   // Claim a downward pull at the top of the content before the browser turns it into a scroll.
@@ -131,6 +141,11 @@ export function useSheet(ref: RefObject<HTMLElement | null>, contentKey: unknown
     snap,
     setSnap,
     handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onFocus },
+    /** A tap on the lowered sheet, beside its buttons, opens it. */
+    open: (e: MouseEvent<HTMLElement>) => {
+      if (dragged.current || snapRef.current !== "peek" || !isPhone() || (e.target as HTMLElement).closest("button, a, input, label, select")) return;
+      setSnap("half");
+    },
     /** For the grab button: tap or keyboard steps through the sizes. */
     toggle: () => {
       if (dragged.current) return;

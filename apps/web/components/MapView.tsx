@@ -641,7 +641,7 @@ export function MapView(p: Props) {
     keepClear(m);
     const xs = all.map((c) => c[0]);
     const ys = all.map((c) => c[1]);
-    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 20, bottom: sheetRise(el) + 20, left: 30, right: 30 } : 60, duration: 600 });
+    m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: isPhone(el) ? { top: 20, bottom: sheetRise(el) + (p.route ? 65 : 20), left: 30, right: 30 } : 60, duration: 600 }); // a trip's delay and accidents come a moment later and raise the sheet
   }, [p.road, p.route, p.segments, mapReady]);
 
   // A chosen state road is shown whole; a counter or a notice comes into the part of the map in sight.
@@ -764,13 +764,19 @@ function covered(el: HTMLElement): Insets {
   const camera = document.querySelector(".viewer.docked")?.getBoundingClientRect();
   if (!isPhone(el)) return { top: 0, bottom: 0, left: 0, right: camera ? Math.max(0, Math.round(box.right - camera.left)) : 0 };
   const top = Math.max(0, ...[...home.querySelectorAll(":scope > .search, :scope > .road-bar")].map((x) => x.getBoundingClientRect().bottom - box.top));
-  const bottom = camera ? box.bottom - camera.top : parseFloat(home.style.getPropertyValue("--peek")) || 200;
+  const bottom = camera ? box.bottom - camera.top : (peekHeight(home) ?? 100);
   return { top: Math.round(top), bottom: Math.round(bottom), left: 0, right: 0 };
 }
-/** How much higher than at its lowest the half-open sheet stands (useSheet hides 42 % of it). */
+/** Measured now: the sheet's own variable follows only after the next effect. */
+function peekHeight(home: HTMLElement): number | null {
+  const sheet = home.querySelector<HTMLElement>(".side");
+  const peek = sheet?.querySelector("[data-peek]");
+  return peek ? peek.getBoundingClientRect().bottom - sheet!.getBoundingClientRect().top : null;
+}
+/** How much higher than at its lowest the sheet stands when it is half open (useSheet hides 42 % of it). */
 function sheetRise(el: HTMLElement): number {
   const sheet = el.parentElement!.querySelector<HTMLElement>(".side");
-  return sheet ? Math.max(0, Math.round(sheet.offsetHeight * 0.58) - covered(el).bottom) : 0;
+  return sheet && sheet.dataset.snap !== "peek" ? Math.max(0, Math.round(sheet.offsetHeight * 0.58) - covered(el).bottom) : 0;
 }
 /** Makes the uncovered part the map's own middle (zoom, location, links) without moving the picture. */
 function keepClear(m: MlMap) {

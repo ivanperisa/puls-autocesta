@@ -236,6 +236,11 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
         spellCheck={false}
         enterKeyHint="next"
       />
+      {f === "from" && !from && !to && (
+        <button className="icon-btn idle-pick" onClick={() => startPicking("from")} aria-label={t.pickOnMap} title={t.pickOnMap}>
+          <Icon name="pin" size={20} />
+        </button>
+      )}
       {f === "from" ? (
         <Tools />
       ) : !from && !to ? (
@@ -253,8 +258,17 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
 
   const waiting = active === null && places.length > 0 ? (["from", "to"] as const).find((f) => text[f] !== "" && !chosen[f]) : undefined;
 
+  // On phones one row until someone taps it; the styles do the folding, so the page never jumps.
+  const idle = !from && !to && !text.from && !text.to && !active;
+
   return (
-    <div className="board search" ref={box}>
+    <div className={`board search${idle ? " idle" : ""}`} ref={box}>
+      {idle && (
+        <span className="idle-hint" aria-hidden>
+          <Icon name="route" size={20} />
+          {t.planTrip}
+        </span>
+      )}
       {field("from")}
       {field("to")}
       {(typed || (active !== null && !chosen[active]) || (active !== null && query === "") || (active !== null && editing)) && (

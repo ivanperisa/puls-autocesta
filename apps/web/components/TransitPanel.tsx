@@ -63,6 +63,8 @@ export function TransitPanel({ data, onChoose, onLayers }: Props) {
       <div data-peek className="ferry-find">
         <h2>{operator.city ?? t.railway}</h2>
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.transitSearch} aria-label={t.transitSearch} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
+      </div>
+      <div className="ferry-find">
         {mode && !query && <Choice label={t.transitMode} name="transit-mode" options={[["tram", t.trams], ["bus", t.buses]] as const} value={mode === "tram" ? "tram" : "bus"} onChange={setMode} />}
         {operator.id === "zet" && (
           <button className="link" onClick={onLayers}>
