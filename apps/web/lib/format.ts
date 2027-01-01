@@ -41,6 +41,9 @@ export function time(iso: string | null | undefined, lang: Lang, withDate = fals
   });
 }
 
+/** "24. 12." where there is no room for more. */
+export const dayMonth = (iso: string, lang: Lang) => new Date(iso).toLocaleDateString(loc(lang), { timeZone: TIME_ZONE, day: "numeric", month: "numeric" });
+
 export function date(d: string | null | undefined, lang: Lang, weekday = false): string {
   if (!d) return "–";
   return new Date(`${d}T12:00:00Z`).toLocaleDateString(loc(lang), {

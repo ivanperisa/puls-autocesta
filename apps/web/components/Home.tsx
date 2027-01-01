@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type FerryFile, addDays, localParts, type Camera, type DayFile, type NowFile, type PublicEvent, type RestAreasFile } from "@puls/shared";
 import { camerasOn, load, type Places, type Segment, type TollStation, type TruckPark } from "../lib/data";
-import { date, duration, minutes, num, pct, time } from "../lib/format";
+import { date, dayMonth, duration, minutes, num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { loadLive, type Live } from "../lib/live";
 import { icy, loadSigns, loadWeather, weatherFor, type Signs, type SignSpot, type Weather } from "../lib/conditions";
@@ -17,7 +17,6 @@ import { colorFor, METRICS, NO_DATA, SCALES, valueOf, type Metric } from "../lib
 import { asCamera, asEvent, asWeather, isState, loadState, nearest, stateColour, type StateData, type StateMetric } from "../lib/stateroads";
 import { useTrips } from "../lib/trips";
 import { useSheet } from "../lib/useSheet";
-import { Choice } from "./Board";
 import { cameraDirection } from "./Cameras";
 import { CameraViewer } from "./CameraViewer";
 import { Icon } from "./Icons";
@@ -728,16 +727,22 @@ export function Home({ away }: { away: boolean }) {
                     ))}
                   </ul>
                 )}
-                <p className="peek-head">
-                  <strong>{t[`short_${effMetric}`]}</strong>
+                <div className="peek-head">
+                  <div className="when" role="group" aria-label={t.measure}>
+                    {METRICS.filter((m) => m !== "dev" || metric === "dev" || hasTypical).map((m) => (
+                      <button key={m} aria-pressed={metric === m} onClick={() => setMetric(m)}>
+                        {t[`short_${m}`]}
+                      </button>
+                    ))}
+                  </div>
                   {!slider && live && Date.now() - Date.parse(live.atUtc) > LIVE_LATE_MS ? (
-                    <span className="small warn-text">{t.staleShort(time(live.atUtc, lang, true))}</span>
+                    <span className="small warn-text">{t.staleShort(localParts(new Date(live.atUtc)).date === today ? time(live.atUtc, lang) : dayMonth(live.atUtc, lang))}</span>
                   ) : (
                     <span className="muted small">
-                      {slider ? (day ? (sliderHour ? time(sliderHour, lang, true) : "") : t.noData) : live ? t.liveAt(time(live.atUtc, lang)) : now?.hourUtc ? t.hourAt(time(now.hourUtc, lang)) : <Bone w="5rem" />}
+                      {slider ? (day ? (sliderHour ? time(sliderHour, lang) : "") : t.noData) : live ? t.liveAt(time(live.atUtc, lang)) : now?.hourUtc ? t.hourShort(time(now.hourUtc, lang)) : <Bone w="4rem" />}
                     </span>
                   )}
-                </p>
+                </div>
                 <Legend metric={effMetric} />
                 {slider && day && (
                   <div className="scrub">
@@ -758,7 +763,6 @@ export function Home({ away }: { away: boolean }) {
                 )}
               </div>
               <div className="controls">
-                <Choice label={t.measure} name="metric" options={METRICS.filter((m) => m !== "dev" || metric === "dev" || hasTypical).map((m) => [m, t[`short_${m}`]] as const)} value={metric} onChange={setMetric} />
                 <div className="when">
                   <button aria-pressed={!slider} onClick={() => setSlider(null)}>
                     {t.sliderNow}

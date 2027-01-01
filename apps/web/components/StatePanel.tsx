@@ -9,7 +9,6 @@ import { num, pct, time } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { NO_DATA } from "../lib/scale";
 import { ALL_STATE, alongRoad, asEvent, asWeather, nearest, roadEnds, stateRoadList, siteLabel, STATE_SCALES, stateColour, type SiteValue, type StateData, type StateMetric } from "../lib/stateroads";
-import { Choice } from "./Board";
 import { Cameras } from "./Cameras";
 import { Plot, PlotFigure } from "./Charts";
 import { Meter, WeatherTiles } from "./Conditions";
@@ -65,10 +64,16 @@ export function StatePanel({ data, road, metric, onMetric, onSite, onReport, onS
     <>
       <div className="now">
       <div data-peek>
-        <p className="peek-head">
-          <strong>{metric === "speed" ? t.short_speed : t.short_vph}</strong>
-          <span className="muted small">{data === undefined ? <Bone w="5rem" /> : data?.measuredAtUtc ? (data.live ? t.liveAt : t.hourAt)(time(data.measuredAtUtc, lang)) : ""}</span>
-        </p>
+        <div className="peek-head">
+          <div className="when" role="group" aria-label={t.measure}>
+            {(["speed", "vph"] as const).map((m) => (
+              <button key={m} aria-pressed={metric === m} onClick={() => onMetric(m)}>
+                {t[`short_${m}`]}
+              </button>
+            ))}
+          </div>
+          <span className="muted small">{data === undefined ? <Bone w="4rem" /> : data?.measuredAtUtc ? (data.live ? t.liveAt : t.hourShort)(time(data.measuredAtUtc, lang)) : ""}</span>
+        </div>
         <div className="legend" role="img" aria-label={`${t.legend}: ${metric === "speed" ? t.stateRatio : t.stateVph}`}>
           {scale.colors.map((c, i) => (
             <span key={c} style={{ background: c }}>
@@ -81,7 +86,6 @@ export function StatePanel({ data, road, metric, onMetric, onSite, onReport, onS
         </div>
       </div>
       <div className="controls">
-        <Choice label={t.measure} name="state-metric" options={[["speed", t.short_speed], ["vph", t.short_vph]] as const} value={metric} onChange={onMetric} />
         <p className="small muted legend-note">{metric === "speed" ? t.stateRatio : t.stateVph}</p>
       </div>
       </div>
