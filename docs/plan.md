@@ -131,7 +131,7 @@ Statistika se raƒçuna iz satnih agregata, a ne iz sirovog XML-a. Zato se XML mo≈
 ### Repozitorij
 
 ```text
-puls-autocesta/
+puls-promet/
   apps/web/              Next.js aplikacija
   workers/collector/     dohvat i spremanje XML-a
   pipeline/

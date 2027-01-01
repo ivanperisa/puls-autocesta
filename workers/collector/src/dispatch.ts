@@ -1,6 +1,6 @@
 /** GitHub's own schedule often skips runs, so the collector also starts the hourly processing. */
 export const DISPATCH_MINUTE = 20;
-export const HOURLY_WORKFLOW_URL = "https://api.github.com/repos/ivanperisa/puls-autocesta/actions/workflows/hourly.yml/dispatches";
+export const HOURLY_WORKFLOW_URL = "https://api.github.com/repos/ivanperisa/puls-promet/actions/workflows/hourly.yml/dispatches";
 
 export type DispatchEnv = { GITHUB_DISPATCH_TOKEN?: string };
 

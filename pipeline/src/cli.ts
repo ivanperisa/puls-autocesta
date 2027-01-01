@@ -85,7 +85,7 @@ async function osmDownload(query: string, key: string) {
     try {
       const r = await fetch(url, {
         method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "puls-autocesta (github.com/ivanperisa/puls-autocesta)" },
+        headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "puls-promet (github.com/ivanperisa/puls-promet)" },
         body: new URLSearchParams({ data: query }),
         signal: AbortSignal.timeout(200_000),
       });
