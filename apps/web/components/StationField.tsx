@@ -2,20 +2,34 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLang } from "../lib/i18n";
-import { searchPlaces, surePlace, type Place } from "../lib/route";
+import { surePlace, type Place } from "../lib/route";
+import { offeredStations } from "../lib/tolls";
+import { Icon } from "./Icons";
 
-/** A toll station by typing: its own name, its junction or a town near it. `options` map each name to a station. */
-export function StationField({ label, value, options, onChange }: { label: string; value: string; options: (Place & { station: string })[]; onChange: (station: string) => void }) {
+type Props = {
+  label: string;
+  value: string;
+  /** Map each name to a station. */
+  options: (Place & { station: string })[];
+  onChange: (station: string) => void;
+  /** The station closest to a position. */
+  nearest: (at: { lat: number; lon: number }) => string | null;
+};
+
+/** A toll station by typing, as on the map screen: its own name, its junction or a town near it. */
+export function StationField({ label, value, options, onChange, nearest }: Props) {
   const { t } = useLang();
   const [text, setText] = useState<string | null>(null);
+  const [locating, setLocating] = useState<"busy" | "failed" | null>(null);
   const list = useId();
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const open = text !== null;
+  const typed = open && text !== "" && text !== value ? text : null;
 
   /** Leaving without a tap on the list: a clear name counts. */
   const leave = () => {
-    const sure = text ? surePlace(options, text) : null;
+    const sure = typed ? surePlace(options, typed) : null;
     if (sure && sure.station !== value) onChange(sure.station);
     setText(null);
   };
@@ -28,15 +42,23 @@ export function StationField({ label, value, options, onChange }: { label: strin
     return () => document.removeEventListener("pointerdown", onDown, true);
   }, [open]);
 
-  const found = useMemo(() => {
-    const all = text ? searchPlaces(options, text) : options.filter((o) => o.name === o.station);
-    const seen = new Set<string>();
-    return (all as typeof options).filter((o) => !seen.has(o.station) && seen.add(o.station));
-  }, [options, text]);
+  const found = useMemo(() => offeredStations(options, typed), [options, typed]);
   const pick = (station: string) => {
     onChange(station);
     setText(null);
     input.current?.blur();
+  };
+  const locate = () => {
+    setLocating("busy");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        const station = nearest({ lat: p.coords.latitude, lon: p.coords.longitude });
+        setLocating(station ? null : "failed");
+        if (station) pick(station);
+      },
+      () => setLocating("failed"),
+      { timeout: 10_000, maximumAge: 300_000 },
+    );
   };
 
   return (
@@ -51,12 +73,16 @@ export function StationField({ label, value, options, onChange }: { label: strin
           value={text ?? value}
           placeholder={value}
           onFocus={(e) => {
-            setText("");
+            setText(value);
+            setLocating(null);
             e.currentTarget.select();
           }}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && text && found[0]) pick(found[0].station);
+            if (e.key === "Enter") {
+              if (typed && found[0]) pick(found[0].station);
+              else if (!typed) pick(value);
+            }
             if (e.key === "Escape") {
               setText(null);
               e.currentTarget.blur();
@@ -70,16 +96,28 @@ export function StationField({ label, value, options, onChange }: { label: strin
       </label>
       {open && (
         <ul className="search-results" id={list}>
-          {found.map((o) => (
-            <li key={o.station}>
-              <button onClick={() => pick(o.station)}>
+          {!typed && (
+            <li>
+              <button onClick={locate} disabled={locating === "busy"}>
                 <span className="seg-label">
-                  {o.name}
-                  {o.name !== o.station && <span className="muted small">{o.station}</span>}
+                  <Icon name="locate" size={20} />
+                  {locating === "busy" ? t.locating : locating === "failed" ? t.locateFailed : t.myLocation}
                 </span>
               </button>
             </li>
-          ))}
+          )}
+          {found
+            .filter((o) => typed || o.station !== value)
+            .map((o) => (
+              <li key={o.station}>
+                <button onClick={() => pick(o.station)}>
+                  <span className="seg-label">
+                    {o.name}
+                    <span className="muted small">{o.name === o.station ? o.roads.join(", ") : o.off ? t.viaExit(o.station) : o.station}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
           {found.length === 0 && <li className="muted search-none">{t.tollStationNone}</li>}
         </ul>
       )}

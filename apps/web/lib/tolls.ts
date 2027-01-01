@@ -1,5 +1,5 @@
 import { plain } from "./roads";
-import type { Place } from "./route";
+import { searchPlaces, type Place } from "./route";
 import type { TollFile, TollPrices } from "@puls/shared";
 
 export type Fare = { prices: TollPrices; km: number | null };
@@ -50,11 +50,28 @@ export const placeOfStation = (station: string) => PLACES[station] ?? station;
 /** Everything one can type for a station: its name, its junction on the map and towns next to it. */
 export function stationOptions(stations: readonly string[], places: readonly Place[], titleCase: (s: string) => string): (Place & { station: string })[] {
   const byPlace = new Map(stations.map((s) => [plain(placeOfStation(s)), s]));
-  const own = stations.map((s) => ({ name: s, nodes: [], roads: [], off: false, station: s })).sort((a, b) => a.name.localeCompare(b.name, "hr"));
+  const onMap = new Map(places.map((p) => [plain(p.name), p]));
+  const own = stations.map((s) => ({ name: s, nodes: [], roads: onMap.get(plain(placeOfStation(s)))?.roads ?? [], off: false, station: s })).sort((a, b) => a.name.localeCompare(b.name, "hr"));
   const names = new Set(stations.map(plain));
   const near = places.flatMap((p) => {
     const station = byPlace.get(plain(p.name)) ?? p.nodes.map((n) => byPlace.get(plain(titleCase(n)))).find(Boolean);
     return station && !names.has(plain(p.name)) ? [{ ...p, station }] : [];
   });
   return [...own, ...near];
+}
+
+/** Offered before anything is typed. */
+const COMMON = ["Zagreb", "Split", "Rijeka", "Zadar", "Osijek", "Dubrovnik", "Pula", "Karlovac"];
+/** What the list shows: matches for a typed text, one per station, else the places people ask for most. */
+export function offeredStations<T extends Place & { station: string }>(options: T[], text: string | null, limit = 6): T[] {
+  // Big towns before small junctions, but an exact name stays first.
+  const weight = (o: T, i: number) => (i === 0 && plain(o.name) === plain(text!).trim() ? -1 : COMMON.includes(o.name) ? COMMON.indexOf(o.name) : COMMON.length);
+  const all = text
+    ? (searchPlaces(options, text) as T[])
+        .map((o, i) => ({ o, w: weight(o, i) }))
+        .sort((x, y) => x.w - y.w)
+        .map((x) => x.o)
+    : COMMON.flatMap((n) => options.find((o) => o.name === n) ?? []);
+  const seen = new Set<string>();
+  return all.filter((o) => !seen.has(o.station) && seen.add(o.station)).slice(0, limit);
 }

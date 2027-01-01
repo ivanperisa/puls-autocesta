@@ -14,11 +14,15 @@ export function Settings({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const theme = useTheme();
   const parts = useParts();
-  useEffect(() => dialog.current!.showModal(), []);
+  useEffect(() => {
+    dialog.current!.showModal();
+    dialog.current!.focus(); // not the first button: that would draw a ring around it
+  }, []);
   const name = { state: t.stateLong, ferries: t.ferries, transit: t.transit, stats: t.navStats, tolls: t.navTolls };
   return createPortal(
     <dialog
       ref={dialog}
+      tabIndex={-1}
       className="layers settings"
       aria-label={t.settings}
       onClose={onClose}

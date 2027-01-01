@@ -9,7 +9,7 @@ import { getData, load, type Segment } from "../lib/data";
 import type { NowFile } from "@puls/shared";
 import { date, eur } from "../lib/format";
 import { useLang, type Lang } from "../lib/i18n";
-import { buildPlaces, findRoute, loadTravel, placeNamed, discounted, routeTime, routeTolls, type Travel } from "../lib/route";
+import { buildPlaces, findRoute, nearestPlace, loadTravel, placeNamed, discounted, routeTime, routeTolls, type Travel } from "../lib/route";
 import { buildFares, exitsBetween, placeOfStation, stationOptions } from "../lib/tolls";
 import { encOff, setPrefs, usePrefs, type Enc } from "../lib/prefs";
 import { Board, Choice, Odometer } from "./Board";
@@ -68,6 +68,17 @@ export function Tolls() {
 
   const options = useMemo(() => stationOptions(file?.stations ?? [], places, titleCase), [file, places]);
 
+  const nearest = (at: { lat: number; lon: number }) => {
+    // Only junctions with a toll station.
+    const byNode = new Map(options.flatMap((o) => o.nodes.map((n) => [n, o.station] as const)));
+    for (const p of places) {
+      const own = options.find((o) => placeNamed([p], placeOfStation(o.station)));
+      if (own) for (const n of p.nodes) byNode.set(n, own.station);
+    }
+    const place = nearestPlace(places, network.filter((s) => byNode.has(s.properties.fromJunction)), at);
+    return place?.nodes.map((n) => byNode.get(n)).find(Boolean) ?? null;
+  };
+
   const a = placeNamed(places, placeOfStation(from));
   const b = placeNamed(places, placeOfStation(to));
   const legs = useMemo(() => (a && b && a !== b ? findRoute(network, a, b) : null), [network, a, b]);
@@ -109,9 +120,9 @@ export function Tolls() {
         <Board className="toll-sign">
           <h1 className="sr-only">{t.tollsTitle}</h1>
           <div className="toll-ends">
-            <StationField label={t.tollFrom} value={from} options={options} onChange={setFrom} />
+            <StationField label={t.tollFrom} value={from} options={options} onChange={setFrom} nearest={nearest} />
             <Tools />
-            <StationField label={t.tollTo} value={to} options={options} onChange={setTo} />
+            <StationField label={t.tollTo} value={to} options={options} onChange={setTo} nearest={nearest} />
             <button className="icon-btn" onClick={() => (setFrom(to), setTo(from))} aria-label={t.tollSwap} title={t.tollSwap}>
               <Icon name="swap" size={20} />
             </button>

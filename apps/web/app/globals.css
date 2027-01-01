@@ -3147,3 +3147,13 @@ a.btn {
   max-height: calc(100dvh - 14rem);
   overflow-y: auto;
 }
+
+dialog:focus,
+dialog:focus-visible {
+  outline: none;
+}
+.layers-reset {
+  display: block;
+  min-height: 44px;
+  margin-top: 0.75rem;
+}

@@ -11,10 +11,14 @@ export type LayerGroup = { title: string; items: LayerItem[]; extra?: ReactNode 
 export function Layers({ groups, note, onReset, onClose }: { groups: LayerGroup[]; note?: string; onReset?: () => void; onClose: () => void }) {
   const { t } = useLang();
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current!.showModal(), []);
+  useEffect(() => {
+    dialog.current!.showModal();
+    dialog.current!.focus(); // not the first button: that would draw a ring around it
+  }, []);
   return (
     <dialog
       ref={dialog}
+      tabIndex={-1}
       className="layers"
       aria-label={t.layers}
       onClose={onClose}
@@ -24,11 +28,6 @@ export function Layers({ groups, note, onReset, onClose }: { groups: LayerGroup[
       <div className="layers-in">
         <div className="layers-head">
           <h2>{t.layers}</h2>
-          {onReset && (
-            <button className="link" onClick={onReset}>
-              {t.layersReset}
-            </button>
-          )}
           <button className="icon-btn" onClick={() => dialog.current!.close()} aria-label={t.close} title={t.close}>
             <Icon name="close" />
           </button>
@@ -49,6 +48,11 @@ export function Layers({ groups, note, onReset, onClose }: { groups: LayerGroup[
           </fieldset>
         ))}
         {note && <p className="muted small">{note}</p>}
+        {onReset && (
+          <button className="link layers-reset" onClick={onReset}>
+            {t.layersReset}
+          </button>
+        )}
       </div>
     </dialog>
   );
