@@ -75,9 +75,17 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
   };
   const settling = useRef(settle);
   settling.current = settle;
+  /** Enter pressed before the places were loaded. */
+  const entered = useRef<Field | null>(null);
+  const setting = useRef<(f: Field, p: Place) => void>(() => {});
   // Typed before the places were loaded.
   useEffect(() => {
-    if (places.length) for (const f of ["from", "to"] as const) if (f !== active) settling.current(f);
+    if (!places.length) return;
+    const f = entered.current;
+    entered.current = null;
+    const first = f && searchPlaces(places, latest.current.text[f])[0];
+    if (f && first) setting.current(f, first);
+    else for (const f of ["from", "to"] as const) if (f !== active) settling.current(f);
   }, [places]);
 
   // A tap on the map or the list closes the suggestions.
@@ -126,6 +134,7 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
       inputs[field].current?.blur();
     }
   };
+  setting.current = set;
   const locate = () => {
     setLocating("busy");
     navigator.geolocation.getCurrentPosition(
@@ -203,6 +212,7 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
         onChange={(e) => {
           setText({ ...text, [f]: e.target.value });
           setLocating(null);
+          entered.current = null;
           if (e.target.value === "" && chosen[f]) set(f, null);
         }}
         onKeyDown={(e) => {
@@ -212,6 +222,7 @@ export function RoutePlanner({ kept, places, roads, network, from, to, onChange,
             e.currentTarget.blur();
             onStateRoad(numbered[0]);
           } else if (e.key === "Enter" && found[0]) set(f, found[0]);
+          else if (e.key === "Enter" && !places.length) entered.current = f;
           if (e.key === "Escape") {
             e.stopPropagation();
             setText({ ...text, [f]: chosen[f]?.name ?? "" });
