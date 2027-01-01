@@ -1951,8 +1951,16 @@ a.btn {
   grid-template-columns: minmax(0, 1fr) 44px;
   align-items: center;
 }
+/* Both buttons in one column, each in the middle of its row; the line runs under both. */
 .toll-ends .tools {
-  align-self: start;
+  justify-self: center;
+}
+.toll-ends > .icon-btn {
+  align-self: stretch;
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+  border-top: 1px solid rgb(255 255 255 / 0.35);
 }
 .toll-ends {
   position: relative;
@@ -2647,12 +2655,6 @@ a.btn {
   }
   .board .tools {
     display: flex;
-  }
-  .toll-ends {
-    grid-template-columns: minmax(0, 1fr) 88px;
-  }
-  .toll-ends > .icon-btn {
-    justify-self: end;
   }
   .wide-only {
     display: none;
